@@ -22,23 +22,23 @@ html[data-theme="linen"] {
   --cobalt: #716454;
   --cobalt-soft: color-mix(in srgb, var(--p4) 38%, var(--sheet));
   --on-cobalt: #ffffff;
-  --cleared: #817464;
-  --cleared-soft: color-mix(in srgb, var(--p4) 32%, var(--sheet));
+  --cleared: #3f6650;
+  --cleared-soft: color-mix(in srgb, #3f6650 13%, var(--sheet));
   --on-cleared: #ffffff;
-  --caution: #9a7d5e;
-  --caution-soft: color-mix(in srgb, var(--p4) 28%, var(--sheet));
+  --caution: #8c5e24;
+  --caution-soft: color-mix(in srgb, #8c5e24 14%, var(--sheet));
   --on-caution: #ffffff;
-  --crimson: #554c41;
-  --crimson-soft: color-mix(in srgb, #554c41 12%, var(--sheet));
+  --crimson: #8a382e;
+  --crimson-soft: color-mix(in srgb, #8a382e 11%, var(--sheet));
   --on-crimson: #ffffff;
   --rule: color-mix(in srgb, var(--p4) 38%, var(--p2));
-  --rule-strong: color-mix(in srgb, #554c41 22%, var(--p2));
+  --rule-strong: color-mix(in srgb, #554c41 24%, var(--p2));
   --toolbar: #554c41;
   --toolbar-muted: var(--p3);
   --mark: var(--p4);
   --mark-soft: color-mix(in srgb, var(--p4) 28%, var(--sheet));
   --ember: var(--p4);
-  --flare: #817464;
+  --flare: #8a382e;
   --header-h: 4.5rem;
 }
 
@@ -62,23 +62,23 @@ html[data-theme="slate"] {
   --cobalt: var(--p1);
   --cobalt-soft: color-mix(in srgb, var(--p3) 32%, var(--sheet));
   --on-cobalt: #ffffff;
-  --cleared: var(--p2);
-  --cleared-soft: color-mix(in srgb, var(--p3) 28%, var(--sheet));
+  --cleared: #2f6b5a;
+  --cleared-soft: color-mix(in srgb, #2f6b5a 13%, var(--sheet));
   --on-cleared: #ffffff;
-  --caution: var(--p2);
-  --caution-soft: color-mix(in srgb, var(--p3) 24%, var(--sheet));
+  --caution: #946224;
+  --caution-soft: color-mix(in srgb, #946224 14%, var(--sheet));
   --on-caution: #ffffff;
-  --crimson: var(--p1);
-  --crimson-soft: color-mix(in srgb, var(--p1) 12%, var(--sheet));
+  --crimson: #963832;
+  --crimson-soft: color-mix(in srgb, #963832 11%, var(--sheet));
   --on-crimson: #ffffff;
   --rule: color-mix(in srgb, var(--p3) 42%, var(--p4));
-  --rule-strong: color-mix(in srgb, var(--p2) 28%, var(--p4));
+  --rule-strong: color-mix(in srgb, var(--p2) 30%, var(--p4));
   --toolbar: var(--p1);
   --toolbar-muted: var(--p3);
   --mark: var(--p3);
   --mark-soft: color-mix(in srgb, var(--p3) 26%, var(--sheet));
   --ember: var(--p2);
-  --flare: var(--p2);
+  --flare: #963832;
 }
 
 
@@ -101,23 +101,23 @@ html[data-theme="dusk"] {
   --cobalt: #4e6476;
   --cobalt-soft: color-mix(in srgb, var(--p2) 42%, var(--sheet));
   --on-cobalt: #ffffff;
-  --cleared: var(--p1);
-  --cleared-soft: color-mix(in srgb, var(--p2) 38%, var(--sheet));
-  --on-cleared: #3b4650;
-  --caution: #5c7386;
-  --caution-soft: color-mix(in srgb, var(--p4) 28%, var(--sheet));
+  --cleared: #35685a;
+  --cleared-soft: color-mix(in srgb, #35685a 13%, var(--sheet));
+  --on-cleared: #ffffff;
+  --caution: #8c5f28;
+  --caution-soft: color-mix(in srgb, #8c5f28 14%, var(--sheet));
   --on-caution: #ffffff;
-  --crimson: #3b4650;
-  --crimson-soft: color-mix(in srgb, #3b4650 12%, var(--sheet));
+  --crimson: #8f3a34;
+  --crimson-soft: color-mix(in srgb, #8f3a34 11%, var(--sheet));
   --on-crimson: #ffffff;
   --rule: color-mix(in srgb, var(--p4) 48%, var(--p3));
-  --rule-strong: color-mix(in srgb, var(--p1) 28%, var(--p3));
+  --rule-strong: color-mix(in srgb, var(--p1) 30%, var(--p3));
   --toolbar: #3b4650;
   --toolbar-muted: var(--p2);
   --mark: var(--p1);
   --mark-soft: color-mix(in srgb, var(--p1) 22%, var(--sheet));
   --ember: var(--p4);
-  --flare: #5c7386;
+  --flare: #8f3a34;
 }
 
 
@@ -261,14 +261,33 @@ button {
 input:not([type="file"]):not([type="checkbox"]),
 textarea,
 select {
-  background: var(--sheet);
+  background-color: var(--sheet);
   color: var(--ink);
   border: 1px solid var(--rule-strong);
   border-radius: 10px;
   min-width: 0;
   transition:
     border-color 150ms,
-    box-shadow 150ms;
+    box-shadow 150ms,
+    background-color 150ms;
+}
+
+select:not([multiple]):not([size]),
+select[size="1"] {
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  appearance: none;
+  padding-block: 0.625rem;
+  padding-inline-end: 2.35rem;
+  line-height: 1.35;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2354585c' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-position: right 0.75rem center;
+  background-repeat: no-repeat;
+  background-size: 1rem 1rem;
+  cursor: pointer;
+}
+select::picker-icon {
+  display: none;
 }
 
 input:focus,
@@ -301,8 +320,8 @@ select:focus {
     border-radius: 18px;
     background: var(--sheet);
     box-shadow:
-      0 1px 2px color-mix(in srgb, var(--ink) 6%, transparent),
-      0 8px 24px -8px color-mix(in srgb, var(--ink) 8%, transparent);
+      0 1px 2px color-mix(in srgb, var(--ink) 5%, transparent),
+      0 6px 16px -10px color-mix(in srgb, var(--ink) 8%, transparent);
     min-width: 0;
   }
   .panel-header {
@@ -320,7 +339,7 @@ select:focus {
     font-size: 11px;
     font-weight: 600;
     line-height: 1.6;
-    letter-spacing: 0.14em;
+    letter-spacing: 0.12em;
     text-transform: uppercase;
   }
   .page-heading {
@@ -328,24 +347,24 @@ select:focus {
     align-items: flex-end;
     justify-content: space-between;
     flex-wrap: wrap;
-    gap: 20px;
+    gap: 16px 20px;
     margin-bottom: 24px;
-    padding-bottom: 20px;
-    border-bottom: 1px solid color-mix(in srgb, var(--mark) 28%, var(--rule));
+    padding-bottom: 18px;
+    border-bottom: 1px solid color-mix(in srgb, var(--mark) 34%, var(--rule));
   }
   .page-heading h1 {
     margin-top: 0;
     font-size: clamp(26px, 2.5vw, 34px);
-    line-height: 1.25;
-    letter-spacing: -0.04em;
+    line-height: 1.24;
+    letter-spacing: -0.025em;
     font-weight: 700;
   }
   .page-description {
     margin-top: 8px;
     color: var(--slate);
-    max-width: 720px;
-    font-size: 13px;
-    line-height: 1.75;
+    max-width: 68ch;
+    font-size: 13.5px;
+    line-height: 1.7;
   }
   .section-number {
     display: inline-flex;
@@ -355,10 +374,12 @@ select:focus {
     height: 28px;
     border: 1px solid var(--rule);
     border-radius: 8px;
+    background: color-mix(in srgb, var(--surface) 55%, var(--sheet));
     color: var(--slate);
     font-family: var(--font-lab), monospace;
     font-size: 11px;
-    font-weight: 500;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
   }
   .button-primary,
   .button-secondary {
@@ -373,9 +394,16 @@ select:focus {
     line-height: 1.5;
     font-weight: 600;
     transition:
-      background 150ms,
+      background-color 150ms,
       border-color 150ms,
-      box-shadow 150ms;
+      box-shadow 150ms,
+      color 150ms,
+      transform 120ms;
+  }
+  .button-primary:active:not(:disabled),
+  .button-secondary:active:not(:disabled),
+  .icon-button:active:not(:disabled) {
+    transform: scale(0.985);
   }
   .button-primary {
     background: var(--cobalt);
@@ -840,16 +868,7 @@ header.workspace-toolbar .theme-picker-trigger:focus-visible {
   }
   select:not([multiple]):not([size]),
   select[size="1"] {
-    -webkit-appearance: none;
-    appearance: none;
     min-height: 44px;
-    padding-inline-end: 2rem;
-    background-image:
-      linear-gradient(45deg, transparent 50%, var(--slate) 50%),
-      linear-gradient(135deg, var(--slate) 50%, transparent 50%);
-    background-position: right 1.0625rem center, right 0.75rem center;
-    background-repeat: no-repeat;
-    background-size: 5px 5px;
   }
 }
 @media (max-width: 639px) {
@@ -858,24 +877,26 @@ header.workspace-toolbar .theme-picker-trigger:focus-visible {
     max-width: 65ch;
   }
 }
-.atlas-workspace > div {
-  min-width: 0;
-}
-.atlas-workspace button {
-  min-height: 36px;
-}
-.atlas-workspace .rounded-lg.border.bg-sheet {
-  border-radius: 16px;
-}
-.client-detail-workspace input:not([type="checkbox"]),
-.client-detail-workspace select {
-  min-height: 42px;
-}
-.client-detail-workspace button {
-  min-height: 40px;
-}
-.client-detail-workspace .rounded-lg.border.bg-sheet {
-  border-radius: 16px;
+@layer components {
+  .atlas-workspace > div {
+    min-width: 0;
+  }
+  .atlas-workspace button {
+    min-height: 40px;
+  }
+  .atlas-workspace .rounded-lg.border.bg-sheet {
+    border-radius: 16px;
+  }
+  .client-detail-workspace input:not([type="checkbox"]),
+  .client-detail-workspace select {
+    min-height: 44px;
+  }
+  .client-detail-workspace button {
+    min-height: 42px;
+  }
+  .client-detail-workspace .rounded-lg.border.bg-sheet {
+    border-radius: 16px;
+  }
 }
 @media (pointer: coarse) {
   .atlas-workspace button,

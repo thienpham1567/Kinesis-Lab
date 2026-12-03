@@ -33,6 +33,7 @@ import {
 } from "./NcsfAttemptBar";
 
 const LETTERS = ["A", "B", "C", "D"];
+const QUIZ_PAGE_SIZE = 25;
 export const QUIZ_DRAFT_ID = "ncsf-quiz-active";
 
 const questionLessonIndex = (chNum: number, q: Question) =>
@@ -236,6 +237,8 @@ export function NcsfQuiz({
   const [picked, setPicked] = useState<Record<string, number>>({});
   const [submitted, setSubmitted] = useState(false);
   const [reviewFilter, setReviewFilter] = useState<NcsfReviewFilter>("all");
+  const [page, setPage] = useState(0);
+  const [showAll, setShowAll] = useState(false);
   const attemptSectionRef = useRef<HTMLDivElement>(null);
   const [customSession, setCustomSession] = useState<CustomQuizSession | null>(
     null,
@@ -474,6 +477,8 @@ export function NcsfQuiz({
     );
     setPicked({});
     setSubmitted(false);
+    setPage(0);
+    setShowAll(false);
     attemptIdRef.current = nextQuizAttemptId();
   };
 
@@ -495,6 +500,8 @@ export function NcsfQuiz({
     });
     setPicked({});
     setSubmitted(false);
+    setPage(0);
+    setShowAll(false);
     attemptIdRef.current = nextQuizAttemptId();
   };
 
@@ -556,6 +563,26 @@ export function NcsfQuiz({
       );
     }
   };
+
+  const answeredCount = activeItems.length - counts.unanswered;
+  const answeredPct =
+    activeItems.length > 0
+      ? Math.round((answeredCount / activeItems.length) * 100)
+      : 0;
+  const filteredEntries = activeItems
+    .map((item, n) => ({ item, n, outcome: outcomes[n] }))
+    .filter(({ outcome }) => !submitted || reviewFilter === "all" || outcome === reviewFilter);
+  const needsPagination = !showAll && filteredEntries.length > QUIZ_PAGE_SIZE;
+  const totalPages = Math.max(1, Math.ceil(filteredEntries.length / QUIZ_PAGE_SIZE));
+  const safePage = Math.min(page, totalPages - 1);
+  const visibleEntries = needsPagination
+    ? filteredEntries.slice(
+        safePage * QUIZ_PAGE_SIZE,
+        (safePage + 1) * QUIZ_PAGE_SIZE,
+      )
+    : filteredEntries;
+  const rangeStart = safePage * QUIZ_PAGE_SIZE + 1;
+  const rangeEnd = Math.min((safePage + 1) * QUIZ_PAGE_SIZE, filteredEntries.length);
 
   return (
     <div className="space-y-5">
@@ -692,6 +719,7 @@ export function NcsfQuiz({
                   filter: reviewFilter,
                   onChange: (filter) => {
                     setReviewFilter(filter);
+                    setPage(0);
                     attemptSectionRef.current?.scrollIntoView({
                       block: "start",
                     });
@@ -702,7 +730,7 @@ export function NcsfQuiz({
         >
           {submitted ? (
             <>
-              <p className="text-sm font-semibold text-ink" role="status">
+              <p className="text-sm font-semibold tabular-nums text-ink" role="status">
                 Kết quả: {counts.correct}/{activeItems.length} câu đúng
               </p>
               <div className="flex w-full gap-2 sm:w-auto sm:flex-wrap">
@@ -735,29 +763,84 @@ export function NcsfQuiz({
               </div>
             </>
           ) : (
-            <button
-              type="button"
-              className="button-primary ml-auto"
-              disabled={activeItems.length === 0}
-              onClick={handleSubmit}
-            >
-              Nộp bài ({activeItems.length - counts.unanswered}/
-              {activeItems.length})
-            </button>
+            <>
+              <div className="flex min-w-0 flex-1 items-center gap-3">
+                <span className="whitespace-nowrap text-xs font-medium tabular-nums text-slate">
+                  Đã chọn {answeredCount}/{activeItems.length} câu
+                </span>
+                <div
+                  aria-hidden="true"
+                  className="hidden h-1.5 flex-1 max-w-44 overflow-hidden rounded-full bg-surface sm:block"
+                >
+                  <div
+                    className="h-full rounded-full bg-cobalt transition-[width] duration-150"
+                    style={{ width: `${answeredPct}%` }}
+                  />
+                </div>
+              </div>
+              <button
+                type="button"
+                className="button-primary shrink-0 tabular-nums"
+                disabled={activeItems.length === 0}
+                onClick={handleSubmit}
+              >
+                Nộp bài ({answeredCount}/{activeItems.length})
+              </button>
+            </>
           )}
         </NcsfAttemptBar>
+        {filteredEntries.length > QUIZ_PAGE_SIZE && (
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-rule bg-canvas/70 px-3.5 py-2 text-xs text-slate">
+            <span className="font-medium tabular-nums text-ink">
+              {needsPagination
+                ? `Hiển thị câu ${rangeStart}–${rangeEnd} / ${filteredEntries.length} (Trang ${safePage + 1}/${totalPages})`
+                : `Đang hiện toàn bộ ${filteredEntries.length} câu`}
+            </span>
+            <div className="flex flex-wrap items-center gap-1.5">
+              {needsPagination && (
+                <>
+                  <button
+                    type="button"
+                    className="button-secondary !min-h-9 !px-3 !py-1 text-xs"
+                    disabled={safePage <= 0}
+                    onClick={() => {
+                      setPage((current) => Math.max(0, current - 1));
+                      attemptSectionRef.current?.scrollIntoView({ block: "start" });
+                    }}
+                  >
+                    Trang trước
+                  </button>
+                  <button
+                    type="button"
+                    className="button-secondary !min-h-9 !px-3 !py-1 text-xs"
+                    disabled={safePage >= totalPages - 1}
+                    onClick={() => {
+                      setPage((current) => Math.min(totalPages - 1, current + 1));
+                      attemptSectionRef.current?.scrollIntoView({ block: "start" });
+                    }}
+                  >
+                    Trang sau
+                  </button>
+                </>
+              )}
+              <button
+                type="button"
+                className="inline-flex min-h-9 items-center rounded-lg px-2.5 text-xs font-semibold text-cobalt underline underline-offset-4"
+                onClick={() => setShowAll((current) => !current)}
+              >
+                {showAll ? `Chia trang (${QUIZ_PAGE_SIZE} câu)` : "Hiện tất cả"}
+              </button>
+            </div>
+          </div>
+        )}
         <ol className="space-y-4">
-          {activeItems.map((item, n) => {
-            const outcome = outcomes[n];
-            if (submitted && reviewFilter !== "all" && outcome !== reviewFilter) {
-              return null;
-            }
+          {visibleEntries.map(({ item, n, outcome }) => {
             const { q, idx, order, pickKey } = item;
             const itemCh = item.ch;
             const itemSource = NCSF_CPT[itemCh - 1] ?? source;
             return (
               <li key={pickKey}>
-                <fieldset className="min-w-0 rounded-lg border border-rule p-4">
+                <fieldset className="min-w-0 rounded-xl border border-rule bg-sheet p-4">
                   <legend className="max-w-full px-1 text-sm font-semibold wrap-anywhere text-ink">
                     Câu {n + 1}. {q.q}
                   </legend>
@@ -852,6 +935,37 @@ export function NcsfQuiz({
             );
           })}
         </ol>
+        {needsPagination && (
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-rule pt-4 text-xs text-slate">
+            <span className="tabular-nums">
+              Trang {safePage + 1}/{totalPages} · Câu {rangeStart}–{rangeEnd} / {filteredEntries.length}
+            </span>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                className="button-secondary"
+                disabled={safePage <= 0}
+                onClick={() => {
+                  setPage((current) => Math.max(0, current - 1));
+                  attemptSectionRef.current?.scrollIntoView({ block: "start" });
+                }}
+              >
+                Trang trước
+              </button>
+              <button
+                type="button"
+                className="button-secondary"
+                disabled={safePage >= totalPages - 1}
+                onClick={() => {
+                  setPage((current) => Math.min(totalPages - 1, current + 1));
+                  attemptSectionRef.current?.scrollIntoView({ block: "start" });
+                }}
+              >
+                Trang sau
+              </button>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );

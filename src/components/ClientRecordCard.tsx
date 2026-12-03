@@ -63,14 +63,14 @@ export function ClientRecordCard({
     .map((part) => part[0])
     .join("");
   return (
-    <div className="panel group relative flex min-w-0 flex-col p-5 transition-colors hover:border-cobalt/50">
+    <div className="panel group relative flex min-w-0 flex-col p-5 transition-[border-color,box-shadow,transform] duration-150 hover:-translate-y-0.5 hover:border-cobalt/50 hover:shadow-[0_12px_26px_-14px_color-mix(in_srgb,var(--ink)_18%,transparent)]">
       <div className="flex items-start justify-between gap-3">
         <div className="flex min-w-0 items-start gap-3.5">
-          <span className="flex size-11 shrink-0 items-center justify-center rounded-full border border-rule bg-canvas text-sm font-semibold text-ink">
+          <span className="flex size-11 shrink-0 items-center justify-center rounded-full border border-rule bg-surface/70 text-sm font-semibold text-ink transition-colors group-hover:border-cobalt/40 group-hover:bg-cobalt-soft">
             {initials}
           </span>
           <div className="min-w-0">
-            <h3 className="break-words text-base font-semibold text-ink group-hover:text-cobalt">
+            <h3 className="break-words text-base font-semibold text-ink transition-colors group-hover:text-cobalt">
               <Link
                 href={`/clients/${client.id}`}
                 className="focus:outline-hidden after:absolute after:inset-0 after:content-['']"
@@ -78,7 +78,7 @@ export function ClientRecordCard({
                 {client.name}
               </Link>
             </h3>
-            <p className="mt-1 text-xs leading-5 text-slate">
+            <p className="mt-0.5 text-xs leading-5 text-slate">
               {client.age != null ? `${client.age} tuổi` : "Chưa rõ tuổi"} ·{" "}
               {client.sex ?? "Chưa rõ giới"}
             </p>
@@ -86,11 +86,11 @@ export function ClientRecordCard({
         </div>
 
         {onDelete && (
-          <div className="group/tooltip relative z-10 shrink-0">
+          <div className="group/tooltip relative z-10 -mt-1 -mr-1 shrink-0">
             <button
               ref={deleteButtonRef}
               type="button"
-              className="flex size-8 items-center justify-center rounded-lg text-slate transition-colors hover:bg-crimson-soft hover:text-crimson focus-visible:outline-2 focus-visible:outline-crimson"
+              className="flex size-11 items-center justify-center rounded-xl text-slate transition-colors hover:bg-crimson-soft hover:text-crimson focus-visible:outline-2 focus-visible:outline-crimson"
               aria-label={`Xóa hồ sơ ${client.name}`}
               title="Xóa hồ sơ"
               onClick={(e) => {
@@ -111,13 +111,13 @@ export function ClientRecordCard({
         )}
       </div>
       <span
-        className={`mt-4 flex w-fit max-w-full items-center gap-2 rounded-md border px-2.5 py-1.5 text-xs font-medium ${status.className}`}
+        className={`mt-4 flex w-fit max-w-full items-center gap-2 rounded-lg border px-2.5 py-1.5 text-xs font-medium ${status.className}`}
       >
         <Icon name={status.icon} className="size-3.5" />
         {status.label}
       </span>
       <p className="mt-4 break-words text-sm leading-6 text-ink">
-        <span className="text-slate">Mục tiêu · </span>
+        <span className="font-medium text-slate">Mục tiêu · </span>
         {client.goals || "Chưa cập nhật mục tiêu tập luyện."}
       </p>
       <div className="mt-3 flex flex-wrap gap-1.5">
@@ -146,13 +146,13 @@ export function ClientRecordCard({
           </span>
         ))}
       </div>
-      <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-rule pt-4 text-xs">
+      <div className="mt-auto flex flex-wrap items-center justify-between gap-3 border-t border-rule pt-4 text-xs mt-5">
         <span className="min-w-0 wrap-anywhere text-slate">
           {client.training_level ?? "Chưa phân cấp độ"}
         </span>
-        <span className="flex items-center gap-2 font-semibold text-ink group-hover:text-cobalt">
+        <span className="inline-flex items-center gap-1.5 rounded-lg bg-surface/75 px-2.5 py-1.5 font-semibold text-ink transition-colors group-hover:bg-cobalt-soft group-hover:text-cobalt">
           Mở hồ sơ
-          <Icon name="arrow-right" className="size-4" />
+          <Icon name="arrow-right" className="size-3.5 transition-transform duration-150 group-hover:translate-x-0.5" />
         </span>
       </div>
     </div>

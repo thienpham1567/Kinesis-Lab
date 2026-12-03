@@ -42,17 +42,19 @@ export function AtlasLearningInspector({
   const panes = { overview, structures, knowledge, sources };
   return (
     <aside
-      className="min-w-0 overflow-hidden rounded-xl border border-rule bg-sheet xl:sticky xl:top-24"
+      className="panel min-w-0 overflow-hidden lg:sticky lg:top-5"
       aria-label="Bàn học giải phẫu"
     >
-      <header className="flex items-center justify-between gap-3 px-4 py-3">
-        <p className="eyebrow text-cobalt">Bàn học / Anatomy</p>
+      <header className="flex items-center justify-between gap-3 px-4 py-2.5">
+        <p className="text-xs font-semibold tracking-tight text-ink">
+          Bàn học giải phẫu
+        </p>
         <button
           type="button"
           onClick={() => setOpen((value) => !value)}
           aria-expanded={open}
           aria-controls={`${id}-body`}
-          className="min-h-11 px-2 text-xs font-semibold text-slate underline underline-offset-4"
+          className="inline-flex min-h-11 items-center rounded-lg px-2.5 text-xs font-semibold text-slate transition-colors hover:bg-surface hover:text-ink"
         >
           {open ? "Thu gọn" : "Mở nội dung"}
         </button>
@@ -77,7 +79,11 @@ export function AtlasLearningInspector({
               tabIndex={tab === item.id ? 0 : -1}
               onClick={() => setTab(item.id)}
               onKeyDown={(event) => moveTab(event, index)}
-              className={`min-h-12 border-b-2 px-1 text-xs font-semibold focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-cobalt ${tab === item.id ? "border-cobalt bg-sheet text-cobalt" : "border-transparent text-slate"}`}
+              className={`min-h-12 border-b-2 px-1 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-cobalt ${
+                tab === item.id
+                  ? "border-cobalt bg-sheet text-cobalt"
+                  : "border-transparent text-slate hover:bg-surface/60 hover:text-ink"
+              }`}
             >
               {item.label}
             </button>
@@ -91,7 +97,7 @@ export function AtlasLearningInspector({
             aria-labelledby={`${id}-${item.id}`}
             hidden={tab !== item.id}
             tabIndex={0}
-            className="min-w-0 space-y-4 p-4 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-cobalt xl:max-h-[70svh] xl:overflow-y-auto xl:overscroll-contain"
+            className="min-w-0 space-y-4 p-4 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-cobalt lg:max-h-[72svh] lg:overflow-y-auto lg:overscroll-contain"
           >
             {tab === item.id ? panes[item.id] : null}
           </div>

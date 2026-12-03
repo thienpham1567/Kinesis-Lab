@@ -218,26 +218,26 @@ export default function ClientsPage() {
               label: "Hồ sơ học viên",
               value: clients.length,
               icon: "users" as const,
-              color: "text-ink bg-cobalt-soft",
+              color: "text-cobalt bg-cobalt-soft border border-cobalt/15",
             },
             {
               label: "Cần điều chỉnh tập luyện",
               value: cautionCount,
               icon: "activity" as const,
-              color: "text-ink bg-caution-soft",
+              color: "text-caution bg-caution-soft border border-caution/20",
             },
             {
               label: "Cần chuyển khám bác sĩ",
               value: referralCount,
               icon: "shield" as const,
-              color: "text-ink bg-crimson-soft",
+              color: "text-crimson bg-crimson-soft border border-crimson/20",
             },
           ].map((item) => (
             <div
               key={item.label}
-              className="relative grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 px-3 py-2 sm:grid-cols-1 sm:rounded-2xl sm:border sm:border-rule sm:bg-sheet sm:py-5 sm:pr-5 sm:pl-20"
+              className="relative grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 px-3.5 py-2.5 sm:grid-cols-1 sm:rounded-2xl sm:border sm:border-rule sm:bg-sheet sm:py-5 sm:pr-5 sm:pl-20 sm:shadow-[0_1px_2px_color-mix(in_srgb,var(--ink)_5%,transparent)]"
             >
-              <dt className="text-sm leading-5 text-slate sm:text-xs">
+              <dt className="text-sm leading-5 text-slate sm:text-xs sm:font-medium">
                 <span
                   aria-hidden="true"
                   className={`absolute top-1/2 left-5 hidden size-11 -translate-y-1/2 items-center justify-center rounded-xl sm:flex ${item.color}`}
@@ -246,7 +246,7 @@ export default function ClientsPage() {
                 </span>
                 {item.label}
               </dt>
-              <dd className="font-mono text-lg font-medium text-ink sm:mt-1 sm:text-2xl">
+              <dd className="font-mono text-lg font-semibold tabular-nums text-ink sm:mt-1 sm:text-2xl">
                 {loading ? (
                   <span className="block h-6 w-7 animate-pulse rounded-md bg-surface" />
                 ) : item.value}

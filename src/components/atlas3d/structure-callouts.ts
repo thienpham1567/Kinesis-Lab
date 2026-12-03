@@ -124,9 +124,16 @@ export class StructureCallouts {
         a.depth - b.depth,
     );
     const bounds = [...occupied];
+    const seenPrimary = new Set<string>();
     let count = 0;
     for (const { structure } of candidates.slice(0, 18)) {
       if (count === this.items.length) break;
+      const names = atlasDisplayNames(structure);
+      const primary = names.vietnamese ?? names.english;
+      // Avoid labeling both left and right halves of the same bilateral muscle during general browsing.
+      if (!targetIds?.size && structure.id !== selectedId && seenPrimary.has(primary)) {
+        continue;
+      }
       const point = surfaceLabelPoint(
         meshes.get(structure.id) ?? [],
         visible,
@@ -144,10 +151,9 @@ export class StructureCallouts {
           : structure.side === "right"
             ? " · Phải"
             : "";
-      const names = atlasDisplayNames(structure);
-      const primary = names.vietnamese ?? names.english;
-      if (item.primary.textContent !== primary)
-        item.primary.textContent = primary;
+      const displayPrimary = targetIds?.size && side ? `${primary}${side}` : primary;
+      if (item.primary.textContent !== displayPrimary)
+        item.primary.textContent = displayPrimary;
       item.primary.lang = names.vietnamese ? "vi" : "en";
       if (item.english.textContent !== names.english)
         item.english.textContent = names.english;
@@ -155,7 +161,7 @@ export class StructureCallouts {
       item.button.title = `${atlasSourceName(structure)}${side} — tên cấu trúc từ danh mục mô hình nguồn. Điểm nối chỉ dùng đặt nhãn; không phải mốc bám giải phẫu đã đo.`;
       item.button.setAttribute(
         "aria-label",
-        `${primary}${names.vietnamese ? ` · ${names.english}` : ""}`,
+        `${displayPrimary}${names.vietnamese ? ` · ${names.english}` : ""}`,
       );
       item.button.setAttribute(
         "aria-pressed",
@@ -202,6 +208,7 @@ export class StructureCallouts {
       }
       const { x, y } = rect;
       bounds.push(rect);
+      seenPrimary.add(primary);
       item.button.style.cssText = `${LABEL_STYLE}width:${w}px;left:${x}px;top:${y}px;border-color:${structure.id === selectedId ? "var(--cobalt)" : "var(--rule)"};`;
       const endX = THREE.MathUtils.clamp(point.x, x, x + w);
       const endY = THREE.MathUtils.clamp(point.y, y, y + h);

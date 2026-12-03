@@ -206,10 +206,10 @@ export default function PdfReader({
       <div
         role="group"
         aria-label="Điều khiển trình đọc PDF"
-        className="sticky top-0 z-10 shrink-0 rounded-t-lg border border-rule bg-sheet"
+        className="sticky top-0 z-10 shrink-0 rounded-t-xl border border-rule bg-sheet"
       >
-        <div className="flex flex-wrap items-center justify-between gap-2 p-2">
-          <div className="flex flex-wrap items-center gap-1 @min-[320px]:gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-2 p-2.5">
+          <div className="flex items-center gap-1.5">
             <button
               type="button"
               className="icon-button"
@@ -220,13 +220,15 @@ export default function PdfReader({
               <Icon name="arrow-left" className="size-4" />
             </button>
             <form
-              className="flex items-center gap-1 whitespace-nowrap text-sm text-ink"
+              className="flex items-center gap-1.5 whitespace-nowrap text-sm text-ink"
               onSubmit={(e) => {
                 e.preventDefault();
                 commitPageInput();
               }}
             >
-              <label htmlFor="pdf-page-input">Trang</label>
+              <label htmlFor="pdf-page-input" className="text-xs font-medium text-slate sm:text-sm">
+                Trang
+              </label>
               <input
                 id="pdf-page-input"
                 type="number"
@@ -235,9 +237,11 @@ export default function PdfReader({
                 value={draft ?? String(current)}
                 onChange={(e) => setDraft(e.target.value)}
                 onBlur={commitPageInput}
-                className="min-h-11 w-12 px-1 text-center text-sm @min-[320px]:w-16"
+                className="min-h-11 w-14 px-1 text-center font-mono text-sm tabular-nums sm:w-16"
               />
-              <span aria-live="polite">/ {pages || "…"}</span>
+              <span aria-live="polite" className="font-mono text-xs tabular-nums text-slate sm:text-sm">
+                / {pages || "…"}
+              </span>
             </form>
             <button
               type="button"
@@ -249,9 +253,9 @@ export default function PdfReader({
               <Icon name="arrow-right" className="size-4" />
             </button>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
             <label className="flex items-center gap-1.5 whitespace-nowrap text-sm text-ink">
-              <span className="sr-only @min-[300px]:not-sr-only">Thu phóng</span>
+              <span className="sr-only sm:not-sr-only text-xs font-medium text-slate">Thu phóng</span>
               <select
                 value={String(zoom)}
                 onChange={(e) => {
@@ -260,7 +264,8 @@ export default function PdfReader({
                     e.target.value === "fit" ? "fit" : Number(e.target.value),
                   );
                 }}
-                className="min-h-11 px-2 text-sm"
+                aria-label="Thu phóng"
+                className="min-h-11 px-2.5 text-sm"
               >
                 <option value="fit">Vừa màn</option>
                 {ZOOMS.map((z) => (
@@ -275,6 +280,7 @@ export default function PdfReader({
               className="icon-button"
               onClick={toggleFullscreen}
               aria-label="Đọc toàn màn hình"
+              title="Đọc toàn màn hình"
             >
               <Icon name="expand" className="size-4" />
             </button>
@@ -284,6 +290,7 @@ export default function PdfReader({
               target="_blank"
               rel="noreferrer"
               aria-label="Mở PDF trong tab mới"
+              title="Mở PDF trong tab mới"
             >
               <Icon name="external" className="size-4" />
             </a>

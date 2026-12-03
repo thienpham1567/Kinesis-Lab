@@ -339,13 +339,17 @@ function NcsfContent({
   return (
     <div className="ncsf-study-page space-y-7 [&_.page-description]:max-sm:hidden">
       {heading}
-      <div className="tab-bar grid grid-cols-3 sm:flex [&_.tab-button]:px-2 [&_.tab-button]:text-center sm:[&_.tab-button]:px-3" aria-label="Chế độ học">
+      <div
+        className="tab-bar flex-nowrap overflow-x-auto sm:flex-wrap [&_.tab-button]:shrink-0 [&_.tab-button]:whitespace-nowrap [&_.tab-button]:px-3.5"
+        aria-label="Chế độ học"
+      >
         <button
           type="button"
           aria-pressed={view === "read"}
           className="tab-button"
           onClick={() => setView("read")}
         >
+          <Icon name="book" className="size-4" />
           Đọc giáo trình
         </button>
         <button
@@ -357,6 +361,7 @@ function NcsfContent({
             setView("quiz");
           }}
         >
+          <Icon name="check" className="size-4" />
           Đề cương ôn tập
         </button>
         <button
@@ -369,6 +374,7 @@ function NcsfContent({
             setView("mock");
           }}
         >
+          <Icon name="clock" className="size-4" />
           Đề thi thử
         </button>
         <button
@@ -377,6 +383,7 @@ function NcsfContent({
           className="tab-button"
           onClick={openCases}
         >
+          <Icon name="activity" className="size-4" />
           Luyện tình huống
         </button>
         <button
@@ -385,6 +392,7 @@ function NcsfContent({
           className="tab-button"
           onClick={() => setView("progress")}
         >
+          <Icon name="target" className="size-4" />
           Tiến độ học
         </button>
       </div>

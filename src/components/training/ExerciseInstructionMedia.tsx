@@ -2,11 +2,12 @@
 
 import { useId, useState } from "react";
 import type { ExerciseInstructionMediaAsset } from "@/lib/clinical/exercise-instruction-types";
+import { Icon } from "@/components/WorkspaceUI";
 
 /**
- * Optional clip for an instruction card. The 16:9 frame is reserved in every
- * state so opening a card never shifts fields the PT is typing in. Playing a
- * clip is not recorded as viewing or mastering the technique.
+ * Optional clip for an instruction card. Keeps a reserved 16:9 frame whenever a
+ * video asset is configured, and renders a compact clinical note when no clip
+ * exists so instruction steps stay immediately scannable without empty voids.
  */
 export function ExerciseInstructionMedia({
   media,
@@ -21,8 +22,21 @@ export function ExerciseInstructionMedia({
 
   if (!media) {
     return (
-      <div className="flex aspect-video w-full items-center justify-center rounded-lg border border-dashed border-rule bg-surface p-3 text-center">
-        <p className="text-xs text-slate">Chưa có video cho thẻ này</p>
+      <div className="flex items-center gap-3 rounded-xl border border-dashed border-rule bg-canvas/70 px-4 py-3 text-left">
+        <span
+          aria-hidden="true"
+          className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-rule bg-sheet text-slate"
+        >
+          <Icon name="file" className="size-4" />
+        </span>
+        <div className="min-w-0">
+          <p className="text-xs font-semibold text-ink">
+            Chưa có video cho thẻ này
+          </p>
+          <p className="mt-0.5 text-xs leading-5 text-slate">
+            Sử dụng các bước chuẩn bị, thực hiện và mô hình giải phẫu kèm theo bên dưới.
+          </p>
+        </div>
       </div>
     );
   }

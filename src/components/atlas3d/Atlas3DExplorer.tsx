@@ -728,18 +728,23 @@ export default function Atlas3DExplorer({
           </button>
         </div>
       )}
-      <div className="flex flex-wrap items-end justify-between gap-3 rounded-xl border border-rule bg-sheet px-4 py-3">
-        <div className="min-w-0 flex-1 basis-64">
-          <div className="flex flex-wrap items-center justify-between gap-x-3">
-            <label htmlFor="atlas-learning-area" className="field-label">Vùng học giải phẫu</label>
-            <a href="#atlas-3d-stage" className="inline-flex min-h-11 items-center gap-1.5 text-xs font-semibold text-ink underline underline-offset-4">
+      <div className="panel grid min-w-0 gap-4 p-4 md:grid-cols-[minmax(220px,280px)_minmax(0,1fr)] md:items-start">
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+            <label htmlFor="atlas-learning-area" className="field-label">
+              Vùng học giải phẫu
+            </label>
+            <a
+              href="#atlas-3d-stage"
+              className="inline-flex min-h-9 items-center gap-1 text-xs font-semibold text-cobalt underline underline-offset-4 lg:hidden"
+            >
               Đến mô hình 3D
               <Icon name="arrow-right" className="size-3.5" />
             </a>
           </div>
           <select
             id="atlas-learning-area"
-            className="min-h-11 w-full px-3 text-sm"
+            className="mt-1.5 min-h-11 w-full px-3 text-sm"
             value={area}
             onChange={(event) => changeArea(validArea(event.target.value))}
           >
@@ -750,72 +755,99 @@ export default function Atlas3DExplorer({
             ))}
           </select>
         </div>
-      </div>
-      <div
-        ref={searchContainer}
-        role="search"
-        aria-label="Tìm cấu trúc trên mô hình 3D"
-        className="relative z-20 min-w-0 rounded-xl border border-cobalt/30 bg-sheet p-4 sm:p-5"
-        onBlur={(event) => {
-          if (!event.currentTarget.contains(event.relatedTarget)) setSuggestionsOpen(false);
-        }}
-        onKeyDown={(event) => {
-          if (event.key === "Escape") {
-            event.stopPropagation();
-            closeSuggestions(true);
-          }
-        }}
-      >
-        <h3 className="text-sm font-semibold text-ink">Tìm cơ trên mô hình 3D</h3>
-        <label htmlFor="atlas-structure-search" className="sr-only">Tên Việt, Anh hoặc Latin</label>
-        <div className="input-with-icon mt-2">
-          <Icon name="search" className="size-5 text-cobalt" />
-          <input
-            ref={searchInput}
-            id="atlas-structure-search"
-            type="search"
-            className="min-h-12 border-cobalt/40 text-base"
-            placeholder="Tên cơ, ví dụ: Internal Oblique"
-            aria-describedby="atlas-search-status"
-            value={query}
-            onFocus={() => setSuggestionsOpen(true)}
-            onClick={() => setSuggestionsOpen(true)}
-            onChange={(event) => {
-              setSuggestionsOpen(true);
-              searchFor(event.target.value);
-            }}
-            onKeyDown={(event) => {
-              if (event.key === "Enter" && !event.nativeEvent.isComposing) {
-                event.preventDefault();
-                searchFor(query, true);
-                setSuggestionsOpen(false);
-              }
-            }}
-          />
-        </div>
-        <p id="atlas-search-status" className="mt-2 text-xs leading-5 text-slate" aria-live="polite">
-          {search.kind === "missing"
-            ? `Không tìm thấy “${query.trim()}” trong mô hình 3D.`
-            : searchTargetIds.size
-              ? `Đang tô xanh ${searchTargetIds.size} cấu trúc trên toàn bộ cơ thể 3D. Cơ sâu được tô màu xuyên lớp che.`
-              : query.trim()
-                ? `${results.length} kết quả · ${search.kind === "ambiguous" ? "Chọn tên bên dưới để định vị." : "Nhấn Enter để xem trên 3D."}`
-                : "Tra tên Việt, Anh hoặc Latin để tô màu cơ trên toàn bộ cơ thể 3D."}
-        </p>
-        {suggestionsOpen && query.trim() && results.length > 0 && (
-          <div
-            className="absolute inset-x-0 top-full mt-2 overflow-hidden rounded-xl border border-rule bg-sheet shadow-lg [&_ul]:max-h-56"
-            aria-label="Gợi ý tìm kiếm cấu trúc"
-          >
-            <div className="flex items-center justify-between gap-3 border-b border-rule px-3 py-1">
-              <p className="text-xs font-semibold text-slate">{results.length} kết quả</p>
-              <button type="button" className="min-h-11 px-2 text-xs font-medium text-cobalt" onClick={() => closeSuggestions(true)}>Ẩn gợi ý</button>
-            </div>
-            {structureList}
+        <div
+          ref={searchContainer}
+          role="search"
+          aria-label="Tìm cấu trúc trên mô hình 3D"
+          className="relative z-20 min-w-0"
+          onBlur={(event) => {
+            if (!event.currentTarget.contains(event.relatedTarget))
+              setSuggestionsOpen(false);
+          }}
+          onKeyDown={(event) => {
+            if (event.key === "Escape") {
+              event.stopPropagation();
+              closeSuggestions(true);
+            }
+          }}
+        >
+          <label htmlFor="atlas-structure-search" className="field-label">
+            Tìm cơ trên mô hình 3D
+          </label>
+          <div className="input-with-icon relative mt-1.5">
+            <Icon name="search" className="size-4 text-cobalt" />
+            <input
+              ref={searchInput}
+              id="atlas-structure-search"
+              type="search"
+              className={`min-h-11 w-full border-rule-strong text-sm ${query ? "pr-11" : ""}`}
+              placeholder="Tên Việt, Anh hoặc Latin (VD: Internal Oblique)"
+              aria-describedby="atlas-search-status"
+              value={query}
+              onFocus={() => setSuggestionsOpen(true)}
+              onClick={() => setSuggestionsOpen(true)}
+              onChange={(event) => {
+                setSuggestionsOpen(true);
+                searchFor(event.target.value);
+              }}
+              onKeyDown={(event) => {
+                if (event.key === "Enter" && !event.nativeEvent.isComposing) {
+                  event.preventDefault();
+                  searchFor(query, true);
+                  setSuggestionsOpen(false);
+                }
+              }}
+            />
+            {query && (
+              <button
+                type="button"
+                aria-label="Xóa từ khóa tìm cấu trúc"
+                onClick={() => {
+                  searchFor("");
+                  searchInput.current?.focus();
+                }}
+                className="absolute top-0 right-0 flex min-h-11 min-w-11 items-center justify-center rounded-r-lg text-slate transition-colors hover:text-cobalt"
+              >
+                <Icon name="close" className="size-4" />
+              </button>
+            )}
           </div>
-        )}
+          <p
+            id="atlas-search-status"
+            className="mt-1.5 text-xs leading-5 text-slate"
+            aria-live="polite"
+          >
+            {search.kind === "missing"
+              ? `Không tìm thấy “${query.trim()}” trong mô hình 3D.`
+              : searchTargetIds.size
+                ? `Đang tô nổi bật ${searchTargetIds.size} cấu trúc trên toàn bộ cơ thể 3D. Cơ sâu được hiển thị xuyên lớp che.`
+                : query.trim()
+                  ? `${results.length} kết quả · ${search.kind === "ambiguous" ? "Chọn tên bên dưới để định vị." : "Nhấn Enter để xem trên 3D."}`
+                  : "Tra tên Việt, Anh hoặc Latin để tô nổi bật cấu trúc trên mô hình 3D."}
+          </p>
+          {suggestionsOpen && query.trim() && results.length > 0 && (
+            <div
+              className="absolute inset-x-0 top-full mt-2 overflow-hidden rounded-xl border border-rule bg-sheet shadow-lg [&_ul]:max-h-56"
+              aria-label="Gợi ý tìm kiếm cấu trúc"
+            >
+              <div className="flex items-center justify-between gap-3 border-b border-rule px-3 py-1">
+                <p className="text-xs font-semibold text-slate">
+                  {results.length} kết quả
+                </p>
+                <button
+                  type="button"
+                  className="min-h-11 px-2 text-xs font-medium text-cobalt"
+                  onClick={() => closeSuggestions(true)}
+                >
+                  Ẩn gợi ý
+                </button>
+              </div>
+              {structureList}
+            </div>
+          )}
+        </div>
       </div>
-      <div className="grid min-w-0 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
+      <div className="grid min-w-0 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_320px] xl:grid-cols-[minmax(0,1fr)_360px]">
         <div className="min-w-0 space-y-3">
           <div id="atlas-3d-model" tabIndex={-1} className="panel min-w-0 scroll-mt-5 overflow-hidden">
             <div className="border-b border-rule bg-sheet">
@@ -828,13 +860,17 @@ export default function Atlas3DExplorer({
                   )}
                 </p>
                 <div
-                  className="flex flex-wrap gap-1.5"
+                  className="flex flex-wrap items-center gap-1.5"
                   role="group"
                   aria-label="Góc nhìn mô hình"
                 >
                   <button
                     type="button"
-                    className="button-secondary"
+                    className={`button-secondary !min-h-10 !px-3 !py-1.5 text-xs ${
+                      learning.projection === "orthographic"
+                        ? "!border-cobalt !bg-cobalt-soft !text-ink"
+                        : ""
+                    }`}
                     onClick={() =>
                       setLearning((current) => ({
                         ...current,
@@ -852,7 +888,11 @@ export default function Atlas3DExplorer({
                   </button>
                   <button
                     type="button"
-                    className="button-secondary"
+                    className={`button-secondary !min-h-10 !px-3 !py-1.5 text-xs ${
+                      learning.labels
+                        ? "!border-cobalt !bg-cobalt-soft !text-ink"
+                        : ""
+                    }`}
                     onClick={() =>
                       setLearning((current) => ({
                         ...current,
@@ -863,11 +903,15 @@ export default function Atlas3DExplorer({
                   >
                     Nhãn
                   </button>
+                  <span
+                    aria-hidden="true"
+                    className="mx-0.5 hidden h-5 w-px bg-rule sm:inline-block"
+                  />
                   {CAMERA_VIEWS.map((view) => (
                     <button
                       key={view.type}
                       type="button"
-                      className="button-secondary"
+                      className="button-secondary !min-h-10 !px-3 !py-1.5 text-xs"
                       onClick={() => sendCommand(view.type)}
                     >
                       {view.label}
@@ -875,15 +919,16 @@ export default function Atlas3DExplorer({
                   ))}
                   <button
                     type="button"
-                    className="icon-button"
+                    className="icon-button !min-h-10 !min-w-10"
                     aria-label="Đặt lại góc nhìn"
+                    title="Đặt lại góc nhìn"
                     onClick={() => sendCommand("reset")}
                   >
                     <Icon name="refresh" className="size-4" />
                   </button>
                 </div>
               </div>
-              <div className="flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-rule px-4 py-2">
+              <div className="flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-rule bg-canvas/55 px-4 py-2">
                 <div
                   className="flex flex-wrap gap-1.5"
                   role="group"
@@ -898,14 +943,14 @@ export default function Atlas3DExplorer({
                         title={item.instruction}
                         aria-pressed={current}
                         onClick={() => applyLearningStep(index)}
-                        className={`button-secondary ${current ? "!border-cobalt !bg-cobalt-soft !text-ink" : ""}`}
+                        className={`button-secondary !min-h-10 !px-3 !py-1.5 text-xs ${current ? "!border-cobalt !bg-cobalt-soft !text-ink" : ""}`}
                       >
                         {item.short}
                       </button>
                     );
                   })}
                 </div>
-                <label className="flex min-h-11 cursor-pointer items-center gap-2 text-xs font-medium text-ink">
+                <label className="flex min-h-10 cursor-pointer items-center gap-2 text-xs font-medium text-ink">
                   <input
                     type="checkbox"
                     checked={layers.joint}
@@ -919,8 +964,10 @@ export default function Atlas3DExplorer({
                   />
                   Khớp & dây chằng
                 </label>
-                <div className="flex min-h-11 min-w-0 flex-wrap items-center gap-3 text-xs text-slate">
-                  <label htmlFor="atlas-muscle-opacity">Độ đậm cơ</label>
+                <div className="flex min-h-10 min-w-0 flex-wrap items-center gap-2.5 text-xs text-slate">
+                  <label htmlFor="atlas-muscle-opacity" className="font-medium text-ink">
+                    Độ đậm cơ
+                  </label>
                   <input
                     id="atlas-muscle-opacity"
                     type="range"
@@ -931,11 +978,11 @@ export default function Atlas3DExplorer({
                     onChange={(event) =>
                       setMuscleOpacity(Number(event.target.value) / 100)
                     }
-                    className="!min-h-11 !w-28 !border-0 !bg-transparent !p-0 accent-cobalt"
+                    className="!min-h-10 !w-28 !border-0 !bg-transparent !p-0 accent-cobalt"
                   />
                   <output
                     htmlFor="atlas-muscle-opacity"
-                    className="w-8 font-mono text-ink"
+                    className="w-9 font-mono text-ink tabular-nums"
                   >
                     {Math.round(muscleOpacity * 100)}%
                   </output>

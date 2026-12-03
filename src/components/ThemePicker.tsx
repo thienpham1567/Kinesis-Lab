@@ -79,6 +79,9 @@ export function ThemePicker() {
           className="theme-picker-menu grid grid-cols-3"
           style={{ top: menuPos.top, right: menuPos.right }}
         >
+          <p className="col-span-3 px-1.5 pt-0.5 pb-1 text-[11px] font-semibold tracking-wide text-slate">
+            Bảng màu giao diện
+          </p>
           {THEMES.map((item) => {
             const selected = item.id === theme;
             return (
