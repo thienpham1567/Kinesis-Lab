@@ -1,30 +1,20 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
-import { isThemeId } from "@/lib/theme";
-import { THEMES, useTheme } from "./ThemeProvider";
+import { COLOR_MODES } from "@/lib/theme";
+import { useTheme } from "./ThemeProvider";
 import { Icon } from "./WorkspaceUI";
 
-function stripes(swatches: readonly string[], direction = "to bottom") {
-  const n = swatches.length;
-  return `linear-gradient(${direction}, ${swatches
-    .map((color, index) => {
-      const start = ((index / n) * 100).toFixed(1);
-      const end = (((index + 1) / n) * 100).toFixed(1);
-      return `${color} ${start}% ${end}%`;
-    })
-    .join(", ")})`;
-}
-
 export function ThemePicker() {
-  const { theme, setTheme } = useTheme();
+  const { mode, resolved, setMode } = useTheme();
   const pickerId = useId();
   const listId = `${pickerId}-list`;
   const root = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
   const [menuPos, setMenuPos] = useState({ top: 0, right: 0 });
-  const current = THEMES.find((item) => item.id === theme) ?? THEMES[0];
+  const current = COLOR_MODES.find((item) => item.id === mode) ?? COLOR_MODES[0];
+  const label = `Giao diện: ${current.name}${mode === "system" ? ` (${resolved === "dark" ? "tối" : "sáng"})` : ""}`;
 
   useEffect(() => {
     if (!open) return;
@@ -54,12 +44,11 @@ export function ThemePicker() {
         id={pickerId}
         ref={trigger}
         className="theme-picker-trigger"
-        aria-label={`Bảng màu, đang dùng ${current.name}`}
+        aria-label={label}
         aria-haspopup="menu"
         aria-expanded={open}
         aria-controls={listId}
-        title={current.name}
-        style={{ backgroundImage: stripes(current.swatches) }}
+        title={label}
         onClick={() => {
           const box = trigger.current?.getBoundingClientRect();
           if (box) {
@@ -70,20 +59,19 @@ export function ThemePicker() {
           }
           setOpen((value) => !value);
         }}
-      />
+      >
+        <Icon name={resolved === "dark" ? "moon" : "sun"} className="size-[18px]" />
+      </button>
       {open && (
         <div
           id={listId}
           role="menu"
-          aria-label="Bảng màu"
-          className="theme-picker-menu grid grid-cols-3"
+          aria-label="Giao diện"
+          className="theme-picker-menu"
           style={{ top: menuPos.top, right: menuPos.right }}
         >
-          <p className="col-span-3 px-1.5 pt-0.5 pb-1 text-[11px] font-semibold tracking-wide text-slate">
-            Bảng màu giao diện
-          </p>
-          {THEMES.map((item) => {
-            const selected = item.id === theme;
+          {COLOR_MODES.map((item) => {
+            const selected = item.id === mode;
             return (
               <button
                 key={item.id}
@@ -96,18 +84,12 @@ export function ThemePicker() {
                     : "theme-picker-option"
                 }
                 onClick={() => {
-                  if (isThemeId(item.id)) setTheme(item.id);
+                  setMode(item.id);
                   setOpen(false);
                   trigger.current?.focus();
                 }}
               >
-                <span
-                  className="theme-picker-swatch"
-                  aria-hidden="true"
-                  style={{
-                    backgroundImage: stripes(item.swatches),
-                  }}
-                />
+                <Icon name={item.icon} className="size-4" />
                 <span className="theme-picker-name">{item.name}</span>
                 {selected ? <Icon name="check" className="size-3.5" /> : null}
               </button>

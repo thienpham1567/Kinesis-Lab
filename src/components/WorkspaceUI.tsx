@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { LoadingIndicator } from "@/components/LoadingIndicator";
 
 export type IconName =
   | "copy"
@@ -27,7 +28,9 @@ export type IconName =
   | "clock"
   | "expand"
   | "spark"
-  | "palette"
+  | "sun"
+  | "moon"
+  | "monitor"
   | "trash";
 
 const paths: Record<IconName, ReactNode> = {
@@ -131,13 +134,17 @@ const paths: Record<IconName, ReactNode> = {
   spark: (
     <path d="M12 2.5 13.6 8.4 19.5 10 13.6 11.6 12 17.5 10.4 11.6 4.5 10 10.4 8.4 12 2.5Z" />
   ),
-  palette: (
+  sun: (
     <>
-      <path d="M12 3a9 9 0 1 0 0 18h1.2a2.4 2.4 0 0 0 2.2-3.4 2.4 2.4 0 0 1 2.1-3.6H19a4 4 0 0 0 0-8A9 9 0 0 0 12 3Z" />
-      <circle cx="7.5" cy="10.5" r="1" fill="currentColor" stroke="none" />
-      <circle cx="10" cy="7.2" r="1" fill="currentColor" stroke="none" />
-      <circle cx="14.2" cy="7.6" r="1" fill="currentColor" stroke="none" />
-      <circle cx="8.2" cy="14.2" r="1" fill="currentColor" stroke="none" />
+      <circle cx="12" cy="12" r="4" />
+      <path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" />
+    </>
+  ),
+  moon: <path d="M20.5 14.2A8.5 8.5 0 1 1 9.8 3.5a6.8 6.8 0 0 0 10.7 10.7Z" />,
+  monitor: (
+    <>
+      <rect x="3" y="4" width="18" height="12" rx="2" />
+      <path d="M8 20h8M12 16v4" />
     </>
   ),
 };
@@ -218,8 +225,7 @@ export function LoadingState({
 }) {
   return (
     <div role="status" className={`loading-state ${className}`}>
-      <Icon name="spinner" className="size-5 shrink-0 animate-spin" />
-      <span>{children}</span>
+      <LoadingIndicator>{children}</LoadingIndicator>
     </div>
   );
 }

@@ -563,7 +563,7 @@ export function JointDiagramSvg({ regionId }: { regionId: AnatomyRegionId }) {
 
       {/* Main Content: High-Res Medical Illustration + Annotated Vietnamese Landmark Guide */}
       <div className="grid gap-4 p-4 xl:grid-cols-[1.15fr_1fr]">
-        <div className="flex flex-col justify-between rounded-md border border-rule bg-white p-3">
+        <div className="flex flex-col justify-between rounded-md border border-rule bg-sheet p-3">
           <div className="relative flex items-center justify-center overflow-hidden rounded bg-white">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
@@ -646,7 +646,7 @@ export function JointDiagramSvg({ regionId }: { regionId: AnatomyRegionId }) {
           onClick={() => setZoomOpen(false)}
         >
           <div
-            className="max-h-[92dvh] max-w-5xl overflow-auto rounded-lg border border-rule bg-white p-4 shadow-xl"
+            className="max-h-[92dvh] max-w-5xl overflow-auto rounded-lg border border-rule bg-sheet p-4 shadow-xl"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-rule pb-2">
@@ -668,7 +668,7 @@ export function JointDiagramSvg({ regionId }: { regionId: AnatomyRegionId }) {
             <img
               src={activePlate.src}
               alt={activePlate.title}
-              className="mx-auto max-h-[78dvh] w-auto object-contain"
+              className="mx-auto max-h-[78dvh] w-auto rounded bg-white object-contain"
             />
           </div>
         </div>

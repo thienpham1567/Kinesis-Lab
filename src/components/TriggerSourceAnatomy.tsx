@@ -21,8 +21,8 @@ function SourcePlateCrop({view}: {view: SourcePlateView}) {
   const plate=SOURCE_PLATES[view.plate];
   const [x,y,w,h]=view.crop;
   return (
-    <figure className="overflow-hidden rounded-md border border-rule bg-white">
-      <svg viewBox={`${x} ${y} ${w} ${h}`} className="block w-full" role="img" aria-label={`${plate.title}: ${view.labels.join(', ')}`}>
+    <figure className="overflow-hidden rounded-md border border-rule bg-sheet">
+      <svg viewBox={`${x} ${y} ${w} ${h}`} className="block w-full bg-white" role="img" aria-label={`${plate.title}: ${view.labels.join(', ')}`}>
         <image href={plate.src} x="0" y="0" width={plate.width} height={plate.height}/>
       </svg>
       <figcaption className="space-y-2 border-t border-rule p-3 text-xs leading-5 text-slate">

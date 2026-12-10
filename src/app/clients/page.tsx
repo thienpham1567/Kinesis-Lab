@@ -10,6 +10,7 @@ import {
 } from "@/components/WorkspaceUI";
 import { ClientRecordCard, clientStatus } from "@/components/ClientRecordCard";
 import type { Client } from "@/lib/types";
+import { LoadingIndicator } from "@/components/LoadingIndicator";
 
 async function fetchClients(): Promise<Client[]> {
   const res = await fetch("/api/clients");
@@ -235,7 +236,7 @@ export default function ClientsPage() {
           ].map((item) => (
             <div
               key={item.label}
-              className="relative grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 px-3.5 py-2.5 sm:grid-cols-1 sm:rounded-2xl sm:border sm:border-rule sm:bg-sheet sm:py-5 sm:pr-5 sm:pl-20 sm:shadow-[0_1px_2px_color-mix(in_srgb,var(--ink)_5%,transparent)]"
+              className="relative grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 px-3.5 py-2.5 sm:grid-cols-1 sm:rounded-2xl sm:border sm:border-rule sm:bg-sheet sm:py-5 sm:pr-5 sm:pl-20 sm:shadow-[0_1px_2px_color-mix(in_srgb,var(--shade)_5%,transparent)]"
             >
               <dt className="text-sm leading-5 text-slate sm:text-xs sm:font-medium">
                 <span
@@ -427,8 +428,7 @@ export default function ClientsPage() {
             )}
             {loading ? (
               <div className="panel flex items-center gap-3 p-6 text-sm text-slate">
-                <Icon name="spinner" className="size-5 animate-spin" />
-                Đang tải hồ sơ học viên…
+                <LoadingIndicator>Đang tải hồ sơ học viên…</LoadingIndicator>
               </div>
             ) : clients.length === 0 && !listError ? (
               <div className="panel">

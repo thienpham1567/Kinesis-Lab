@@ -21,9 +21,9 @@ export function TriggerPainLocator({selectedId,side,onSide,onSelect}: {
       </div>
       <div className={`grid gap-2 ${side==='both'?'grid-cols-2':'grid-cols-1'}`}>
         {(['anterior','posterior'] as const).filter(view=>side==='both'||side===view).map(view=>(
-          <figure key={view} className="rounded-md border border-rule bg-white">
+          <figure key={view} className="overflow-hidden rounded-md border border-rule bg-sheet">
             <figcaption className="p-2 text-center text-xs font-semibold text-slate">{view==='anterior'?'Mặt trước':'Mặt sau'}</figcaption>
-            <svg viewBox="0 0 900 1620" className={`w-full ${side==='both'?'max-h-[340px]':'max-h-[520px]'}`} role="group" aria-label={`Vùng triệu chứng — ${view==='anterior'?'trước':'sau'}`}>
+            <svg viewBox="0 0 900 1620" className={`w-full bg-white ${side==='both'?'max-h-[340px]':'max-h-[520px]'}`} role="group" aria-label={`Vùng triệu chứng — ${view==='anterior'?'trước':'sau'}`}>
               <image href={`/anatomy/muscles-${view}.png`} x="0" y="0" width="900" height="1620"/>
               {PAIN_SITE_CULPRIT_MAP.filter(site=>site.view===view).map(site=>(
                 <path key={site.id} d={site.zoneD} fill={site.id===selectedId?'var(--color-caution)':'transparent'} fillOpacity={0.2}

@@ -7,6 +7,7 @@ import { useEffect, useMemo, useState } from "react";
 import type { AtlasLayer, AtlasManifest } from "@/lib/clinical/atlas-3d";
 import { atlasStructureName } from "@/lib/clinical/atlas-names";
 import { AtlasStructureName, AtlasSourceNames } from "./AtlasStructureName";
+import { useTheme } from "@/components/ThemeProvider";
 import {
   contextForStructure,
   contextStructures,
@@ -21,6 +22,7 @@ import {
 } from "../training/observation-state";
 import type { CameraCommand } from "./types";
 import { withLoadDeadline } from "./load-deadline";
+import { LoadingIndicator } from "@/components/LoadingIndicator";
 
 const Canvas = dynamic(() => import("./Atlas3DCanvas"), {
   ssr: false,
@@ -98,8 +100,7 @@ export function ContextualAnatomyViewer(props: ContextualAnatomyProps) {
             role="status"
             className="flex items-center gap-2 text-sm text-slate"
           >
-            <Icon name="spinner" className="size-4 animate-spin" />
-            Đang tải danh mục giải phẫu…
+            <LoadingIndicator>Đang tải danh mục giải phẫu…</LoadingIndicator>
           </p>
         )}
       </section>
@@ -121,6 +122,7 @@ function ContextualAnatomyPanel({
   wholeBody = false,
   compactChrome = false,
 }: ContextualAnatomyProps & { manifest: AtlasManifest }) {
+  const { resolved: colorMode } = useTheme();
   const related = useMemo(
     () => contextStructures(manifest.structures, context),
     [manifest, context],
@@ -415,7 +417,7 @@ function ContextualAnatomyPanel({
           onStudyStatus={() => {}}
           muscleOpacity={1}
           quality={compactChrome ? "detailed" : "auto"}
-          presentation="light"
+          presentation={colorMode}
           projection="orthographic"
           learningMode
           showStructureLabels={false}

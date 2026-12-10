@@ -45,14 +45,16 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: "#efe9e3",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#554c41" },
+    { media: "(prefers-color-scheme: dark)", color: "#110f0d" },
+  ],
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="vi"
-      data-theme="linen"
       suppressHydrationWarning
       className={`${bodyFont.variable} ${labFont.variable} h-full`}
     >

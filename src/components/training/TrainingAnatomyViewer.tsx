@@ -23,6 +23,7 @@ import {
 import { Icon } from "../WorkspaceUI";
 import { initialObservation, reconcileObservation } from "./observation-state";
 import { AtlasStructureName, AtlasSourceNames } from "../atlas3d/AtlasStructureName";
+import { LoadingIndicator } from "@/components/LoadingIndicator";
 const Canvas = dynamic(() => import("../atlas3d/Atlas3DCanvas"), {
   ssr: false,
   loading: () => (
@@ -207,8 +208,7 @@ export function TrainingAnatomyViewer({
         className="panel flex min-h-96 items-center justify-center gap-2 text-sm text-slate"
         role="status"
       >
-        <Icon name="spinner" className="size-5 animate-spin" />
-        Đang tải danh mục giải phẫu…
+        <LoadingIndicator>Đang tải danh mục giải phẫu…</LoadingIndicator>
       </div>
     );
   return (

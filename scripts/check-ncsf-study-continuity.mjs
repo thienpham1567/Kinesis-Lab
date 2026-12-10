@@ -48,6 +48,7 @@ function fixture({ quizResponses = [], sessionResponses = [] } = {}) {
     "./NcsfCorrections": { NcsfSourceLinks: stub },
     "./NcsfQuestionFigure": { NcsfQuestionFigure: stub },
     "@/components/WorkspaceUI": { Icon: stub, PageHeading: stub },
+    "@/components/LoadingIndicator": { LoadingIndicator: ({ children }) => children },
   };
   const cache = new Map();
   function load(relative) {

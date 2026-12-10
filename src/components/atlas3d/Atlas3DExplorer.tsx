@@ -13,6 +13,7 @@ import {
 } from "./RegionLearningOverview";
 import { atlasAreaHref, regionLearningSteps } from "./region-learning";
 import { EmptyState, Icon, LoadingState } from "@/components/WorkspaceUI";
+import { useTheme } from "@/components/ThemeProvider";
 import { AtlasStructureName } from "./AtlasStructureName";
 import { AtlasTerminologySources } from "./AtlasTerminologySources";
 import { AtlasCatalogCorrectionDetails } from "./AtlasCatalogCorrectionDetails";
@@ -40,6 +41,7 @@ import {
 import HipMaterialStudyControls from "./HipMaterialStudyControls";
 import { HIP_STUDY_SAMPLES, type HipStudySample } from "./hip-material-policy";
 import type { StudyStatus } from "./tissue-study-resources";
+import { LoadingIndicator } from "@/components/LoadingIndicator";
 
 const Atlas3DCanvas = dynamic(() => import("./Atlas3DCanvas"), {
   ssr: false,
@@ -48,8 +50,7 @@ const Atlas3DCanvas = dynamic(() => import("./Atlas3DCanvas"), {
       className="flex min-h-[480px] items-center justify-center gap-3 text-sm text-slate"
       role="status"
     >
-      <Icon name="spinner" className="size-5 animate-spin" />
-      Đang mở không gian 3D…
+      <LoadingIndicator>Đang mở không gian 3D…</LoadingIndicator>
     </div>
   ),
 });
@@ -91,6 +92,7 @@ export default function Atlas3DExplorer({
   initialStructure?: string | null;
   initialGroup?: string | null;
 }) {
+  const { resolved: colorMode } = useTheme();
   const [learning, setLearning] = useState<{
     step: number;
     labels: boolean;
@@ -1011,6 +1013,7 @@ export default function Atlas3DExplorer({
                 onStudyStatus={setStudyStatus}
                 muscleOpacity={muscleOpacity}
                 quality="detailed"
+                presentation={colorMode}
                 learningMode
                 projection={learning.projection}
                 showStructureLabels={learning.labels}

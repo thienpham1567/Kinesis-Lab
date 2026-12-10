@@ -10,6 +10,7 @@ Tích hợp ngày 2026-10-30, phạm vi project. Lượt đầu thực hiện **
 - Thư mục upstream: `.agents/skills/impeccable/`; bản sao nằm cùng đường dẫn trong project.
 - Giấy phép và thông báo nguồn nằm trong `LICENSE` và `NOTICE.md` cạnh skill.
 - Launcher tự tải engine phù hợp hệ điều hành vào `~/.impeccable/bin/`, kiểm SHA-256 bằng manifest đi kèm. Binary không nằm trong bundle của app hay git.
+- Bản Claude Code (2026-12-10): skill `4.13.1`, engine `0.1.35`, commit [`ea6c368`](https://github.com/pbakaus/impeccable/tree/ea6c368455ab63a77ae59aabe933fa560691c019), lấy từ `.claude/skills/impeccable/` upstream vào cùng đường dẫn. `npm run design:check` vẫn dùng bản `.agents/` 4.8.0.
 - `.impeccable/config.json` tắt telemetry. Không thêm rule/file ignore để làm sạch kết quả kiểm tra.
 
 ## Dùng trong Codex
@@ -19,7 +20,7 @@ Skill được nhận diện từ lượt tiếp theo. Ví dụ:
 ```text
 $impeccable audit src/components/AppShell.tsx
 $impeccable critique trang Atlas hiện tại
-$impeccable polish bộ chọn bảng màu, giữ thiết kế hiện có
+$impeccable polish nút giao diện sáng/tối, giữ thiết kế hiện có
 ```
 
 Đã cài skill và lệnh kiểm tra thủ công. Chưa cấu hình hook tự động. `PRODUCT.md` và `DESIGN.md` đã có trong project, ghi nhận ưu tiên cân bằng học tập/tư vấn và nhận diện Clinical Field Notes. Dùng chúng làm căn cứ cho refinement; không khởi tạo lại dữ kiện đã xác nhận.
@@ -33,8 +34,8 @@ Lượt nâng cấp tiếp theo: [đối chiếu đủ 24 lệnh và phạm vi �
 - **Sản phẩm:** Kinesis Lab, app web tiếng Việt cho Personal Trainer, hỗ trợ tra cứu giải phẫu/cơ sinh học, học tập NCSF, quản lý học viên và tham khảo bằng chứng.
 - **Luồng chính:** `/` chuyển đến `/atlas`; các mục khác gồm `/consult`, `/clients`, `/movement`, `/knowledge`.
 - **Thiết kế:** Clinical Field Notes; Be Vietnam Pro cho nội dung, IBM Plex Mono cho dữ liệu/nhãn kỹ thuật. Nguồn: `README.md`, `src/app/layout.tsx`, `src/app/globals.css`.
-- **Màu:** 3 theme (`linen`, `slate`, `dusk`) trong `src/lib/theme.ts`; mặc định `linen`. Dùng token ngữ nghĩa trong `globals.css`, kiểm tra các theme thay vì giả định chỉ có một bảng màu.
-- **Khung:** thanh điều hướng trên desktop, thanh dưới trên mobile; vùng nội dung cuộn riêng; bộ chọn theme và widget hỏi nhanh. Nguồn: `src/components/AppShell.tsx`.
+- **Màu:** từ 2026-12-10 chỉ còn bảng Linen với hai chế độ sáng/tối (`light-dark()` trong `globals.css`), mặc định theo hệ điều hành, ghi đè lưu ở `kinesis-color-mode`. Đã bỏ 3 bảng màu `linen`/`slate`/`dusk` và bộ chọn màu. Kiểm tra cả hai chế độ.
+- **Khung:** thanh điều hướng trên desktop, thanh dưới trên mobile; vùng nội dung cuộn riêng; nút giao diện Sáng/Tối/Theo hệ thống và widget hỏi nhanh. Nguồn: `src/components/AppShell.tsx`.
 - **Thành phần chung:** `src/components/WorkspaceUI.tsx`. Tận dụng thành phần hiện có khi tinh chỉnh.
 - **Y khoa:** tuân thủ `docs/medical-evidence-policy.md`; giữ trích dẫn, ngày truy cập và giới hạn nguồn/mô phỏng. Không đổi `reviewedBy: null` thành một phê duyệt không có thật. Kiểm tra UI không xác nhận nội dung y khoa.
 - **Riêng tư:** tài liệu NCSF, PDF và ngân hàng câu hỏi không được đưa vào `public/` hoặc git. Không gửi dữ liệu học viên hay bí mật môi trường vào dịch vụ thiết kế.

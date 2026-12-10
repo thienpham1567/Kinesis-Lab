@@ -21,14 +21,14 @@ The web app uses Vietnamese on desktop and mobile. `/` enters `/atlas`; other ma
 ## Capabilities and Constraints
 
 - Existing Next.js/React app; framework APIs must follow the installed Next documentation.
-- Preserve all existing workflows and the selectable themes in `src/lib/theme.ts` during refinement.
+- Preserve all existing workflows and the light/dark modes in `src/lib/theme.ts` during refinement. User decision 2026-12-10: palette selection was removed; the app follows the OS light/dark preference with a manual override.
 - Keep NCSF banks, PDFs and images private; never move them into public assets or repository fixtures.
 - Do not create client records, send consultations to AI, or upload/delete real lab records as a design verification step. Use synthetic fixtures and mocked network responses.
 - Source-specific review/access dates and limits remain truthful. `reviewedBy` stays null when no independent review occurred. Reputable-source comparison is the Atlas content acceptance criterion; independent expert signoff is optional.
 
 ## Brand Commitments
 
-Kinesis Lab and the established Clinical Field Notes identity. The user confirmed retaining the existing typography, themes and interface identity on 2026-10-30. DESIGN.md records their implementation; this file does not prescribe screen composition.
+Kinesis Lab and the established Clinical Field Notes identity. The user confirmed retaining the existing typography, themes and interface identity on 2026-10-30, and on 2026-12-10 replaced the three palettes with Linen light/dark. DESIGN.md records their implementation; this file does not prescribe screen composition.
 
 ## Evidence on Hand
 

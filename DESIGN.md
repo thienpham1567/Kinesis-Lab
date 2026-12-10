@@ -116,7 +116,7 @@ Be Vietnam Pro carries readable Vietnamese content and interface hierarchy; IBM 
 
 ## Colors
 
-The palette character changes with the selected theme; the semantic role names remain stable. Frontmatter colors intentionally bind to the implemented CSS custom properties rather than freezing the default palette. `globals.css` owns the exact values and `color-mix()` expressions for each theme; `@theme inline` exposes them to utilities. The historical name `cobalt` means primary action, not a promise of blue.
+Linen is the only palette. It has a light mode (Linen paper) and a dark mode (the same warm hue at night); the semantic role names remain stable across both. Frontmatter colors intentionally bind to the implemented CSS custom properties rather than freezing the default palette. `globals.css` owns the exact values as `light-dark()` pairs on `:root`; `@theme inline` exposes them to utilities. The historical name `cobalt` means primary action, not a promise of blue.
 
 ### Primary
 
@@ -139,7 +139,7 @@ The palette character changes with the selected theme; the semantic role names r
 - **Quiet border / Field border:** `rule` and `rule-strong` establish container and input boundaries.
 - **Toolbar ink / Toolbar secondary text:** `toolbar` and `toolbar-muted` support the dark header; its primary labels are white in the implementation.
 
-Three themes remain supported: `linen` (default), `slate` and `dusk`. The root uses `data-theme`; the provider persists the selection as `kinesis-theme`. The theme picker and toolbar spectrum legitimately use the source palette slots `p1` through `p10`.
+User decision 2026-12-10: the three selectable palettes (`linen`, `slate`, `dusk`) and the swatch picker were removed. The app follows the OS light/dark preference (`color-scheme: light dark`); the toolbar control (`ThemePicker.tsx`) offers Theo hệ thống / Sáng / Tối and persists a forced choice as `kinesis-color-mode`, applied as `html[data-theme="light"|"dark"]` before paint. Print always resolves light. Light values are the former Linen values unchanged. `--shade` tints shadows (warm ink in light, black in dark) so depth never glows. The 3D stage follows the resolved mode (`presentation` light/dark). Anatomical images and plates keep a white backing inside a `sheet` frame in both modes. The palette slots `p1` through `p10` stay Linen constants for the toolbar spectrum and the thickness legend.
 
 The sidecar's derived tonal ramps are preview metadata, not new production tokens or replacements for these theme mappings.
 
@@ -171,7 +171,7 @@ Exact shadow expressions are recorded in the sidecar from `globals.css`. State t
 
 ## Shapes
 
-The frontmatter radius scale describes the shared badge, section number, control, alert, tab group and panel. Controls use the same gentle corners across buttons and fields. Borders are generally (1px), with quiet container rules and stronger field rules. The theme picker is an intentionally circular control (44px); the source logo also has its own rounded SVG geometry. Some Atlas and client-detail containers have a source override (16px); they do not replace the shared panel radius.
+The frontmatter radius scale describes the shared badge, section number, control, alert, tab group and panel. Controls use the same gentle corners across buttons and fields. Borders are generally (1px), with quiet container rules and stronger field rules. The appearance control is a 44px icon button on the toolbar; the source logo also has its own rounded SVG geometry. Some Atlas and client-detail containers have a source override (16px); they do not replace the shared panel radius.
 
 ## Components
 
@@ -197,16 +197,18 @@ Desktop links share a dark toolbar, secondary toolbar ink at rest and white text
 
 ### Page Heading and Feedback
 
-`PageHeading` renders the title, description and optional wrapping actions. It does not render an eyebrow. The heading ends in a quiet highlight-mixed divider. `SectionHeading` uses a bordered monospace section number beside a sans-serif title. Loading feedback uses a status region and spinner; empty states pair an outline SVG, clear title, supporting copy and optional action. The native theme selector keeps its accessible label while showing the current palette as a circular conic swatch. Atlas advanced view controls and consultation anatomy references use native disclosure. Consultation starters fill an editable draft and focus the composer without sending. The handbook contents marks the current section, with a (44px) link target; its percentage describes scroll position in the workspace, not verified reading or comprehension.
+`PageHeading` renders the title, description and optional wrapping actions. It does not render an eyebrow. The heading ends in a quiet highlight-mixed divider. `SectionHeading` uses a bordered monospace section number beside a sans-serif title. Loading feedback uses a status region and spinner; empty states pair an outline SVG, clear title, supporting copy and optional action. The appearance control shows a sun or moon for the resolved mode, names the choice in its accessible label and opens a three-item radio menu. Atlas advanced view controls and consultation anatomy references use native disclosure. Consultation starters fill an editable draft and focus the composer without sending. The handbook contents marks the current section, with a (44px) link target; its percentage describes scroll position in the workspace, not verified reading or comprehension.
+
+User decision 2026-12-10: apply React Bits and Uiverse at a restrained level. Loading status lines use `LoadingIndicator` (Uiverse Yaya12085 pulse dot + React Bits `ShinyText`), shared by `LoadingState` and inline loaders; keep plain spinners only inside buttons. Client record cards use React Bits `SpotlightCard` (pointer-only glow in `mark`, no ambient motion or flare). Every checkbox is the Uiverse Galahhad native-input checkbox styled in `@layer base`; `.tooltip-bubble` is the Uiverse Cobp scale-in tooltip. Overshoot easings from the sources were replaced with ease-out-expo. Vendored React Bits files live in `src/components/reactbits/` (changes marked `Kinesis:`); licenses are in `docs/licenses/`. Do not add WebGL backgrounds, cursor effects or page-wide text animations from these libraries: they compete with the 3D atlas and with reading.
 
 ## Do's and Don'ts
 
 ### Do:
 
-- Do use semantic CSS custom properties so every supported theme changes the workspace coherently.
+- Do use semantic CSS custom properties so light and dark change the workspace coherently; never pair `bg-ink` with `text-white` or tint shadows from `ink`.
 - Do preserve Be Vietnam Pro, Vietnamese diacritics and IBM Plex Mono technical references.
 - Do reuse shared controls, visible keyboard focus and wrapping layouts at narrow widths.
-- Do preserve the established toolbar spectrum, theme picker and soft structural depth where their source patterns apply.
+- Do preserve the established toolbar spectrum, appearance control and soft structural depth where their source patterns apply.
 - Do keep product and medical claims governed by PRODUCT.md and the medical evidence policy.
 
 ### Don't:

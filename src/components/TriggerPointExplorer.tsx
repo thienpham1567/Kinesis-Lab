@@ -78,7 +78,7 @@ export function TriggerPointExplorer({
                   ? mode.id === "pain_to_muscle"
                     ? "bg-caution-soft text-ink"
                     : mode.id === "handbook"
-                      ? "bg-ink text-white"
+                      ? "bg-ink text-on-cobalt"
                       : "bg-crimson text-on-crimson"
                   : "text-slate hover:text-ink"
               }`}

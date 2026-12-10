@@ -15,6 +15,7 @@ import { Icon, PageHeading } from "@/components/WorkspaceUI";
 import { NCSF_CPT, NCSF_LESSONS, NCSF_SOURCE, lessonOf } from "@/lib/ncsf-cpt";
 import type { LearningDraft } from "@/lib/learning/types";
 import type { PdfReaderHandle } from "@/components/PdfReader";
+import { LoadingIndicator } from "@/components/LoadingIndicator";
 
 // pdf.js needs browser APIs, so skip SSR.
 const PdfReader = dynamic(() => import("@/components/PdfReader"), {
@@ -221,8 +222,7 @@ export default function NcsfLibraryPage() {
               className="flex min-h-40 items-center gap-3 text-sm text-slate"
               role="status"
             >
-              <Icon name="spinner" className="size-5 animate-spin" />
-              Đang kiểm tra quyền truy cập…
+              <LoadingIndicator>Đang kiểm tra quyền truy cập…</LoadingIndicator>
             </div>
           )
         ) : (

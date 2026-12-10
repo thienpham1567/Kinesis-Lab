@@ -9,74 +9,77 @@ import {
   type ReactNode,
 } from "react";
 import {
-  DEFAULT_THEME_ID,
   THEME_STORAGE_KEY,
-  THEMES,
-  isThemeId,
-  type ThemeId,
+  isForcedMode,
+  type ColorMode,
+  type ResolvedMode,
 } from "@/lib/theme";
 
 type ThemeContextValue = {
-  theme: ThemeId;
-  setTheme: (id: ThemeId) => void;
+  mode: ColorMode;
+  resolved: ResolvedMode;
+  setMode: (mode: ColorMode) => void;
 };
 
 const ThemeContext = createContext<ThemeContextValue>({
-  theme: DEFAULT_THEME_ID,
-  setTheme: () => {},
+  mode: "system",
+  resolved: "light",
+  setMode: () => {},
 });
 
-function applyTheme(id: ThemeId) {
-  document.documentElement.dataset.theme = id;
-}
-
-function readTheme(): ThemeId {
-  if (typeof document === "undefined") return DEFAULT_THEME_ID;
-  const current = document.documentElement.dataset.theme ?? null;
-  if (isThemeId(current)) return current;
-  return DEFAULT_THEME_ID;
-}
-
+const DARK_QUERY = "(prefers-color-scheme: dark)";
 const THEME_CHANGE_EVENT = "kinesis-theme-change";
 
-function subscribeToTheme(onChange: () => void) {
+function applyMode(mode: ColorMode) {
+  const root = document.documentElement;
+  if (isForcedMode(mode)) root.dataset.theme = mode;
+  else delete root.dataset.theme;
+}
+
+// One snapshot string keeps useSyncExternalStore stable: "<mode>:<resolved>".
+function readSnapshot() {
+  const forced = document.documentElement.dataset.theme;
+  if (isForcedMode(forced)) return `${forced}:${forced}`;
+  return `system:${window.matchMedia(DARK_QUERY).matches ? "dark" : "light"}`;
+}
+
+function subscribe(onChange: () => void) {
+  const media = window.matchMedia(DARK_QUERY);
   const onStorage = (event: StorageEvent) => {
     if (event.key !== THEME_STORAGE_KEY && event.key !== null) return;
-    applyTheme(isThemeId(event.newValue) ? event.newValue : DEFAULT_THEME_ID);
+    applyMode(isForcedMode(event.newValue) ? event.newValue : "system");
     onChange();
   };
+  media.addEventListener("change", onChange);
   window.addEventListener(THEME_CHANGE_EVENT, onChange);
   window.addEventListener("storage", onStorage);
   return () => {
+    media.removeEventListener("change", onChange);
     window.removeEventListener(THEME_CHANGE_EVENT, onChange);
     window.removeEventListener("storage", onStorage);
   };
 }
 
-function getServerTheme(): ThemeId {
-  return DEFAULT_THEME_ID;
-}
-
 export function ThemeProvider({ children }: { children: ReactNode }) {
-  // Hydrate with the server default, then read the theme already applied by THEME_BOOT.
-  const theme = useSyncExternalStore(subscribeToTheme, readTheme, getServerTheme);
+  // Hydrate with "system:light", then read what THEME_BOOT and the OS already applied.
+  const snapshot = useSyncExternalStore(subscribe, readSnapshot, () => "system:light");
+  const [mode, resolved] = snapshot.split(":") as [ColorMode, ResolvedMode];
 
-  const setTheme = useCallback((id: ThemeId) => {
-    applyTheme(id);
+  const setMode = useCallback((next: ColorMode) => {
+    applyMode(next);
     try {
-      localStorage.setItem(THEME_STORAGE_KEY, id);
+      if (isForcedMode(next)) localStorage.setItem(THEME_STORAGE_KEY, next);
+      else localStorage.removeItem(THEME_STORAGE_KEY);
     } catch {
       // Keep the current session usable when browser storage is unavailable.
     }
     window.dispatchEvent(new Event(THEME_CHANGE_EVENT));
   }, []);
 
-  const value = useMemo(() => ({ theme, setTheme }), [theme, setTheme]);
+  const value = useMemo(() => ({ mode, resolved, setMode }), [mode, resolved, setMode]);
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
 }
 
 export function useTheme() {
   return useContext(ThemeContext);
 }
-
-export { THEMES };

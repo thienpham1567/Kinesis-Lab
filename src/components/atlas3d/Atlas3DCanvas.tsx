@@ -6,6 +6,7 @@ import { Icon } from "@/components/WorkspaceUI";
 import type { AtlasStage } from "./atlas-stage";
 import type { AtlasCanvasProps } from "./types";
 import { withLoadDeadline } from "./load-deadline";
+import { LoadingIndicator } from "@/components/LoadingIndicator";
 
 export default function Atlas3DCanvas(props: AtlasCanvasProps) {
   const host = useRef<HTMLDivElement>(null);
@@ -97,17 +98,13 @@ export default function Atlas3DCanvas(props: AtlasCanvasProps) {
               </div>
             </div>
           ) : (
-            <div className="space-y-3" role="status" aria-live="polite">
-              <Icon
-                name="spinner"
-                className="mx-auto size-6 animate-spin text-cobalt"
-              />
-              <p className="text-sm text-slate">
+            <p className="text-sm" role="status" aria-live="polite">
+              <LoadingIndicator>
                 {progress === 100
                   ? "Đang giải mã mô hình…"
                   : `Đang tải mô hình${progress === null ? "…" : ` · ${progress}%`}`}
-              </p>
-            </div>
+              </LoadingIndicator>
+            </p>
           )}
         </div>
       )}

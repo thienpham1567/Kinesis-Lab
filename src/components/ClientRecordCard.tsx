@@ -1,7 +1,10 @@
 "use client";
 
 import Link from "next/link";
+import type { CSSProperties } from "react";
 import { Icon } from "@/components/WorkspaceUI";
+import { useTheme } from "@/components/ThemeProvider";
+import SpotlightCard from "@/components/reactbits/SpotlightCard";
 import { PARQ_ITEMS } from "@/lib/clinical/safety";
 import type { Client } from "@/lib/types";
 
@@ -56,6 +59,7 @@ export function ClientRecordCard({
   deleteButtonRef?: (node: HTMLButtonElement | null) => void;
 }) {
   const status = clientStatus(client);
+  const { resolved } = useTheme();
   const initials = client.name
     .trim()
     .split(/\s+/)
@@ -63,7 +67,19 @@ export function ClientRecordCard({
     .map((part) => part[0])
     .join("");
   return (
-    <div className="panel group relative flex min-w-0 flex-col p-5 transition-[border-color,box-shadow,transform] duration-150 hover:-translate-y-0.5 hover:border-cobalt/50 hover:shadow-[0_12px_26px_-14px_color-mix(in_srgb,var(--ink)_18%,transparent)]">
+    <SpotlightCard
+      theme={resolved}
+      spotlightColor="var(--mark)"
+      spotlightSize={280}
+      intensity={resolved === "light" ? 0.4 : 0.2}
+      proximity={0}
+      flare={false}
+      style={{
+        "--spotlight-card-surface": "var(--sheet)",
+        "--spotlight-card-border": "transparent",
+      } as CSSProperties}
+      className="panel group flex min-w-0 flex-col p-5 transition-[border-color,box-shadow,transform] duration-150 hover:-translate-y-0.5 hover:border-cobalt/50 hover:shadow-[0_12px_26px_-14px_color-mix(in_srgb,var(--shade)_18%,transparent)]"
+    >
       <div className="flex items-start justify-between gap-3">
         <div className="flex min-w-0 items-start gap-3.5">
           <span className="flex size-11 shrink-0 items-center justify-center rounded-full border border-rule bg-surface/70 text-sm font-semibold text-ink transition-colors group-hover:border-cobalt/40 group-hover:bg-cobalt-soft">
@@ -86,7 +102,7 @@ export function ClientRecordCard({
         </div>
 
         {onDelete && (
-          <div className="group/tooltip relative z-10 -mt-1 -mr-1 shrink-0">
+          <div className="relative z-10 -mt-1 -mr-1 shrink-0">
             <button
               ref={deleteButtonRef}
               type="button"
@@ -101,10 +117,7 @@ export function ClientRecordCard({
             >
               <Icon name="trash" className="size-4" />
             </button>
-            <span
-              role="tooltip"
-              className="pointer-events-none absolute bottom-full right-0 z-20 mb-1.5 whitespace-nowrap rounded-md bg-ink px-2 py-0.5 text-[11px] font-medium text-white opacity-0 shadow-md transition-opacity duration-150 group-hover/tooltip:opacity-100 group-focus-within/tooltip:opacity-100"
-            >
+            <span role="tooltip" className="tooltip-bubble">
               Xóa hồ sơ
             </span>
           </div>
@@ -155,6 +168,6 @@ export function ClientRecordCard({
           <Icon name="arrow-right" className="size-3.5 transition-transform duration-150 group-hover:translate-x-0.5" />
         </span>
       </div>
-    </div>
+    </SpotlightCard>
   );
 }

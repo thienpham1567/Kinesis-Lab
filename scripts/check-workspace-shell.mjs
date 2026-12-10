@@ -33,7 +33,7 @@ const shell = (path) =>
         React.createElement("a", props, children),
     },
     "./ThemePicker": {
-      ThemePicker: () => React.createElement("button", null, "Bảng màu"),
+      ThemePicker: () => React.createElement("button", null, "Giao diện"),
     },
     "./WorkspaceUI": {
       Icon: () => React.createElement("svg", { "aria-hidden": true }),
@@ -46,7 +46,7 @@ test("the app toolbar retains navigation and the theme picker without the study 
       React.createElement(shell(path), null, "Workspace content"),
     );
     assert.match(html, /aria-label="Điều hướng chính"/);
-    assert.match(html, /Bảng màu/);
+    assert.match(html, /Giao diện/);
     assert.match(html, /Workspace content/);
     assert.doesNotMatch(html, /trợ lý|study-assistant|data-study-open/i);
   }
