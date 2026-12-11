@@ -181,14 +181,12 @@ export function mockFeedbackText(text: string, optionOrder: number[]) {
 }
 
 type AnswerDependencies = {
-  isAuthed: () => Promise<boolean>;
   download: (key: string) => Promise<{ data: Blob | null; error: unknown }>;
 };
 export async function serveMockAnswers(deps: AnswerDependencies) {
-  const headers = { "Cache-Control": "private, no-store", Vary: "Cookie", "X-Content-Type-Options": "nosniff" };
+  const headers = { "Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff" };
   const error = (status: number, message: string) => new Response(message, { status, headers });
   try {
-    if (!(await deps.isAuthed())) return error(401, "Unauthorized");
     const { data, error: storageError } = await deps.download("mock-answers.json");
     if (storageError || !data) return error(404, "Not found");
     const key = parseMockAnswerKey(JSON.parse(await data.text()));

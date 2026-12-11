@@ -176,16 +176,13 @@ export function pageCorrections(bank: NcsfQuizData, chapter: number, page: numbe
 }
 
 export async function serveNcsfFigure(request: Request, dependencies: {
-  isAuthed: () => Promise<boolean>;
   download: (key: string) => Promise<{ data: Blob | null; error: unknown }>;
 }): Promise<Response> {
   const headers = {
     "Cache-Control": "private, no-store",
-    Vary: "Cookie",
     "X-Content-Type-Options": "nosniff",
   };
   try {
-    if (!(await dependencies.isAuthed())) return new Response("Unauthorized", { status: 401, headers });
     const query = new URL(request.url).searchParams;
     const key = figureObjectKey(query.get("chapter"), query.get("page"));
     if (!key) return new Response("Not found", { status: 404, headers });

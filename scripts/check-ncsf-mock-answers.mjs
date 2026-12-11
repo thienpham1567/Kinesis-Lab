@@ -82,21 +82,18 @@ test("feedback remaps option labels without changing vitamin names, scientific t
   assert.equal(helpers.mockFeedbackText("Vitamin D là dưỡng chất; vitamin C và A. CNS, BCAA và loại A vẫn giữ nguyên.",order),"Vitamin D là dưỡng chất; vitamin C và A. CNS, BCAA và loại A vẫn giữ nguyên.");
   assert.equal(helpers.mockFeedbackText("Đáp án C. Vitamin D.",[1,2,0]),"Đáp án B. Vitamin D.");
 });
-test("answer endpoint authenticates before reads, sanitizes failures and never caches private content",async()=>{
+test("answer endpoint sanitizes failures and never caches content",async()=>{
   let reads=0;
   const download=async(objectKey)=>{reads++;assert.equal(objectKey,"mock-answers.json");return{data:new Blob([JSON.stringify(key())]),error:null};};
-  const denied=await helpers.serveMockAnswers({isAuthed:async()=>false,download});
-  assert.equal(denied.status,401);assert.equal(reads,0);
-  const good=await helpers.serveMockAnswers({isAuthed:async()=>true,download});
+  const good=await helpers.serveMockAnswers({download});
   assert.equal(good.status,200);assert.deepEqual(await good.json(),key());
-  for(const response of [denied,good]) {
+  for(const response of [good]) {
     assert.equal(response.headers.get("Cache-Control"),"private, no-store");
-    assert.equal(response.headers.get("Vary"),"Cookie");
     assert.equal(response.headers.get("X-Content-Type-Options"),"nosniff");
   }
-  const missing=await helpers.serveMockAnswers({isAuthed:async()=>true,download:async()=>({data:null,error:null})});assert.equal(missing.status,404);
-  const invalid=await helpers.serveMockAnswers({isAuthed:async()=>true,download:async()=>({data:new Blob(["{}"]),error:null})});assert.equal(invalid.status,503);
-  const failed=await helpers.serveMockAnswers({isAuthed:async()=>true,download:async()=>{throw Error("private credential");}});assert.equal(failed.status,503);assert.doesNotMatch(await failed.text(),/credential/);
+  const missing=await helpers.serveMockAnswers({download:async()=>({data:null,error:null})});assert.equal(missing.status,404);
+  const invalid=await helpers.serveMockAnswers({download:async()=>({data:new Blob(["{}"]),error:null})});assert.equal(invalid.status,503);
+  const failed=await helpers.serveMockAnswers({download:async()=>{throw Error("private credential");}});assert.equal(failed.status,503);assert.doesNotMatch(await failed.text(),/credential/);
 });
 test("feedback covers indirect references and expands original ranges into their shuffled members",()=>{
   const order=[2,0,3,1];

@@ -97,28 +97,24 @@ test("figure requests authenticate before reading storage and send no publicly c
     return { data: new Blob([new Uint8Array([137, 80, 78, 71])]), error: null };
   };
   const request = new Request("https://example.com/api/ncsf/figure?chapter=2&page=73");
-  const denied = await serveNcsfFigure(request, { isAuthed: async () => false, download });
-  assert.equal(denied.status, 401);
-  assert.equal(reads, 0);
-  const invalid = await serveNcsfFigure(new Request("https://example.com/api/ncsf/figure?chapter=2&page=999"), { isAuthed: async () => true, download });
+  const invalid = await serveNcsfFigure(new Request("https://example.com/api/ncsf/figure?chapter=2&page=999"), { download });
   assert.equal(invalid.status, 404);
   assert.equal(reads, 0);
-  const allowed = await serveNcsfFigure(request, { isAuthed: async () => true, download });
+  const allowed = await serveNcsfFigure(request, { download });
   assert.equal(allowed.status, 200);
   assert.equal(reads, 1);
   assert.equal(allowed.headers.get("Content-Type"), "image/png");
   assert.equal(allowed.headers.get("Cache-Control"), "private, no-store");
-  assert.equal(allowed.headers.get("Vary"), "Cookie");
   assert.equal(allowed.headers.get("X-Content-Type-Options"), "nosniff");
   assert.equal((await allowed.arrayBuffer()).byteLength, 4);
 });
 
 test("missing or unavailable figures fail without leaking storage errors", async () => {
   const request = new Request("https://example.com/api/ncsf/figure?chapter=2&page=73");
-  const missing = await serveNcsfFigure(request, { isAuthed: async () => true, download: async () => ({ data: null, error: { message: "private storage detail" } }) });
+  const missing = await serveNcsfFigure(request, { download: async () => ({ data: null, error: { message: "private storage detail" } }) });
   assert.equal(missing.status, 404);
   assert.doesNotMatch(await missing.text(), /private storage/);
-  const unavailable = await serveNcsfFigure(request, { isAuthed: async () => true, download: async () => { throw new Error("private credential detail"); } });
+  const unavailable = await serveNcsfFigure(request, { download: async () => { throw new Error("private credential detail"); } });
   assert.equal(unavailable.status, 503);
   assert.doesNotMatch(await unavailable.text(), /credential/);
 });

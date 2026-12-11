@@ -138,17 +138,15 @@ function computeDraftState(
 
 export function NcsfQuiz({
   onOpenPage,
-  onSessionExpired,
   progress,
 }: {
   onOpenPage: (slug: string, page: number) => void;
-  onSessionExpired?: () => void;
   progress?: UseLearningProgressResult;
 }) {
   const [chapters, setChapters] = useState<Chapter[] | null>(null);
   const [identifiedBank, setIdentifiedBank] =
     useState<IdentifiedQuizBank | null>(null);
-  const [error, setError] = useState<"load" | "session" | null>(null);
+  const [error, setError] = useState(false);
   const [loadAttempt, setLoadAttempt] = useState(0);
   const [ch, setCh] = useState(1);
   const [lesson, setLesson] = useState(-1); // -1 = cả chương
@@ -180,7 +178,7 @@ export function NcsfQuiz({
     const controller = new AbortController();
     fetch("/api/ncsf/quiz", { signal: controller.signal })
       .then((r) =>
-        r.ok ? r.json() : Promise.reject(r.status === 401 ? "session" : "load"),
+        r.ok ? r.json() : Promise.reject(new Error("load")),
       )
       .then((value: unknown) => {
         if (controller.signal.aborted) return;
@@ -218,9 +216,9 @@ export function NcsfQuiz({
           }
         }
       })
-      .catch((reason: unknown) => {
+      .catch(() => {
         if (!controller.signal.aborted)
-          setError(reason === "session" ? "session" : "load");
+          setError(true);
       });
     return () => controller.abort();
   }, [loadAttempt]);
@@ -258,30 +256,18 @@ export function NcsfQuiz({
     return (
       <div className="space-y-3">
         <p className="alert-error" role="alert">
-          {error === "session"
-            ? "Phiên truy cập đã hết hạn. Đăng nhập lại để tải đề."
-            : "Không tải được đề. Kiểm tra kết nối rồi thử lại."}
+          Không tải được đề. Kiểm tra kết nối rồi thử lại.
         </p>
-        {error === "session" && onSessionExpired ? (
-          <button
-            type="button"
-            className="button-secondary"
-            onClick={onSessionExpired}
-          >
-            Đăng nhập lại
-          </button>
-        ) : (
-          <button
-            type="button"
-            className="button-secondary"
-            onClick={() => {
-              setError(null);
-              setLoadAttempt((attempt) => attempt + 1);
-            }}
-          >
-            Tải lại đề
-          </button>
-        )}
+        <button
+          type="button"
+          className="button-secondary"
+          onClick={() => {
+            setError(false);
+            setLoadAttempt((attempt) => attempt + 1);
+          }}
+        >
+          Tải lại đề
+        </button>
       </div>
     );
   if (!chapters)
@@ -340,7 +326,7 @@ export function NcsfQuiz({
   ) => {
     const nextChapter = chapters.find((c) => c.ch === nextCh);
     if (!nextChapter) {
-      setError("load");
+      setError(true);
       return;
     }
     userTouchedRef.current = true;

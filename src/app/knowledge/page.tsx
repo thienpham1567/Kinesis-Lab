@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import {
   NcsfMockExams,
   type NcsfMockExamsHandle,
@@ -12,250 +12,36 @@ import { useLearningProgress } from "@/components/learning/useLearningProgress";
 import { Icon, PageHeading } from "@/components/WorkspaceUI";
 import { NCSF_CPT, NCSF_LESSONS, NCSF_SOURCE, lessonOf } from "@/lib/ncsf-cpt";
 import type { PdfReaderHandle } from "@/components/PdfReader";
-import { LoadingIndicator } from "@/components/LoadingIndicator";
 
 // pdf.js needs browser APIs, so skip SSR.
 const PdfReader = dynamic(() => import("@/components/PdfReader"), {
   ssr: false,
 });
 
-function LoginForm({ onDone }: { onDone: () => void }) {
-  const [password, setPassword] = useState("");
-  const [showPassword, setShowPassword] = useState(false);
-  const [error, setError] = useState("");
-  const [busy, setBusy] = useState(false);
-  return (
-    <section
-      className="panel grid max-w-5xl overflow-hidden lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1fr)]"
-      aria-label="Truy cập thư viện NCSF"
-    >
-      <form
-        className="space-y-4 self-start p-5 sm:p-7"
-        aria-label="Đăng nhập thư viện NCSF"
-        aria-busy={busy}
-        onSubmit={async (e) => {
-          e.preventDefault();
-          setBusy(true);
-          setError("");
-          const res = await fetch("/api/ncsf/session", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ password }),
-          }).catch(() => null);
-          setBusy(false);
-          if (res?.ok) onDone();
-          else
-            setError(
-              res?.status === 401
-                ? "Mật khẩu chưa đúng. Kiểm tra chữ hoa, chữ thường rồi nhập lại."
-                : "Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại.",
-            );
-        }}
-      >
-        <h2 className="text-xl font-semibold tracking-tight text-ink">Đăng nhập để học</h2>
-        <p className="text-sm leading-6 text-slate">
-          Tài liệu NCSF chỉ dành cho người có quyền truy cập. Nhập mật khẩu để
-          tiếp tục.
-        </p>
-        <div>
-          <label htmlFor="ncsf-password" className="field-label">
-            Mật khẩu
-          </label>
-          <div className="relative">
-            <input
-              id="ncsf-password"
-              type={showPassword ? "text" : "password"}
-              autoComplete="current-password"
-              required
-              disabled={busy}
-              className="min-h-11 w-full pr-12 pl-3 text-sm"
-              value={password}
-              onChange={(e) => {
-                setPassword(e.target.value);
-                setError("");
-              }}
-            />
-            <button
-              type="button"
-              className="absolute top-0 right-0 inline-flex min-h-11 min-w-11 items-center justify-center rounded-r-lg text-xs font-semibold text-slate hover:text-cobalt"
-              aria-label={showPassword ? "Ẩn mật khẩu" : "Hiện mật khẩu"}
-              aria-controls="ncsf-password"
-              onClick={() => setShowPassword((shown) => !shown)}
-            >
-              {showPassword ? "Ẩn" : "Hiện"}
-            </button>
-          </div>
-          <p className="mt-2 text-xs leading-5 text-slate">
-            Chưa có mật khẩu? Hỏi người đã chia sẻ Kinesis Lab với bạn; mật
-            khẩu dùng chung do người quản lý ứng dụng đặt.
-          </p>
-        </div>
-        {error && (
-          <p className="alert-error" role="alert">
-            {error}
-          </p>
-        )}
-        <button type="submit" className="button-primary w-full" disabled={busy}>
-          {busy && <Icon name="spinner" className="size-4 animate-spin" />}
-          {busy ? "Đang kiểm tra…" : "Đăng nhập"}
-        </button>
-      </form>
-      <div className="border-t border-rule bg-cobalt-soft/40 p-5 sm:p-7 lg:border-l lg:border-t-0">
-        <h2 className="text-base font-semibold text-ink">
-          Một chỗ để đọc, ôn và tự kiểm tra.
-        </h2>
-        <p className="mt-3 max-w-prose text-sm leading-7 text-slate">
-          Chọn cách học phù hợp sau khi đăng nhập. Tài liệu và đề thi được mở
-          trong thư viện riêng tư.
-        </p>
-        <dl className="mt-5 divide-y divide-rule text-sm">
-          {[
-            ["Đọc giáo trình", "Chọn chương, bài và mở trang cần tra cứu."],
-            [
-              "Đề cương ôn tập",
-              "Ôn theo chương và từng bài, xem lại trang được trích dẫn.",
-            ],
-            ["Đề thi thử", "Luyện tập với bộ đề trong thư viện."],
-          ].map(([title, detail]) => (
-            <div key={title} className="py-3 first:pt-0 last:pb-0">
-              <dt className="font-semibold text-ink">{title}</dt>
-              <dd className="mt-1 leading-6 text-slate">{detail}</dd>
-            </div>
-          ))}
-        </dl>
-      </div>
-    </section>
-  );
-}
-
 export default function NcsfLibraryPage() {
-  const [authed, setAuthed] = useState<boolean | null>(null);
-  const [sessionError, setSessionError] = useState("");
-  const [sessionCheckAttempt, setSessionCheckAttempt] = useState(0);
-  const [loggingOut, setLoggingOut] = useState(false);
-  useEffect(() => {
-    const controller = new AbortController();
-    fetch("/api/ncsf/session", { signal: controller.signal })
-      .then((response) => (response.ok ? response.json() : Promise.reject()))
-      .then((data: unknown) => {
-        if (controller.signal.aborted) return;
-        if (
-          !data ||
-          typeof data !== "object" ||
-          !("authed" in data) ||
-          typeof data.authed !== "boolean"
-        )
-          throw new Error("Invalid session response");
-        setAuthed(data.authed);
-      })
-      .catch(() => {
-        if (!controller.signal.aborted)
-          setSessionError(
-            "Không kiểm tra được quyền truy cập. Kiểm tra kết nối rồi thử lại.",
-          );
-      });
-    return () => controller.abort();
-  }, [sessionCheckAttempt]);
-  const logout = async () => {
-    setLoggingOut(true);
-    setSessionError("");
-    try {
-      const response = await fetch("/api/ncsf/session", { method: "DELETE" });
-      if (!response.ok) throw new Error("Logout failed");
-      setAuthed(false);
-    } catch {
-      setSessionError(
-        "Chưa đăng xuất được. Kiểm tra kết nối rồi chọn Đăng xuất lần nữa.",
-      );
-    } finally {
-      setLoggingOut(false);
-    }
-  };
-
-  const heading = (
-    <>
-      <PageHeading
-        title="Giáo trình NCSF CPT tiếng Việt"
-        description="Tài liệu học viên từ NCSF Việt Nam, lưu riêng tư và chỉ mở sau khi đăng nhập."
-      >
-        <a
-          href={NCSF_SOURCE}
-          target="_blank"
-          rel="noreferrer"
-          className="button-secondary"
-        >
-          Nguồn tài liệu NCSF
-          <Icon name="external" className="size-4" />
-        </a>
-        {authed && (
-          <button
-            className="button-secondary"
-            disabled={loggingOut}
-            onClick={logout}
-          >
-            {loggingOut ? "Đang đăng xuất…" : "Đăng xuất"}
-          </button>
-        )}
-      </PageHeading>
-      {authed && sessionError && (
-        <p className="alert-error" role="alert">
-          {sessionError}
-        </p>
-      )}
-    </>
-  );
-
-  if (!authed)
-    return (
-      <div className="space-y-7">
-        {heading}
-        {authed === null ? (
-          sessionError ? (
-            <div className="space-y-3">
-              <p className="alert-error" role="alert">
-                {sessionError}
-              </p>
-              <button
-                type="button"
-                className="button-secondary"
-                onClick={() => {
-                  setSessionError("");
-                  setSessionCheckAttempt((attempt) => attempt + 1);
-                }}
-              >
-                Kiểm tra lại quyền truy cập
-              </button>
-            </div>
-          ) : (
-            <div
-              className="flex min-h-40 items-center gap-3 text-sm text-slate"
-              role="status"
-            >
-              <LoadingIndicator>Đang kiểm tra quyền truy cập…</LoadingIndicator>
-            </div>
-          )
-        ) : (
-          <LoginForm
-            onDone={() => {
-              setSessionError("");
-              setAuthed(true);
-            }}
-          />
-        )}
-      </div>
-    );
   return (
-    <NcsfContent heading={heading} onSessionExpired={() => setAuthed(false)} />
+    <NcsfContent
+      heading={
+        <PageHeading
+          title="Giáo trình NCSF CPT tiếng Việt"
+          description="Tài liệu học viên từ NCSF Việt Nam: đọc giáo trình, ôn theo đề cương và làm đề thi thử."
+        >
+          <a
+            href={NCSF_SOURCE}
+            target="_blank"
+            rel="noreferrer"
+            className="button-secondary"
+          >
+            Nguồn tài liệu NCSF
+            <Icon name="external" className="size-4" />
+          </a>
+        </PageHeading>
+      }
+    />
   );
 }
 
-function NcsfContent({
-  heading,
-  onSessionExpired,
-}: {
-  heading: React.ReactNode;
-  onSessionExpired?: () => void;
-}) {
+function NcsfContent({ heading }: { heading: React.ReactNode }) {
   const [view, setView] = useState<"read" | "quiz" | "mock">("read");
   const [quizOpened, setQuizOpened] = useState(false);
   const [fromQuizCitation, setFromQuizCitation] = useState(false);
@@ -341,7 +127,6 @@ function NcsfContent({
           <NcsfMockExams
             apiRef={mockRef}
             progress={progress}
-            onSessionExpired={onSessionExpired}
           />
         </section>
       )}
@@ -353,7 +138,6 @@ function NcsfContent({
         >
           <NcsfQuiz
             onOpenPage={openCitation}
-            onSessionExpired={onSessionExpired}
             progress={progress}
           />
         </section>

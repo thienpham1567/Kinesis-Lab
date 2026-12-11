@@ -137,7 +137,6 @@ export const mockOptionText = (option: string) =>
   option.replace(/^\s*[A-H][.):]\s*/u, "");
 
 type Dependencies = {
-  isAuthed: () => Promise<boolean>;
   download: (key: string) => Promise<{ data: Blob | null; error: unknown }>;
 };
 export async function serveNcsfMockAsset(
@@ -147,12 +146,10 @@ export async function serveNcsfMockAsset(
 ) {
   const headers = {
     "Cache-Control": "private, no-store",
-    Vary: "Cookie",
     "X-Content-Type-Options": "nosniff",
   };
   const error = (status: number, message: string) =>
     new Response(message, { status, headers });
-  if (!(await deps.isAuthed())) return error(401, "Unauthorized");
   const params = new URL(request.url).searchParams;
   const key =
     kind === "bank"

@@ -10,7 +10,7 @@ const ts = require("typescript");
 
 // Exercise the real component handlers with synthetic data and no browser/network.
 // This narrow hook harness does not replace a browser test of React reconciliation.
-function fixture({ quizResponses = [], sessionResponses = [] } = {}) {
+function fixture({ quizResponses = [] } = {}) {
   let active;
   let random = () => 0;
   const requests = [];
@@ -36,7 +36,7 @@ function fixture({ quizResponses = [], sessionResponses = [] } = {}) {
       }
     },
   };
-  const responses = { "/api/ncsf/quiz": quizResponses, "/api/ncsf/session": sessionResponses };
+  const responses = { "/api/ncsf/quiz": quizResponses };
   const mocks = {
     react: hooks,
     "react/jsx-runtime": { jsx: element, jsxs: element, Fragment: "fragment" },
@@ -165,13 +165,12 @@ test("quiz download failure offers a local retry without reloading the page", as
   assert.ok(button(tree, "Chương 1")); assert.equal(f.requests.length, 2);
 });
 
-test("expired quiz permission provides a login recovery action", async () => {
-  let relogins = 0;
-  const f = fixture({ quizResponses: [{ ok: false, status: 401 }] });
-  const quiz = f.mount(f.quiz, { onOpenPage() {}, onSessionExpired() { relogins++; } });
+test("a failed quiz load offers a reload, never a login", async () => {
+  const f = fixture({ quizResponses: [{ ok: false, status: 503 }] });
+  const quiz = f.mount(f.quiz, { onOpenPage() {} });
   quiz.render(); await settle(); const tree = quiz.render();
-  const login = button(tree, "Đăng nhập lại"); assert.ok(login); login.props.onClick();
-  assert.equal(relogins, 1); assert.equal(nodes(tree, node => node.type === "input").length, 0);
+  assert.ok(button(tree, "Tải lại đề"));
+  assert.equal(button(tree, "Đăng nhập lại"), undefined);
 });
 
 test("retry-wrong starts a new attempt containing only missed question identities", async () => {
@@ -235,24 +234,11 @@ test("mock exams keep their declared reshuffle-on-open behavior without resettin
   assert.equal(reshuffles, 1);
 });
 
-test("failed session checks offer retry before asking for a password", async () => {
-  const f = fixture({ sessionResponses: [new Error("offline"), ok({ authed: true })] });
-  const page = f.mount(f.page.default); page.render(); await settle(); let tree = page.render();
-  const retry = button(tree, "Kiểm tra lại quyền truy cập"); assert.ok(retry);
-  retry.props.onClick(); page.render(); await settle(); tree = page.render();
+test("the library opens straight to its content with no password step", () => {
+  const f = fixture();
+  const tree = f.mount(f.page.default).render();
   assert.equal(nodes(tree, node => node.type === f.page.NcsfContent).length, 1);
-  assert.equal(f.requests.length, 2);
-});
-
-test("failed logout stays truthful and offers another logout attempt", async () => {
-  const f = fixture({ sessionResponses: [ok({ authed: true }), { ok: false, status: 503 }, ok({})] });
-  const page = f.mount(f.page.default); page.render(); await settle(); let tree = page.render();
-  const heading = nodes(tree, node => node.type === f.page.NcsfContent)[0].node.props.heading;
-  await button(heading, "Đăng xuất").props.onClick(); tree = page.render();
-  const content = nodes(tree, node => node.type === f.page.NcsfContent)[0]; assert.ok(content);
-  assert.match(text(content.node.props.heading), /Chưa đăng xuất được/);
-  await button(content.node.props.heading, "Đăng xuất").props.onClick(); tree = page.render();
-  assert.equal(nodes(tree, node => node.type === f.page.NcsfContent).length, 0);
+  assert.equal(f.requests.length, 0, "no session check request");
 });
 
 test("learning progress integration saves drafts, submits once, restores option order by hash and retains attempt across progress/citation navigation", async () => {

@@ -87,37 +87,24 @@ test("assets require auth before reads, keep cache private, validate data and hi
   );
   assert.equal(
     (
-      await serveNcsfMockAsset("image", image, {
-        isAuthed: async () => false,
-        download,
-      })
-    ).status,
-    401,
-  );
-  assert.equal(reads, 0);
-  assert.equal(
-    (
       await serveNcsfMockAsset(
         "image",
         new Request("https://example.com/?exam=1&question=151&image=1"),
-        { isAuthed: async () => true, download },
+        { download },
       )
     ).status,
     404,
   );
   assert.equal(reads, 0);
   const r = await serveNcsfMockAsset("image", image, {
-    isAuthed: async () => true,
     download,
   });
   assert.equal(r.status, 200);
   assert.equal(r.headers.get("Cache-Control"), "private, no-store");
-  assert.equal(r.headers.get("Vary"), "Cookie");
   assert.equal(r.headers.get("Content-Type"), "image/png");
   assert.equal(r.headers.get("X-Content-Type-Options"), "nosniff");
   const req = new Request("https://example.com/api/ncsf/mock-exams");
   const good = await serveNcsfMockAsset("bank", req, {
-    isAuthed: async () => true,
     download: async () => ({
       data: new Blob([JSON.stringify(bank())]),
       error: null,
@@ -126,12 +113,10 @@ test("assets require auth before reads, keep cache private, validate data and hi
   assert.equal(good.status, 200);
   assert.equal((await good.json()).exams.length, 2);
   const bad = await serveNcsfMockAsset("bank", req, {
-    isAuthed: async () => true,
     download: async () => ({ data: new Blob(["{}"]), error: null }),
   });
   assert.equal(bad.status, 503);
   const failed = await serveNcsfMockAsset("bank", req, {
-    isAuthed: async () => true,
     download: async () => {
       throw Error("credential detail");
     },

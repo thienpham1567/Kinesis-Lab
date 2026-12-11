@@ -118,17 +118,14 @@ export type NcsfMockExamsHandle = {
 export function NcsfMockExams({
   apiRef,
   progress,
-  onSessionExpired,
 }: {
   apiRef?: Ref<NcsfMockExamsHandle>;
   progress?: UseLearningProgressResult;
-  onSessionExpired?: () => void;
 }) {
   const [bank, setBank] = useState<MockPracticeBank | null>(null);
   const [identifiedBank, setIdentifiedBank] =
     useState<IdentifiedMockBank | null>(null);
   const [error, setError] = useState("");
-  const [sessionExpired, setSessionExpired] = useState(false);
   const [reload, setReload] = useState(0);
   const [active, setActive] = useState(1);
   const [answers, setAnswers] = useState<
@@ -154,16 +151,8 @@ export function NcsfMockExams({
           signal: controller.signal,
           cache: "no-store",
         });
-        if (!response.ok) {
-          if (response.status === 401) {
-            const authErr = new Error(
-              "Phiên truy cập đã hết hạn. Hãy đăng nhập lại thư viện.",
-            );
-            authErr.name = "SessionExpiredError";
-            throw authErr;
-          }
+        if (!response.ok)
           throw new Error("Không tải được đề thi và đáp án. Hãy thử lại.");
-        }
         return response.json();
       }),
     )
@@ -182,14 +171,10 @@ export function NcsfMockExams({
           );
           setIdentifiedBank(identifyMockBank(data));
           setBank(data);
-          setSessionExpired(false);
         }
       })
       .catch((e) => {
         if (!controller.signal.aborted) {
-          if (e instanceof Error && e.name === "SessionExpiredError") {
-            setSessionExpired(true);
-          }
           setError(
             e instanceof Error ? e.message : "Không tải được đề thi thử.",
           );
@@ -322,26 +307,15 @@ export function NcsfMockExams({
     return (
       <div className="space-y-3" role="alert">
         <p>{error}</p>
-        {sessionExpired && onSessionExpired ? (
-          <button
-            type="button"
-            className="button-secondary"
-            onClick={onSessionExpired}
-          >
-            Đăng nhập lại
-          </button>
-        ) : (
-          <button
-            className="button-secondary"
-            onClick={() => {
-              setError("");
-              setSessionExpired(false);
-              setReload((v) => v + 1);
-            }}
-          >
-            Thử lại
-          </button>
-        )}
+        <button
+          className="button-secondary"
+          onClick={() => {
+            setError("");
+            setReload((v) => v + 1);
+          }}
+        >
+          Thử lại
+        </button>
       </div>
     );
   if (!bank || !orders[active])
