@@ -17,8 +17,7 @@ function fixture({ quizResponses = [], sessionResponses = [] } = {}) {
   const reviewRequests = [];
   const element = (type, props, key = null) => ({ type, props: props ?? {}, key });
   const stub = () => null;
-  const caseLibrary = () => null;
-  const hooks = {
+    const hooks = {
     useState(initial) {
       const owner = active;
       const index = owner.cursor++;
@@ -42,7 +41,6 @@ function fixture({ quizResponses = [], sessionResponses = [] } = {}) {
     react: hooks,
     "react/jsx-runtime": { jsx: element, jsxs: element, Fragment: "fragment" },
     "next/dynamic": { default: () => stub, __esModule: true },
-    "@/components/learning/CasePracticeLibrary": { CasePracticeLibrary: caseLibrary },
     "@/components/NcsfMockExams": { NcsfMockExams: stub },
     "@/components/NcsfCorrections": { NcsfPageCorrections: stub },
     "./NcsfCorrections": { NcsfSourceLinks: stub },
@@ -95,7 +93,7 @@ function fixture({ quizResponses = [], sessionResponses = [] } = {}) {
     };
   }
   return { page: load("src/app/knowledge/page.tsx"), quiz: load("src/components/NcsfQuiz.tsx").NcsfQuiz,
-    caseLibrary, mount, requests, reviewRequests, setRandom: value => { random = () => value; } };
+    mount, requests, reviewRequests, setRandom: value => { random = () => value; } };
 }
 const bank = () => ({ chapters: Array.from({ length: 8 }, (_, i) => ({ ch: i + 1,
   questions: [16, 18, 22].map((page, n) => ({ q: `Synthetic ${i + 1}.${n}`, options: ["One", "Two", "Three", "Four"],
@@ -338,54 +336,27 @@ test("learning progress integration saves drafts, submits once, restores option 
       },
     ],
   };
-  let backCalled = 0;
+  fakeProgress.drafts = [draftWithRemoved];
   const resumedQuiz = f.mount(f.quiz, {
     onOpenPage() {},
     progress: fakeProgress,
-    sessionRequest: { id: 1, kind: "resume-draft", draft: draftWithRemoved },
-    onBackToProgress: () => { backCalled += 1; },
   });
   resumedQuiz.render();
   await settle();
   const resumedTree = resumedQuiz.render();
   assert.match(text(resumedTree), /Đã loại 1 câu không còn khả dụng/);
   assert.equal(nodes(resumedTree, node => node.type === "legend").length, 3);
-  button(resumedTree, "Quay lại tiến độ học").props.onClick();
-  assert.equal(backCalled, 1);
 
-  // Tab bar in NcsfContent includes "Tiến độ học" and preserves mounted quiz across tab switches.
+  // Tab bar in NcsfContent preserves the mounted quiz across tab switches.
   const parent = f.mount(f.page.NcsfContent, { heading: null });
   let pTree = parent.render();
   button(pTree, "Đề cương ôn tập").props.onClick();
   pTree = parent.render();
   const mountedQuiz = quizNode(pTree, f.quiz);
   assert.ok(mountedQuiz);
-  button(pTree, "Tiến độ học").props.onClick();
+  button(pTree, "Đọc giáo trình").props.onClick();
   pTree = parent.render();
-  assert.ok(quizNode(pTree, f.quiz), "switching to Tiến độ học keeps quiz mounted");
+  assert.ok(quizNode(pTree, f.quiz), "switching to Đọc giáo trình keeps quiz mounted");
   assert.equal(quizNode(pTree, f.quiz).node.key, mountedQuiz.node.key);
 });
 
-
-test("changing study modes hides the case library without remounting it", () => {
-  const f = fixture();
-  const parent = f.mount(f.page.NcsfContent, { heading: null });
-  const container = (tree) =>
-    nodes(tree, node => node.type === "div" && node.props.children?.type === f.caseLibrary)[0];
-  let tree = parent.render();
-  assert.equal(container(tree), undefined);
-  button(tree, "Luyện tình huống").props.onClick();
-  tree = parent.render();
-  const opened = container(tree);
-  assert.equal(opened.node.props.hidden, false);
-  for (const mode of ["Tiến độ học", "Đọc giáo trình", "Đề cương ôn tập"]) {
-    button(tree, mode).props.onClick();
-    tree = parent.render();
-    assert.equal(container(tree).route, opened.route);
-    assert.equal(container(tree).node.props.hidden, true);
-  }
-  button(tree, "Luyện tình huống").props.onClick();
-  tree = parent.render();
-  assert.equal(container(tree).route, opened.route);
-  assert.equal(container(tree).node.props.hidden, false);
-});

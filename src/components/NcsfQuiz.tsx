@@ -12,11 +12,6 @@ import {
   identifyQuizBank,
   type IdentifiedQuizBank,
 } from "@/lib/learning/ncsf-identity";
-import {
-  buildStudySessionItems,
-  domainLabel,
-  SHORT_SESSION_MAX_ITEMS,
-} from "@/lib/learning/schedule";
 import type {
   LearningDraft,
   LearningDraftItem,
@@ -41,10 +36,6 @@ const questionLessonIndex = (chNum: number, q: Question) =>
     ? q.lesson - 1
     : lessonOf(chNum, q.page);
 
-export type NcsfQuizSessionRequest =
-  | { id: number; kind: "resume-draft"; draft: LearningDraft }
-  | { id: number; kind: "due-review" }
-  | { id: number; kind: "domain-study"; domain: string };
 
 type CustomQuizItem = {
   pickKey: string;
@@ -145,84 +136,14 @@ function computeDraftState(
   };
 }
 
-function computeSessionRequestState(
-  req: NcsfQuizSessionRequest,
-  loadedChapters: Chapter[],
-  bankIndex: IdentifiedQuizBank,
-  currentProgress?: UseLearningProgressResult,
-): {
-  customSession: CustomQuizSession;
-  picked: Record<string, number>;
-  attemptId: string;
-} {
-  if (req.kind === "resume-draft") {
-    return computeDraftState(req.draft, loadedChapters, bankIndex);
-  }
-
-  const summary = currentProgress?.summary ?? {
-    nowIso: new Date().toISOString(),
-    totalSubmissions: 0,
-    totalSeenItems: 0,
-    dueItems: [],
-    itemsById: {},
-    domains: [],
-  };
-
-  const selectedIds = buildStudySessionItems({
-    catalogItems: bankIndex.allItems,
-    summary,
-    domainFilter: req.kind === "domain-study" ? req.domain : null,
-    mode: req.kind === "domain-study" ? "domain" : "due-first",
-    maxItems: SHORT_SESSION_MAX_ITEMS,
-  });
-
-  const sessionItems: CustomQuizItem[] = [];
-  const chapterByNum = new Map(loadedChapters.map((c) => [c.ch, c]));
-  for (const itemId of selectedIds) {
-    const record = bankIndex.byItemId.get(itemId);
-    const loc = record?.locations.find((l) => l.source === "ncsf-quiz");
-    const chap = loc ? chapterByNum.get(loc.ch) : undefined;
-    const q = loc && chap ? chap.questions[loc.questionIndex] : undefined;
-    if (!record || !loc || !q) continue;
-    sessionItems.push({
-      pickKey: `${loc.ch}-${loc.questionIndex}`,
-      ch: loc.ch,
-      idx: loc.questionIndex,
-      q,
-      itemId: record.itemId,
-      optionIds: record.optionIds,
-      order: shuffleOptionIndices(q.options.length),
-    });
-  }
-
-  const title =
-    req.kind === "due-review"
-      ? `Phiên ôn câu đến hạn (${sessionItems.length} câu · tối đa ${SHORT_SESSION_MAX_ITEMS} câu)`
-      : `Học theo chủ đề: ${domainLabel(req.domain)} (${sessionItems.length} câu · tối đa ${SHORT_SESSION_MAX_ITEMS} câu)`;
-
-  return {
-    customSession: {
-      title,
-      removedCount: 0,
-      items: sessionItems,
-    },
-    picked: {},
-    attemptId: nextQuizAttemptId(),
-  };
-}
-
 export function NcsfQuiz({
   onOpenPage,
   onSessionExpired,
   progress,
-  sessionRequest,
-  onBackToProgress,
 }: {
   onOpenPage: (slug: string, page: number) => void;
   onSessionExpired?: () => void;
   progress?: UseLearningProgressResult;
-  sessionRequest?: NcsfQuizSessionRequest | null;
-  onBackToProgress?: () => void;
 }) {
   const [chapters, setChapters] = useState<Chapter[] | null>(null);
   const [identifiedBank, setIdentifiedBank] =
@@ -247,18 +168,13 @@ export function NcsfQuiz({
 
   const attemptIdRef = useRef<string>(nextQuizAttemptId());
   const submittedIdsRef = useRef<Set<string>>(new Set());
-  const appliedRequestIdRef = useRef<number | null>(null);
   const autoRestoredDraftRef = useRef(false);
   const userTouchedRef = useRef(false);
-  const sessionRequestRef = useRef<NcsfQuizSessionRequest | null | undefined>(
-    sessionRequest,
-  );
   const progressRef = useRef<UseLearningProgressResult | undefined>(progress);
 
   useEffect(() => {
-    sessionRequestRef.current = sessionRequest;
     progressRef.current = progress;
-  }, [sessionRequest, progress]);
+  }, [progress]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -279,22 +195,8 @@ export function NcsfQuiz({
         setQuestionOrder(
           shuffleNcsfQuestionIndices(firstChapter.questions.length),
         );
-        const pendingReq = sessionRequestRef.current;
         const currentProgress = progressRef.current;
-        if (pendingReq && appliedRequestIdRef.current !== pendingReq.id) {
-          appliedRequestIdRef.current = pendingReq.id;
-          userTouchedRef.current = true;
-          const next = computeSessionRequestState(
-            pendingReq,
-            d.chapters,
-            bankIndex,
-            currentProgress,
-          );
-          setCustomSession(next.customSession);
-          setPicked(next.picked);
-          setSubmitted(false);
-          attemptIdRef.current = next.attemptId;
-        } else if (
+        if (
           currentProgress?.hydrated &&
           !autoRestoredDraftRef.current &&
           !userTouchedRef.current
@@ -324,37 +226,12 @@ export function NcsfQuiz({
   }, [loadAttempt]);
 
   useEffect(() => {
-    if (!chapters || !identifiedBank || !sessionRequest) return;
-    if (appliedRequestIdRef.current === sessionRequest.id) return;
-    appliedRequestIdRef.current = sessionRequest.id;
-    userTouchedRef.current = true;
-    const next = computeSessionRequestState(
-      sessionRequest,
-      chapters,
-      identifiedBank,
-      progress,
-    );
-    let cancelled = false;
-    void Promise.resolve().then(() => {
-      if (cancelled) return;
-      setCustomSession(next.customSession);
-      setPicked(next.picked);
-      setSubmitted(false);
-      attemptIdRef.current = next.attemptId;
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [chapters, identifiedBank, sessionRequest, progress]);
-
-  useEffect(() => {
     if (
       !chapters ||
       !identifiedBank ||
       !progress?.hydrated ||
       autoRestoredDraftRef.current ||
-      userTouchedRef.current ||
-      sessionRequest
+      userTouchedRef.current
     ) {
       return;
     }
@@ -375,7 +252,7 @@ export function NcsfQuiz({
     return () => {
       cancelled = true;
     };
-  }, [chapters, identifiedBank, progress, sessionRequest]);
+  }, [chapters, identifiedBank, progress]);
 
   if (error)
     return (
@@ -607,15 +484,6 @@ export function NcsfQuiz({
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="font-semibold text-ink">{customSession.title}</p>
             <div className="flex flex-wrap gap-2">
-              {onBackToProgress && (
-                <button
-                  type="button"
-                  className="button-secondary"
-                  onClick={onBackToProgress}
-                >
-                  Quay lại tiến độ học
-                </button>
-              )}
               <button
                 type="button"
                 className="button-secondary"

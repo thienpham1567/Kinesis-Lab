@@ -6,14 +6,11 @@ import {
   NcsfMockExams,
   type NcsfMockExamsHandle,
 } from "@/components/NcsfMockExams";
-import { NcsfQuiz, type NcsfQuizSessionRequest } from "@/components/NcsfQuiz";
+import { NcsfQuiz } from "@/components/NcsfQuiz";
 import { NcsfPageCorrections } from "@/components/NcsfCorrections";
-import { CasePracticeLibrary } from "@/components/learning/CasePracticeLibrary";
-import { LearningDashboard } from "@/components/learning/LearningDashboard";
 import { useLearningProgress } from "@/components/learning/useLearningProgress";
 import { Icon, PageHeading } from "@/components/WorkspaceUI";
 import { NCSF_CPT, NCSF_LESSONS, NCSF_SOURCE, lessonOf } from "@/lib/ncsf-cpt";
-import type { LearningDraft } from "@/lib/learning/types";
 import type { PdfReaderHandle } from "@/components/PdfReader";
 import { LoadingIndicator } from "@/components/LoadingIndicator";
 
@@ -119,10 +116,6 @@ function LoginForm({ onDone }: { onDone: () => void }) {
               "Ôn theo chương, từng bài đề ôn tập và xem lại trang được trích dẫn.",
             ],
             ["Đề thi thử", "Luyện tập với bộ đề trong thư viện."],
-            [
-              "Tiến độ học",
-              "Tiếp tục phiên đang dở và ôn câu đến hạn trên trình duyệt này.",
-            ],
           ].map(([title, detail]) => (
             <div key={title} className="py-3 first:pt-0 last:pb-0">
               <dt className="font-semibold text-ink">{title}</dt>
@@ -263,19 +256,10 @@ function NcsfContent({
   heading: React.ReactNode;
   onSessionExpired?: () => void;
 }) {
-  const [view, setView] = useState<"read" | "quiz" | "mock" | "cases" | "progress">(
-    "read",
-  );
-  const [casesOpened, setCasesOpened] = useState(false);
+  const [view, setView] = useState<"read" | "quiz" | "mock">("read");
   const [quizOpened, setQuizOpened] = useState(false);
   const [fromQuizCitation, setFromQuizCitation] = useState(false);
   const [mockOpened, setMockOpened] = useState(false);
-  const [fromProgress, setFromProgress] = useState(false);
-  const [quizSessionRequest, setQuizSessionRequest] =
-    useState<NcsfQuizSessionRequest | null>(null);
-  const [pendingMockDraft, setPendingMockDraft] =
-    useState<LearningDraft | null>(null);
-  const requestSeqRef = useRef(0);
 
   const progress = useLearningProgress();
   const mockRef = useRef<NcsfMockExamsHandle | null>(null);
@@ -304,52 +288,6 @@ function NcsfContent({
     setCurrentPage(p);
     setFromQuizCitation(true);
     setView("read");
-  };
-
-  const openCases = () => {
-    setCasesOpened(true);
-    setView("cases");
-  };
-
-  const handleResumeDraft = (draft: LearningDraft) => {
-    setFromProgress(true);
-    if (draft.source === "ncsf-mock") {
-      setMockOpened(true);
-      setPendingMockDraft(draft);
-      setView("mock");
-      return;
-    }
-    requestSeqRef.current += 1;
-    setQuizSessionRequest({
-      id: requestSeqRef.current,
-      kind: "resume-draft",
-      draft,
-    });
-    setQuizOpened(true);
-    setView("quiz");
-  };
-
-  const handleStartDueReview = () => {
-    requestSeqRef.current += 1;
-    setFromProgress(true);
-    setQuizSessionRequest({
-      id: requestSeqRef.current,
-      kind: "due-review",
-    });
-    setQuizOpened(true);
-    setView("quiz");
-  };
-
-  const handleStartDomainStudy = (domain: string) => {
-    requestSeqRef.current += 1;
-    setFromProgress(true);
-    setQuizSessionRequest({
-      id: requestSeqRef.current,
-      kind: "domain-study",
-      domain,
-    });
-    setQuizOpened(true);
-    setView("quiz");
   };
 
   return (
@@ -393,51 +331,7 @@ function NcsfContent({
           <Icon name="clock" className="size-4" />
           Đề thi thử
         </button>
-        <button
-          type="button"
-          aria-pressed={view === "cases"}
-          className="tab-button"
-          onClick={openCases}
-        >
-          <Icon name="activity" className="size-4" />
-          Luyện tình huống
-        </button>
-        <button
-          type="button"
-          aria-pressed={view === "progress"}
-          className="tab-button"
-          onClick={() => setView("progress")}
-        >
-          <Icon name="target" className="size-4" />
-          Tiến độ học
-        </button>
       </div>
-      {view === "progress" && (
-        <LearningDashboard
-          progress={progress}
-          readingBookmark={{
-            slug,
-            chapterTitle: current.title,
-            page: currentPage,
-          }}
-          onOpenCases={openCases}
-          onResumeDraft={handleResumeDraft}
-          onStartDueReview={handleStartDueReview}
-          onStartDomainStudy={handleStartDomainStudy}
-          onResumeReading={() => {
-            setStartPage(currentPage);
-            setView("read");
-          }}
-        />
-      )}
-      {casesOpened && (
-        <div hidden={view !== "cases"}>
-          <CasePracticeLibrary
-            attempts={progress.submissions.filter((attempt) => attempt.source === "pt-case")}
-            onSubmit={progress.submitAttempt}
-          />
-        </div>
-      )}
       {mockOpened && (
         <section
           hidden={view !== "mock"}
@@ -447,11 +341,6 @@ function NcsfContent({
           <NcsfMockExams
             apiRef={mockRef}
             progress={progress}
-            pendingDraft={pendingMockDraft}
-            onDraftConsumed={() => setPendingMockDraft(null)}
-            onBackToProgress={
-              fromProgress ? () => setView("progress") : undefined
-            }
             onSessionExpired={onSessionExpired}
           />
         </section>
@@ -466,10 +355,6 @@ function NcsfContent({
             onOpenPage={openCitation}
             onSessionExpired={onSessionExpired}
             progress={progress}
-            sessionRequest={quizSessionRequest}
-            onBackToProgress={
-              fromProgress ? () => setView("progress") : undefined
-            }
           />
         </section>
       )}

@@ -118,16 +118,10 @@ export type NcsfMockExamsHandle = {
 export function NcsfMockExams({
   apiRef,
   progress,
-  pendingDraft,
-  onDraftConsumed,
-  onBackToProgress,
   onSessionExpired,
 }: {
   apiRef?: Ref<NcsfMockExamsHandle>;
   progress?: UseLearningProgressResult;
-  pendingDraft?: LearningDraft | null;
-  onDraftConsumed?: () => void;
-  onBackToProgress?: () => void;
   onSessionExpired?: () => void;
 }) {
   const [bank, setBank] = useState<MockPracticeBank | null>(null);
@@ -296,19 +290,6 @@ export function NcsfMockExams({
     },
     [active, bank, identifiedBank, orders],
   );
-
-  useEffect(() => {
-    if (!bank || !identifiedBank || !pendingDraft) return;
-    let cancelled = false;
-    void Promise.resolve().then(() => {
-      if (cancelled) return;
-      applyDraft(pendingDraft);
-      onDraftConsumed?.();
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [bank, identifiedBank, pendingDraft, applyDraft, onDraftConsumed]);
 
   const reshuffle = useCallback(
     (examId?: number, restart = false) => {
@@ -487,7 +468,7 @@ export function NcsfMockExams({
         </div>
       )}
 
-      {(savedMockDraft || resumedNotice || onBackToProgress) && (
+      {(savedMockDraft || resumedNotice) && (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-rule bg-surface p-3 text-sm">
           <div className="space-y-1">
             {resumedNotice ? (
@@ -515,15 +496,6 @@ export function NcsfMockExams({
                 onClick={() => applyDraft(savedMockDraft)}
               >
                 Tiếp tục phiên đề thi thử đang dở
-              </button>
-            )}
-            {onBackToProgress && (
-              <button
-                type="button"
-                className="button-secondary"
-                onClick={onBackToProgress}
-              >
-                Quay lại tiến độ học
               </button>
             )}
           </div>
