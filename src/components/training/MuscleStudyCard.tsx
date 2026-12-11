@@ -17,7 +17,7 @@ export function MuscleStudyCard({
     >
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <p className="eyebrow">Giải phẫu chức năng</p>
+          <p className="meta-label">Giải phẫu chức năng</p>
           <h3 className="mt-1 text-lg font-semibold text-ink">{muscle.name}</h3>
           <p className="mt-1 text-xs italic text-slate">{muscle.latinName}</p>
         </div>

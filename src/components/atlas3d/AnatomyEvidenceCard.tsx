@@ -14,7 +14,7 @@ export default function AnatomyEvidenceCard({
       className="mt-5 border-t border-rule pt-4"
       aria-label={`Giải phẫu có nguồn của ${record.name}`}
     >
-      <p className="eyebrow">Giải phẫu có nguồn · {record.name}</p>
+      <p className="meta-label">Giải phẫu có nguồn · {record.name}</p>
       <p className="mt-2 text-xs leading-5 text-slate">
         Đối chiếu tài liệu:{" "}
         {record.literatureCheckedAt.split("-").reverse().join("/")}. Các nguồn

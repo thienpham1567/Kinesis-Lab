@@ -696,7 +696,7 @@ export function BodyMapExplorer({
 
             {mode === "client" && (
               <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2">
-                <span className="font-mono text-xs font-bold uppercase text-slate">
+                <span className="text-xs font-semibold text-slate">
                   Chế độ xem hình:
                 </span>
                 <div className="inline-flex flex-wrap rounded-md border border-rule bg-canvas p-0.5 text-[11px]">

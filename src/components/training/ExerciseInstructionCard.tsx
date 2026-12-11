@@ -81,7 +81,7 @@ export function ExerciseInstructionCard({
       data-exercise-instruction={card.exerciseId}
     >
       <div>
-        <p className="eyebrow">Thẻ hướng dẫn · phiên bản {card.version}</p>
+        <p className="meta-label">Thẻ hướng dẫn · phiên bản {card.version}</p>
         {headingId && (
           <h4 id={headingId} className="mt-1 font-semibold text-ink">
             Hướng dẫn: {exerciseName}

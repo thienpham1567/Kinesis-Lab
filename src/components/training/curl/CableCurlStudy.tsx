@@ -154,7 +154,7 @@ export function CableCurlStudy() {
   return (
     <section className="panel overflow-hidden" aria-labelledby={`${controlId}-title`}>
       <header className="space-y-3 border-b border-rule p-4 sm:p-5">
-        <p className="eyebrow">Mô phỏng gập khuỷu · Chuyển động được dựng</p>
+        <p className="meta-label">Mô phỏng gập khuỷu · Chuyển động được dựng</p>
         <h3 id={`${controlId}-title`} className="text-lg font-semibold text-ink sm:text-xl">
           Gập khuỷu — tham chiếu cuốn cáp một tay
         </h3>
@@ -179,7 +179,7 @@ export function CableCurlStudy() {
           </div>
         )}
         {ready && (
-          <p className="pointer-events-none absolute left-3 top-3 rounded-md border border-rule bg-sheet/95 px-2 py-1 font-mono text-[10px] text-slate">
+          <p className="pointer-events-none absolute left-3 top-3 rounded-md border border-rule bg-sheet/95 px-2 py-1 font-mono text-[11px] text-slate">
             Z-Anatomy · Tay trái · Mô phỏng
           </p>
         )}

@@ -241,7 +241,7 @@ export function TrainingAtlasExplorer({
               <header className="panel space-y-3 p-4 sm:p-5">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="min-w-0">
-                    <p className="eyebrow">
+                    <p className="meta-label">
                       {exercise.pattern} · {exercise.equipment}
                     </p>
                     <h3 className="mt-1 text-xl font-semibold text-ink sm:text-2xl">
@@ -437,7 +437,7 @@ export function TrainingAtlasExplorer({
                 aria-label="Bài tập liên quan"
               >
                 <div>
-                  <p className="eyebrow">Từ cấu trúc tới thực hành</p>
+                  <p className="meta-label">Từ cấu trúc tới thực hành</p>
                   <h3 className="mt-1 text-lg font-semibold text-ink">
                     Bài tập liên quan
                   </h3>

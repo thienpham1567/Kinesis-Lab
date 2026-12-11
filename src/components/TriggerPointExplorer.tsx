@@ -337,7 +337,7 @@ function MuscleClinicalPanel({
               </p>
             </div>
             <div className="rounded border border-rule bg-sheet p-2.5">
-              <span className="font-mono text-xs font-bold uppercase text-slate">
+              <span className="text-xs font-semibold text-slate">
                 Cấu trúc lân cận cần phân biệt
               </span>
               <ul className="mt-1.5 list-disc space-y-0.5 pl-4 text-ink">
@@ -607,7 +607,7 @@ function PalpationCard({
           : "border-rule bg-canvas/60"
       }`}
     >
-      <p className="font-mono text-xs font-bold uppercase text-slate">
+      <p className="text-xs font-semibold text-slate">
         {label}
       </p>
       <p className="mt-1 leading-5 text-ink">{value}</p>

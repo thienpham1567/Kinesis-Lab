@@ -587,8 +587,8 @@ export function JointDiagramSvg({ regionId }: { regionId: AnatomyRegionId }) {
 
         {/* Right side: Vietnamese – English/Latin Landmark Key & Clinical Biomechanics */}
         <div className="space-y-2.5">
-          <p className="font-display text-xs font-bold uppercase tracking-wide text-slate">
-            Chú giải Thuật ngữ trên Hình
+          <p className="text-xs font-semibold text-slate">
+            Chú giải thuật ngữ trên hình
           </p>
           <p className="text-xs leading-5 text-slate">
             Chú giải tóm tắt theo các nguồn được liên kết dưới từng mục. Các số là khóa chú giải, không xác nhận tọa độ điểm bám, kích thước mô hay nguồn đau của một người.

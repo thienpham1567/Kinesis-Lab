@@ -87,7 +87,7 @@ function ArmMotionStudy({ exerciseId }: { exerciseId: ArmExerciseId }) {
   return (
     <section className="panel overflow-hidden" aria-labelledby={`${controlId}-title`}>
       <header className="space-y-3 border-b border-rule p-4 sm:p-5">
-        <p className="eyebrow">{motion.eyebrow}</p>
+        <p className="meta-label">{motion.eyebrow}</p>
         <h3 id={`${controlId}-title`} className="text-lg font-semibold text-ink sm:text-xl">
           {motion.title}
         </h3>
@@ -126,7 +126,7 @@ function ArmMotionStudy({ exerciseId }: { exerciseId: ArmExerciseId }) {
           </div>
         )}
         {ready && (
-          <p className="pointer-events-none absolute left-3 top-3 rounded-md border border-rule bg-sheet/95 px-2 py-1 font-mono text-[10px] text-slate">
+          <p className="pointer-events-none absolute left-3 top-3 rounded-md border border-rule bg-sheet/95 px-2 py-1 font-mono text-[11px] text-slate">
             Z-Anatomy · Tay trái · {armPhaseLabel(exerciseId, playback.phase)}
           </p>
         )}

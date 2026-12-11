@@ -86,7 +86,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               aria-label="Kinesis Lab — Trang chủ"
             >
               <KinesisLogo className="size-9 max-w-none shrink-0 rounded-xl ring-1 ring-white/15 transition-transform duration-150 group-hover:scale-[1.03]" />
-              <span className="hidden whitespace-nowrap text-[15px] font-bold tracking-tight text-white lg:inline">
+              <span className="hidden whitespace-nowrap text-base font-bold tracking-tight text-white lg:inline">
                 Kinesis Lab<span className="text-[var(--mark)]">.</span>
               </span>
             </Link>

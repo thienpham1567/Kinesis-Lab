@@ -25,7 +25,7 @@ export default function HipMaterialStudyControls({
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <p className="eyebrow">Nghiên cứu vật liệu · Vùng hông</p>
+          <p className="meta-label">Nghiên cứu vật liệu · Vùng hông</p>
           <h3 className="mt-1 text-sm font-semibold text-ink">
             Bề mặt mô phỏng
           </h3>

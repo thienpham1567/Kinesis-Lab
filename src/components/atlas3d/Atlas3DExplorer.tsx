@@ -560,7 +560,7 @@ export default function Atlas3DExplorer({
       {selected ? (
         <div className="min-w-0 space-y-4 break-words">
           <div>
-            <p className="eyebrow">Cấu trúc đã chọn</p>
+            <p className="meta-label">Cấu trúc đã chọn</p>
             <h3 className="mt-1 text-lg font-semibold tracking-tight text-ink">
               <AtlasStructureName structure={selected} />
             </h3>
@@ -593,7 +593,7 @@ export default function Atlas3DExplorer({
           <AnatomyEvidenceCard structureId={selected.id} />
           {muscleGroup && (
             <section className="space-y-3" aria-label="Nhóm cơ liên quan">
-              <h4 className="eyebrow">Nhóm cơ liên quan</h4>
+              <h4 className="meta-label">Nhóm cơ liên quan</h4>
               <p className="text-xs leading-5 text-slate">
                 Nội dung dưới đây mô tả cả nhóm cơ, không phải nguyên ủy, bám tận
                 hay thần kinh riêng của cấu trúc đang chọn.

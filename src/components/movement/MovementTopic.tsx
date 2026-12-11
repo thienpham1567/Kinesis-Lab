@@ -118,7 +118,7 @@ export function MovementTopic({ topic }: { topic: HandbookTopic }) {
         </div>
         <h2
           id={`movement-${topic.id}-title`}
-          className="font-display text-2xl font-bold tracking-tight text-ink sm:text-3xl"
+          className="font-display text-xl font-bold tracking-tight text-balance text-ink sm:text-2xl"
         >
           {topic.title}
         </h2>
@@ -151,7 +151,7 @@ export function MovementTopic({ topic }: { topic: HandbookTopic }) {
         }
       >
         <section id={`movement-${topic.id}-key`} aria-label="Kiến thức trọng tâm" className="movement-anchor min-w-0 space-y-3">
-          <p className="eyebrow">Nắm chắc trước khi áp dụng</p>
+          <p className="meta-label">Nắm chắc trước khi áp dụng</p>
           <div className="divide-y divide-rule rounded-xl border border-rule bg-sheet px-4 sm:px-5">
             {topic.keyPoints.map((point, index) => (
               <div key={point.title} className="flex gap-3 py-4">
@@ -371,11 +371,11 @@ export function MovementTopic({ topic }: { topic: HandbookTopic }) {
               className="grid overflow-hidden rounded-lg border border-rule bg-sheet sm:grid-cols-2"
             >
               <div className="bg-crimson-soft/50 p-4">
-                <p className="eyebrow text-crimson">Hay nghe</p>
+                <p className="meta-label text-crimson">Hay nghe</p>
                 <p className="mt-2 text-sm leading-6 text-ink">{m.say}</p>
               </div>
               <div className="p-4">
-                <p className="eyebrow text-ink">Cách đọc bằng chứng</p>
+                <p className="meta-label text-ink">Cách đọc bằng chứng</p>
                 <p className="mt-2 text-sm leading-6 text-ink">
                   {m.real}
                   <Attribution block={m} topic={topic} />

@@ -382,7 +382,7 @@ function ContextualAnatomyPanel({
       ) : (
         <>
           <header className="space-y-2 px-4 py-3">
-            <p className="eyebrow">Quan sát cấu trúc · Atlas 3D</p>
+            <p className="meta-label">Quan sát cấu trúc · Atlas 3D</p>
             <h3 className="font-display text-base font-semibold text-ink">
               {title}
             </h3>

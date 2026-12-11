@@ -36,6 +36,10 @@ typography:
     fontFamily: "Be Vietnam Pro, ui-sans-serif, system-ui, sans-serif"
     fontSize: "13px"
     lineHeight: 1.7
+  reading:
+    fontFamily: "Be Vietnam Pro, ui-sans-serif, system-ui, sans-serif"
+    fontSize: "16px"
+    lineHeight: 1.75
   label:
     fontFamily: "Be Vietnam Pro, ui-sans-serif, system-ui, sans-serif"
     fontSize: "12px"
@@ -52,6 +56,7 @@ rounded:
   alert: "12px"
   tab-bar: "14px"
   panel: "18px"
+  pill: "999px"
 spacing:
   icon-gap: "8px"
   group-gap: "12px"
@@ -154,7 +159,8 @@ The sidecar's derived tonal ramps are preview metadata, not new production token
 - **Headline:** the frontmatter headline role is the shared page heading; balanced wrapping and tight tracking provide hierarchy without a decorative kicker.
 - **Title:** the frontmatter title role describes the shared section heading. Empty-state headings use a larger size (16px) at weight (600).
 - **Body:** the frontmatter body role captures reusable workspace support copy. Global body line-height is (1.55); page descriptions use (1.75) with a maximum width (720px), empty-state copy uses (14px/24px), and rendered answers use (1.7). Preserve these context-specific settings. Long-form handbook paragraphs and lists use (16px/1.8) with a maximum (72ch) measure. At widths below (640px), editable text inputs, selects and textareas use (16px); page descriptions use (14px).
-- **Label:** the frontmatter label role is the shared field label. Buttons use (13px), weight (600), line-height (1.5); tabs use (12.5px), weight (600); badges use (11px), weight (500), line-height (1.5).
+- **Reading:** the frontmatter reading role (16px) carries long-form handbook prose and editable fields on phones, where smaller text triggers browser zoom.
+- **Label:** the frontmatter label role is the shared field label. `.meta-label` is the quiet sentence-case label (12px, weight 600, slate) for small context lines; Vietnamese labels are not set in uppercase or letter-spaced mono, because stacked diacritics become hard to read at small sizes. Buttons use (13px), weight (600), line-height (1.5); tabs use (12.5px), weight (600); badges use (11px), weight (500), line-height (1.5).
 - **Mono:** the frontmatter mono role captures compact technical references and counts. Do not turn monospace technical references into a new decorative heading tier.
 
 ## Layout
@@ -171,7 +177,7 @@ Exact shadow expressions are recorded in the sidecar from `globals.css`. State t
 
 ## Shapes
 
-The frontmatter radius scale describes the shared badge, control, alert, tab group and panel. Controls use the same gentle corners across buttons and fields. Borders are generally (1px), with quiet container rules and stronger field rules. The appearance control is a 44px icon button on the toolbar, and the ask launcher shares its toolbar treatment; the source logo also has its own rounded SVG geometry. Some Atlas and client-detail containers have a source override (16px); they do not replace the shared panel radius.
+The frontmatter radius scale describes the shared badge, control, alert, tab group and panel. Controls use the same gentle corners across buttons and fields. Borders are generally (1px), with quiet container rules and stronger field rules. The appearance control is a 44px icon button on the toolbar, and the ask launcher shares its toolbar treatment; the source logo also has its own rounded SVG geometry. Bordered cards nested inside Atlas and client-detail panels use the tab-bar radius (14px) so inner corners stay tighter than the panel; scrollbar thumbs and chips use the pill radius.
 
 ## Components
 
