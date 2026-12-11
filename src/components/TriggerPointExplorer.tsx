@@ -21,6 +21,11 @@ import {
   type TriggerPointMuscleId,
 } from "@/lib/clinical/trigger-point-atlas";
 type LookupMode = "muscle_to_pain" | "pain_to_muscle" | "handbook";
+const MUSCLE_CATEGORIES: TriggerPointCategory[] = [
+  "neck_shoulder",
+  "trunk",
+  "hip_leg",
+];
 
 /** Selection is carried by a check mark and border, not by colour alone. */
 function Chip({
@@ -59,25 +64,14 @@ export function TriggerPointExplorer({
     useState<TriggerPointMuscleId>("infraspinatus");
   const [selectedPainSiteId, setSelectedPainSiteId] =
     useState<PainSiteId>("anterior_shoulder");
-  const [categoryFilter, setCategoryFilter] = useState<
-    "all" | TriggerPointCategory
-  >("all");
   const [bodySide, setBodySide] = useState<"both" | "anterior" | "posterior">(
     "both",
   );
   const activeMuscle = getTriggerPointMuscle(selectedMuscleId);
 
-  const filteredMuscles = TRIGGER_POINT_MUSCLES.filter(
-    (m) => categoryFilter === "all" || m.category === categoryFilter,
-  );
-
   function selectMuscle(id: TriggerPointMuscleId) {
-    const muscle = getTriggerPointMuscle(id);
     setSelectedMuscleId(id);
     setLookupMode("muscle_to_pain");
-    if (categoryFilter !== "all" && categoryFilter !== muscle.category) {
-      setCategoryFilter("all");
-    }
   }
 
   function selectPainSite(id: PainSiteId) {
@@ -87,7 +81,7 @@ export function TriggerPointExplorer({
 
   return (
     <div className="space-y-4">
-      <div className="panel flex flex-wrap items-center gap-3 px-4 py-3.5">
+      <div className="panel flex flex-wrap items-end gap-3 px-4 py-3.5">
         <div role="group" aria-label="Cách tra cứu" className="tab-bar w-full flex-nowrap sm:w-auto">
           {(
             [
@@ -109,35 +103,30 @@ export function TriggerPointExplorer({
         </div>
 
         {lookupMode === "muscle_to_pain" && (
-          <div role="group" aria-label="Lọc theo vùng cơ" className="flex flex-wrap gap-1.5">
-            {(["all", "neck_shoulder", "trunk", "hip_leg"] as const).map(
-              (cat) => (
-                <Chip
-                  key={cat}
-                  selected={categoryFilter === cat}
-                  onClick={() => setCategoryFilter(cat)}
-                >
-                  {CATEGORY_LABELS[cat]}
-                </Chip>
-              ),
-            )}
-          </div>
+          <label className="field-label w-full sm:w-80">
+            Cơ đang tra cứu
+            <select
+              className="!mt-1"
+              value={selectedMuscleId}
+              onChange={(e) =>
+                selectMuscle(e.target.value as TriggerPointMuscleId)
+              }
+            >
+              {MUSCLE_CATEGORIES.map((cat) => (
+                <optgroup key={cat} label={CATEGORY_LABELS[cat]}>
+                  {TRIGGER_POINT_MUSCLES.filter((m) => m.category === cat).map(
+                    (m) => (
+                      <option key={m.id} value={m.id}>
+                        {m.name.split(" — ")[0]}
+                      </option>
+                    ),
+                  )}
+                </optgroup>
+              ))}
+            </select>
+          </label>
         )}
       </div>
-
-      {lookupMode === "muscle_to_pain" && (
-        <div role="group" aria-label="Chọn cơ" className="flex flex-wrap gap-1.5">
-          {filteredMuscles.map((m) => (
-            <Chip
-              key={m.id}
-              selected={m.id === selectedMuscleId}
-              onClick={() => selectMuscle(m.id)}
-            >
-              {m.shortName}
-            </Chip>
-          ))}
-        </div>
-      )}
 
       {lookupMode === "pain_to_muscle" && (
         <div role="group" aria-label="Chọn vùng đau" className="flex flex-wrap gap-1.5">

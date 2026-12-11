@@ -339,45 +339,50 @@ function ContextualAnatomyPanel({
     >
       {compactChrome ? (
         <div className="border-b border-rule bg-sheet">
-          <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
-            <p className="min-w-0 flex-1 basis-40 break-words text-sm font-semibold leading-6 text-ink">
+          <div className="flex items-center justify-between gap-3 px-4 py-3">
+            <p className="min-w-0 flex-1 break-words text-sm font-semibold leading-6 text-ink">
               {selected ? (
                 <AtlasStructureName structure={selected} />
               ) : (
                 "Chọn một cấu trúc để bắt đầu"
               )}
             </p>
-            <div
-              className="flex flex-wrap gap-1.5"
-              role="group"
-              aria-label="Góc nhìn 3D"
+            <button
+              type="button"
+              className="icon-button shrink-0"
+              aria-label="Đặt lại góc nhìn"
+              onClick={reset}
             >
-              {(["front", "back", "left", "right"] as const).map(
-                (view, index) => (
-                  <button
-                    key={view}
-                    type="button"
-                    className="button-secondary"
-                    onClick={() => send(view)}
-                  >
-                    {["Trước", "Sau", "Trái", "Phải"][index]}
-                  </button>
-                ),
-              )}
-              <button
-                type="button"
-                className="icon-button"
-                aria-label="Đặt lại góc nhìn"
-                onClick={reset}
+              <Icon name="refresh" className="size-4" />
+            </button>
+          </div>
+          <details className="border-t border-rule">
+            <summary className="min-h-11 cursor-pointer px-4 py-3 text-xs font-semibold text-slate hover:text-ink">
+              Góc nhìn, bên và lớp hiển thị
+            </summary>
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-2 px-4 pb-3">
+              <div
+                className="flex flex-wrap gap-1.5"
+                role="group"
+                aria-label="Góc nhìn 3D"
               >
-                <Icon name="refresh" className="size-4" />
-              </button>
+                {(["front", "back", "left", "right"] as const).map(
+                  (view, index) => (
+                    <button
+                      key={view}
+                      type="button"
+                      className="button-secondary"
+                      onClick={() => send(view)}
+                    >
+                      {["Trước", "Sau", "Trái", "Phải"][index]}
+                    </button>
+                  ),
+                )}
+              </div>
+              {sideButtons}
+              {layerToggles}
             </div>
-          </div>
-          <div className="flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-rule px-4 py-2">
-            {sideButtons}
-            {layerToggles}
-          </div>
+          </details>
         </div>
       ) : (
         <>
