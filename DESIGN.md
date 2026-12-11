@@ -134,7 +134,7 @@ Linen is the only palette. It has a light mode (Linen paper) and a dark mode (th
 
 ### Tertiary
 
-- **Caution state / Caution tonal surface:** `caution` and `caution-soft` distinguish cautionary context.
+- **Caution state / Caution tonal surface:** `caution` and `caution-soft` distinguish cautionary context. In clinical content, crimson and caution surfaces are reserved for safety, red flags, stop rules and referral. Routine scope limits (mechanism hypotheses, source limits, "not an EMG measurement") keep their full text but use neutral `rule` borders and `canvas`/`surface` fills, so warnings stay distinct.
 - **Error state / Error tonal surface:** `crimson` and `crimson-soft` support error context. Other implemented foreground pairs include `on-caution`, `on-crimson` and `on-cleared`; preserve those source mappings when using solid state surfaces. State names are semantic and do not guarantee hue.
 
 ### Neutral

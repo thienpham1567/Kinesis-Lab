@@ -144,7 +144,7 @@ export function ExerciseInstructionCard({
         </p>
       </div>
 
-      <details className="rounded-lg border border-caution/25 bg-canvas p-3 text-xs leading-5 text-ink">
+      <details className="rounded-lg border border-rule bg-canvas p-3 text-xs leading-5 text-ink">
         <summary className="cursor-pointer font-semibold">
           Nguồn và giới hạn · Chưa có người đánh giá riêng
         </summary>

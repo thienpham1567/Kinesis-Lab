@@ -30,7 +30,7 @@ export function ClinicalEvidencePanel({
             <li key={c}>{c}</li>
           ))}
         </ul>
-        <div className="rounded border border-caution/25 bg-sheet p-2.5">
+        <div className="rounded border border-rule bg-sheet p-2.5">
           <p className="font-semibold">Giới hạn</p>
           <ul className="mt-1 list-disc space-y-1 pl-4">
             {evidence.limitations.map((c) => (

@@ -9,7 +9,7 @@ export function TriggerSourceAnatomy({muscle}: {muscle: TriggerPointMuscle}) {
         <p className="mt-1 font-mono text-[11px] text-slate">{muscle.latinName}</p>
       </header>
       {muscle.plateViews.map(view=><SourcePlateCrop key={`${view.plate}-${view.crop.join('-')}`} view={view}/>) }
-      <p className="rounded-md border border-caution/30 bg-caution-soft p-3 text-xs leading-5 text-ink">
+      <p className="rounded-md border border-rule bg-canvas/60 p-3 text-xs leading-5 text-ink">
         Chưa có hồ sơ nguồn cho từng tọa độ điểm kích hoạt và vùng đau lan; các lớp đánh dấu này được ẩn.
         Hình giải phẫu có nguồn giúp nhận diện cơ; hình không xác định cơ gây đau.
       </p>
