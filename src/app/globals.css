@@ -809,6 +809,7 @@ header.workspace-toolbar .toolbar-button {
     padding: 0;
   }
 }
+header.workspace-toolbar .toolbar-home:focus-visible,
 header.workspace-toolbar .toolbar-button:focus-visible {
   outline: 3px solid var(--mark);
   outline-offset: 3px;

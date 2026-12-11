@@ -42,6 +42,11 @@ assert(fixture.scene.background?.isColor,'presentation uses a scene background t
 assert.equal(fixture.scene.background.getHex(),policy.presentationBackground('dark'));
 StudioRenderer.prototype.setPresentation.call(fixture,'light');
 assert.equal(fixture.scene.background.getHex(),policy.presentationBackground('light'));
+const {ACESFilmicToneMapping}=await import('three');
+const tonemapped={...fixture,composer:{},renderer:{toneMapping:ACESFilmicToneMapping,toneMappingExposure:1}};
+StudioRenderer.prototype.setPresentation.call(tonemapped,'light');
+const lifted=tonemapped.scene.background;
+assert.deepEqual([lifted.r,lifted.g,lifted.b].map(v=>+v.toFixed(2)),[1.67,1.26,0.98],'composer clears with the color ACES maps back to the light surface');
 hook.deregister();
 console.log('Composer background color-space regression passed.');
 const stateHelpers=await import('../src/components/training/observation-state.ts');

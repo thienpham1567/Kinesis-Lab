@@ -28,7 +28,7 @@ export function RegionLearningOverview({
         </h3>
         <p className="mt-2 text-xs leading-6 text-slate">
           Tra tên ở thanh tìm kiếm phía trên mô hình. Chọn lớp quan sát trên
-          mô hình, hoặc mở Kiến thức để đọc về cấu trúc đã chọn.
+          mô hình, hoặc mở Đã chọn để đọc về cấu trúc đã chọn.
         </p>
       </div>
       <div className="space-y-4 border-t border-rule pt-4">

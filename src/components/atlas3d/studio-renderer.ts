@@ -29,6 +29,7 @@ export class StudioRenderer {
   private width = 1;
   private height = 1;
   private allowAO = true;
+  private presentation?: AtlasPresentation;
   private renderTimings: number[] = [];
 
   constructor(
@@ -66,11 +67,18 @@ export class StudioRenderer {
   }
 
   setPresentation(presentation?: AtlasPresentation) {
+    this.presentation = presentation;
     // A scene background clears in the active render target color space.
     // A renderer clear color can be copied as sRGB into the linear composer buffer.
-    this.scene.background = new THREE.Color(
-      presentationBackground(presentation),
-    );
+    const color = new THREE.Color(presentationBackground(presentation));
+    // The composer's OutputPass tone-maps the cleared background too; clear
+    // with the color ACES maps back to the theme surface.
+    if (
+      this.composer &&
+      this.renderer.toneMapping === THREE.ACESFilmicToneMapping
+    )
+      untoneMapACES(color, this.renderer.toneMappingExposure);
+    this.scene.background = color;
   }
 
   setCamera(camera: AtlasCamera) {
@@ -175,6 +183,7 @@ export class StudioRenderer {
       this.key.shadow.mapPass = null;
     }
     if (this.ao) this.ao.enabled = allowAO;
+    this.setPresentation(this.presentation);
     if (changed) {
       this.resize(this.width, this.height);
       this.invalidateShadows();
@@ -256,4 +265,39 @@ export class StudioRenderer {
       this.rim.target,
     );
   }
+}
+
+// three r186 ACESFilmicToneMapping (tonemapping_pars_fragment), in JS.
+const ACES_IN = [
+  [0.59719, 0.076, 0.0284],
+  [0.35458, 0.90834, 0.13383],
+  [0.04823, 0.01566, 0.83777],
+];
+const ACES_OUT = [
+  [1.60475, -0.10208, -0.00327],
+  [-0.53108, 1.10813, -0.07276],
+  [-0.07367, -0.00605, 1.07602],
+];
+const mulColumns = (m: number[][], v: number[]) =>
+  [0, 1, 2].map((i) => m[0][i] * v[0] + m[1][i] * v[1] + m[2][i] * v[2]);
+const rrtOdtFit = (v: number) =>
+  (v * (v + 0.0245786) - 0.000090537) /
+  (v * (0.983729 * v + 0.432951) + 0.238081);
+function acesFilmic(rgb: number[], exposure: number) {
+  const fitted = mulColumns(
+    ACES_IN,
+    rgb.map((c) => (c * exposure) / 0.6),
+  ).map(rrtOdtFit);
+  return mulColumns(ACES_OUT, fitted).map((c) => Math.min(1, Math.max(0, c)));
+}
+
+/** Replace a linear color with the input ACES tone-maps back to it. */
+export function untoneMapACES(color: THREE.Color, exposure = 1) {
+  const target = [color.r, color.g, color.b];
+  let rgb = [...target];
+  for (let i = 0; i < 40; i++) {
+    const out = acesFilmic(rgb, exposure);
+    rgb = rgb.map((c, k) => (c * target[k]) / Math.max(out[k], 1e-6));
+  }
+  return color.setRGB(rgb[0], rgb[1], rgb[2], THREE.LinearSRGBColorSpace);
 }
