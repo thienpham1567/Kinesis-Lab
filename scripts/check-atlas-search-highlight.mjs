@@ -51,6 +51,7 @@ async function hipExplorer() {
     "react/jsx-runtime": { jsx, jsxs: jsx },
     "next/dynamic": { default: () => "Atlas3DCanvas" },
     "@/lib/chat/study-context": { publishStudyContext() {} },
+    "@/components/ThemeProvider": { useTheme: () => ({ resolved: "light" }) },
     "@/lib/clinical/atlas-catalog": { resolveAtlasManifest: data => data },
     "@/lib/clinical/atlas-3d": atlas,
     "@/lib/clinical/atlas-names": names,
