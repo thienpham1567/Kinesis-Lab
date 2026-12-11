@@ -1282,6 +1282,10 @@ header.workspace-toolbar .theme-picker-trigger:focus-visible {
   display: flex;
   flex-direction: column;
 }
+/* Atlas "Xoay tự do": touch drags rotate in every direction instead of scrolling. */
+[data-free-rotate="true"] canvas {
+  touch-action: none !important;
+}
 .ask-drawer {
   max-width: none;
   max-height: none;

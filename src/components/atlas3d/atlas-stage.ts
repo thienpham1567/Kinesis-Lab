@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { scrollFriendlyCanvas } from "./scroll-friendly-canvas";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { DRACOLoader } from "three/addons/loaders/DRACOLoader.js";
 import { SurfaceLabels } from "./surface-labels.mjs";
@@ -97,11 +98,11 @@ export class AtlasStage {
     this.studio = new StudioRenderer(this.renderer, this.scene, this.camera);
     const canvas = this.renderer.domElement;
     canvas.style.cssText =
-      "width:100%;height:100%;display:block;touch-action:none";
+      "width:100%;height:100%;display:block";
     canvas.tabIndex = 0;
     canvas.setAttribute(
       "aria-label",
-      "Mô hình giải phẫu 3D. Kéo để xoay, cuộn để phóng to. Dùng danh sách cấu trúc và nút góc nhìn để điều khiển bằng bàn phím.",
+      "Mô hình giải phẫu 3D. Kéo để xoay; Ctrl hoặc ⌘ cùng con lăn, hoặc chụm hai ngón, để phóng to. Dùng danh sách cấu trúc và nút góc nhìn để điều khiển bằng bàn phím.",
     );
     this.host.appendChild(canvas);
     this.labels = new SurfaceLabels(this.host, (kind: string) => {
@@ -112,6 +113,8 @@ export class AtlasStage {
       if (pose) this.applySurfacePose(pose);
     });
     this.controls = new OrbitControls(this.camera, canvas);
+    // OrbitControls sets touch-action:none; relax it after construction.
+    scrollFriendlyCanvas(canvas);
     this.controls.enableDamping = false;
     this.controls.minDistance = 0.02;
     this.controls.maxDistance = 12;

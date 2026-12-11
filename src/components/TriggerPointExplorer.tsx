@@ -7,6 +7,7 @@ import { ContextualAnatomyViewer } from "./atlas3d/ContextualAnatomyViewer";
 import { triggerPainRegion } from "@/lib/clinical/contextual-anatomy";
 import { TRIGGER_POINT_EVIDENCE, TRIGGER_GENERAL_EVIDENCE } from "@/lib/clinical/evidence-trigger";
 import { useState, type ReactNode } from "react";
+import { Icon } from "./WorkspaceUI";
 import {
   CATEGORY_LABELS,
   PALPATION_FUNDAMENTALS,
@@ -20,6 +21,33 @@ import {
   type TriggerPointMuscleId,
 } from "@/lib/clinical/trigger-point-atlas";
 type LookupMode = "muscle_to_pain" | "pain_to_muscle" | "handbook";
+
+/** Selection is carried by a check mark and border, not by colour alone. */
+function Chip({
+  selected,
+  onClick,
+  children,
+}: {
+  selected: boolean;
+  onClick: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-pressed={selected}
+      className={`inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3 text-xs font-semibold transition-colors pointer-coarse:min-h-11 ${
+        selected
+          ? "border-cobalt bg-cobalt-soft text-ink"
+          : "border-rule bg-sheet text-slate hover:border-rule-strong hover:text-ink"
+      }`}
+    >
+      {selected && <Icon name="check" className="size-3.5 shrink-0" />}
+      {children}
+    </button>
+  );
+}
 
 export function TriggerPointExplorer({
   initialMode = "muscle_to_pain",
@@ -60,7 +88,7 @@ export function TriggerPointExplorer({
   return (
     <div className="space-y-4">
       <div className="panel flex flex-wrap items-center gap-3 px-4 py-3.5">
-        <div className="grid w-full grid-cols-3 gap-1 rounded-lg border border-rule bg-canvas p-1 sm:inline-flex sm:w-auto">
+        <div role="group" aria-label="Cách tra cứu" className="tab-bar w-full flex-nowrap sm:w-auto">
           {(
             [
               { id: "muscle_to_pain", label: "Tra cứu theo cơ" },
@@ -73,15 +101,7 @@ export function TriggerPointExplorer({
               type="button"
               onClick={() => { setLookupMode(mode.id); setBodySide("both"); }}
               aria-pressed={lookupMode === mode.id}
-              className={`rounded px-1 py-1.5 text-xs font-bold transition-colors sm:px-3 ${
-                lookupMode === mode.id
-                  ? mode.id === "pain_to_muscle"
-                    ? "bg-caution-soft text-ink"
-                    : mode.id === "handbook"
-                      ? "bg-ink text-on-cobalt"
-                      : "bg-crimson text-on-crimson"
-                  : "text-slate hover:text-ink"
-              }`}
+              className="tab-button min-w-0 flex-1 basis-0 px-2 text-center leading-tight sm:flex-none sm:basis-auto sm:px-[15px]"
             >
               {mode.label}
             </button>
@@ -89,22 +109,16 @@ export function TriggerPointExplorer({
         </div>
 
         {lookupMode === "muscle_to_pain" && (
-          <div className="grid w-full grid-cols-2 gap-1.5 sm:flex sm:w-auto sm:flex-wrap">
+          <div role="group" aria-label="Lọc theo vùng cơ" className="flex flex-wrap gap-1.5">
             {(["all", "neck_shoulder", "trunk", "hip_leg"] as const).map(
               (cat) => (
-                <button
+                <Chip
                   key={cat}
-                  type="button"
+                  selected={categoryFilter === cat}
                   onClick={() => setCategoryFilter(cat)}
-                  aria-pressed={categoryFilter === cat}
-                  className={`rounded-md px-2 py-1.5 text-xs font-semibold transition-colors sm:px-2.5 ${
-                    categoryFilter === cat
-                      ? "bg-crimson-soft text-crimson"
-                      : "bg-surface text-slate hover:text-ink"
-                  }`}
                 >
                   {CATEGORY_LABELS[cat]}
-                </button>
+                </Chip>
               ),
             )}
           </div>
@@ -112,41 +126,29 @@ export function TriggerPointExplorer({
       </div>
 
       {lookupMode === "muscle_to_pain" && (
-        <div className="flex flex-wrap gap-1.5">
+        <div role="group" aria-label="Chọn cơ" className="flex flex-wrap gap-1.5">
           {filteredMuscles.map((m) => (
-            <button
+            <Chip
               key={m.id}
-              type="button"
+              selected={m.id === selectedMuscleId}
               onClick={() => selectMuscle(m.id)}
-              aria-pressed={m.id === selectedMuscleId}
-              className={`rounded-full border px-3 py-1 text-xs font-semibold transition-colors ${
-                m.id === selectedMuscleId
-                  ? "border-crimson bg-crimson text-on-crimson"
-                  : "border-rule bg-sheet text-slate hover:border-crimson hover:text-ink"
-              }`}
             >
               {m.shortName}
-            </button>
+            </Chip>
           ))}
         </div>
       )}
 
       {lookupMode === "pain_to_muscle" && (
-        <div className="flex flex-wrap gap-1.5">
+        <div role="group" aria-label="Chọn vùng đau" className="flex flex-wrap gap-1.5">
           {PAIN_SITE_CULPRIT_MAP.map((site) => (
-            <button
+            <Chip
               key={site.id}
-              type="button"
+              selected={site.id === selectedPainSiteId}
               onClick={() => selectPainSite(site.id)}
-                  aria-pressed={selectedPainSiteId === site.id}
-              className={`rounded-full border px-3 py-1 text-xs font-semibold transition-colors ${
-                site.id === selectedPainSiteId
-                  ? "border-caution bg-caution-soft text-ink"
-                  : "border-rule bg-sheet text-slate hover:border-caution hover:text-ink"
-              }`}
             >
               {site.shortName}
-            </button>
+            </Chip>
           ))}
         </div>
       )}

@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { scrollFriendlyCanvas } from "../../atlas3d/scroll-friendly-canvas";
 import { StudioRenderer } from "../../atlas3d/studio-renderer";
 import { resolveRenderQuality } from "../../atlas3d/render-policy";
 import { cyclePhase } from "./motion-policy";
@@ -80,14 +81,16 @@ export class ArmStage {
     this.studio.setPresentation("dark");
     const canvas = this.renderer.domElement;
     canvas.style.cssText =
-      "width:100%;height:100%;display:block;touch-action:none";
+      "width:100%;height:100%;display:block";
     canvas.tabIndex = 0;
     canvas.setAttribute(
       "aria-label",
-      "Mô hình chuyển động tay trái. Kéo để xoay, cuộn để phóng to.",
+      "Mô hình chuyển động tay trái. Kéo để xoay; Ctrl hoặc ⌘ cùng con lăn, hoặc chụm hai ngón, để phóng to.",
     );
     this.host.appendChild(canvas);
     this.controls = new OrbitControls(this.camera, canvas);
+    // OrbitControls sets touch-action:none; relax it after construction.
+    scrollFriendlyCanvas(canvas);
     this.controls.enableDamping = false;
     this.controls.minDistance = 0.1;
     this.controls.maxDistance = 4;

@@ -387,8 +387,9 @@ function ContextualAnatomyPanel({
               {title}
             </h3>
             <p className="text-xs leading-5 text-slate">
-              Kéo để xoay · Cuộn/chụm để phóng to. Chọn cấu trúc trên hình hoặc
-              trong danh sách.
+              <span className="pointer-coarse:hidden">Kéo để xoay · Ctrl/⌘ + cuộn để phóng to.</span>
+              <span className="hidden pointer-coarse:inline">Kéo ngang để xoay · Chụm để phóng to.</span>{" "}
+              Chọn cấu trúc trên hình hoặc trong danh sách.
             </p>
           </header>
           {sideButtons}

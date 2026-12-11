@@ -112,6 +112,7 @@ export default function Atlas3DExplorer({
   const [studyStatus, setStudyStatus] = useState<StudyStatus>("idle");
   const [studyRetry, setStudyRetry] = useState(0);
   const [muscleOpacity, setMuscleOpacity] = useState(1);
+  const [freeRotate, setFreeRotate] = useState(false);
   const [query, setQuery] = useState("");
   const [searchTargetIds, setSearchTargetIds] = useState<ReadonlySet<string>>(new Set());
   const searchTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -862,13 +863,13 @@ export default function Atlas3DExplorer({
                   )}
                 </p>
                 <div
-                  className="flex flex-wrap items-center gap-1.5"
+                  className="flex flex-wrap items-center gap-1.5 max-sm:-mx-4 max-sm:w-[calc(100%+2rem)] max-sm:flex-nowrap max-sm:overflow-x-auto max-sm:overscroll-x-contain max-sm:px-4 max-sm:[scrollbar-width:none]"
                   role="group"
                   aria-label="Góc nhìn mô hình"
                 >
                   <button
                     type="button"
-                    className={`button-secondary !min-h-10 !px-3 !py-1.5 text-xs ${
+                    className={`button-secondary shrink-0 whitespace-nowrap !min-h-10 pointer-coarse:!min-h-11 !px-3 !py-1.5 text-xs ${
                       learning.projection === "orthographic"
                         ? "!border-cobalt !bg-cobalt-soft !text-ink"
                         : ""
@@ -884,13 +885,11 @@ export default function Atlas3DExplorer({
                     }
                     aria-pressed={learning.projection === "orthographic"}
                   >
-                    {learning.projection === "orthographic"
-                      ? "Trực giao"
-                      : "Phối cảnh"}
+                    Trực giao
                   </button>
                   <button
                     type="button"
-                    className={`button-secondary !min-h-10 !px-3 !py-1.5 text-xs ${
+                    className={`button-secondary shrink-0 whitespace-nowrap !min-h-10 pointer-coarse:!min-h-11 !px-3 !py-1.5 text-xs ${
                       learning.labels
                         ? "!border-cobalt !bg-cobalt-soft !text-ink"
                         : ""
@@ -913,7 +912,7 @@ export default function Atlas3DExplorer({
                     <button
                       key={view.type}
                       type="button"
-                      className="button-secondary !min-h-10 !px-3 !py-1.5 text-xs"
+                      className="button-secondary shrink-0 whitespace-nowrap !min-h-10 pointer-coarse:!min-h-11 !px-3 !py-1.5 text-xs"
                       onClick={() => sendCommand(view.type)}
                     >
                       {view.label}
@@ -921,7 +920,7 @@ export default function Atlas3DExplorer({
                   ))}
                   <button
                     type="button"
-                    className="icon-button !min-h-10 !min-w-10"
+                    className="icon-button !min-h-10 !min-w-10 shrink-0 pointer-coarse:!min-h-11 pointer-coarse:!min-w-11"
                     aria-label="Đặt lại góc nhìn"
                     title="Đặt lại góc nhìn"
                     onClick={() => sendCommand("reset")}
@@ -932,7 +931,7 @@ export default function Atlas3DExplorer({
               </div>
               <div className="flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-rule bg-canvas/55 px-4 py-2">
                 <div
-                  className="flex flex-wrap gap-1.5"
+                  className="flex flex-wrap gap-1.5 max-sm:-mx-4 max-sm:w-[calc(100%+2rem)] max-sm:flex-nowrap max-sm:overflow-x-auto max-sm:overscroll-x-contain max-sm:px-4 max-sm:[scrollbar-width:none]"
                   role="group"
                   aria-label={`Lớp quan sát · ${areaLabel}`}
                 >
@@ -945,7 +944,7 @@ export default function Atlas3DExplorer({
                         title={item.instruction}
                         aria-pressed={current}
                         onClick={() => applyLearningStep(index)}
-                        className={`button-secondary !min-h-10 !px-3 !py-1.5 text-xs ${current ? "!border-cobalt !bg-cobalt-soft !text-ink" : ""}`}
+                        className={`button-secondary shrink-0 whitespace-nowrap !min-h-10 pointer-coarse:!min-h-11 !px-3 !py-1.5 text-xs ${current ? "!border-cobalt !bg-cobalt-soft !text-ink" : ""}`}
                       >
                         {item.short}
                       </button>
@@ -994,6 +993,7 @@ export default function Atlas3DExplorer({
             <div
               id="atlas-3d-stage"
               tabIndex={-1}
+              data-free-rotate={freeRotate}
               className="relative h-[clamp(12rem,58svh,42.5rem)] scroll-mt-3 bg-surface"
             >
               <Atlas3DCanvas
@@ -1063,11 +1063,24 @@ export default function Atlas3DExplorer({
                 </div>
               )}
             </div>
-            <div className="border-t border-rule px-4 py-3 text-xs leading-5 text-slate">
-              <p>
-                Kéo để xoay · Cuộn / chụm để thu phóng · Nhấp đúp để xem sát bề
-                mặt
+            <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-rule px-4 py-3 text-xs leading-5 text-slate">
+              <p className="pointer-coarse:hidden">
+                Kéo để xoay · Ctrl/⌘ + cuộn để thu phóng · Nhấp đúp để xem sát
+                bề mặt
               </p>
+              <p className="hidden pointer-coarse:block">
+                {freeRotate
+                  ? "Đang xoay tự do: vuốt trên mô hình không cuộn trang."
+                  : "Kéo ngang để xoay · Vuốt dọc để cuộn trang · Chụm để thu phóng"}
+              </p>
+              <button
+                type="button"
+                aria-pressed={freeRotate}
+                onClick={() => setFreeRotate((on) => !on)}
+                className="button-secondary hidden pointer-coarse:inline-flex"
+              >
+                {freeRotate ? "Tắt xoay tự do" : "Xoay tự do"}
+              </button>
             </div>
           </div>
         </div>

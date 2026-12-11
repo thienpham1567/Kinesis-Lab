@@ -16,7 +16,7 @@ export function TriggerPainLocator({selectedId,side,onSide,onSelect}: {
       <div role="group" aria-label="Mặt cơ thể" className="inline-flex rounded-md border border-rule bg-canvas p-1 text-xs">
         {([{id:'both',label:'2 mặt'},{id:'anterior',label:'Trước'},{id:'posterior',label:'Sau'}] as const).map(item=>(
           <button key={item.id} type="button" aria-pressed={side===item.id} onClick={()=>onSide(item.id)}
-            className={`rounded px-3 py-1.5 font-semibold ${side===item.id?'bg-sheet text-ink shadow-2xs':'text-slate'}`}>{item.label}</button>
+            className={`rounded px-3 py-1.5 font-semibold pointer-coarse:min-h-11 ${side===item.id?'bg-sheet text-ink shadow-2xs':'text-slate'}`}>{item.label}</button>
         ))}
       </div>
       <div className={`grid gap-2 ${side==='both'?'grid-cols-2':'grid-cols-1'}`}>
