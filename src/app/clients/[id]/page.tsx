@@ -10,15 +10,17 @@ import {
 import { normalizeLabExtraction } from "@/lib/clinical/lab-extraction";
 import { compressImageForUpload, MAX_UPLOAD_BYTES } from "@/lib/image-compress";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
-import { Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { Suspense, useCallback, useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { ClientTrainingWorkspace } from "@/components/training/ClientTrainingWorkspace";
 import { TrainingLog } from "@/components/training/TrainingLog";
 import { BodyMapExplorer } from "@/components/BodyMapExplorer";
 import { ChatPanel } from "@/components/ChatPanel";
 import { RomAssessment } from "@/components/RomAssessment";
-import { Icon } from "@/components/WorkspaceUI";
+import { EmptyState, Icon } from "@/components/WorkspaceUI";
+import { clientStatus } from "@/components/ClientRecordCard";
+import { useLeaveGuard } from "@/lib/use-leave-guard";
 import { matchClientIssuesToRegions } from "@/lib/clinical/anatomy-atlas";
-import { PARQ_ITEMS, safetyNotes } from "@/lib/clinical/safety";
+import { NO_SAFETY_WARNINGS, PARQ_ITEMS, safetyNotes } from "@/lib/clinical/safety";
 import type { BiomarkerRecord, Client } from "@/lib/types";
 
 type Tab =
@@ -195,6 +197,22 @@ function ClientDetailPageInner({ id }: { id: string }) {
     }
   }
 
+  if (!client && notFound) {
+    return (
+      <EmptyState
+        icon="users"
+        title="Không tìm thấy hồ sơ"
+        action={
+          <Link href="/clients" className="button-secondary">
+            Về danh sách học viên
+          </Link>
+        }
+      >
+        Hồ sơ có thể đã bị xóa hoặc đường dẫn không đúng.
+      </EmptyState>
+    );
+  }
+
   if (!client) {
     return (
       <div className="panel p-8 text-center text-sm text-slate" role="status">
@@ -203,13 +221,13 @@ function ClientDetailPageInner({ id }: { id: string }) {
           className={`mx-auto mb-4 size-6 ${loadError ? "text-crimson" : "animate-spin text-cobalt"}`}
         />
         <p>{loadError || "Đang mở hồ sơ học viên…"}</p>
-        {loadError && !notFound && (
+        {loadError && (
           <button type="button" className="button-primary mt-5" disabled={loading} onClick={retryLoad}>
             {loading ? "Đang tải hồ sơ…" : "Thử tải lại"}
           </button>
         )}
         {loadError && (
-          <Link href="/clients" className="button-secondary mt-5">
+          <Link href="/clients" className="button-secondary mt-5 ml-2">
             Về danh sách học viên
           </Link>
         )}
@@ -218,6 +236,8 @@ function ClientDetailPageInner({ id }: { id: string }) {
   }
 
   const autoWarnings = safetyNotes(client).split("\n");
+  const hasWarnings = !(autoWarnings.length === 1 && autoWarnings[0] === NO_SAFETY_WARNINGS);
+  const status = clientStatus(client);
   const romRecords = biomarkers.filter((b) => b.kind === "rom");
   const labRecords = biomarkers.filter((b) => b.kind !== "rom");
   const regionAlertsCount = Object.keys(
@@ -238,7 +258,6 @@ function ClientDetailPageInner({ id }: { id: string }) {
         (v) => v === true,
       ).length,
     },
-    { id: "training", label: "Nhật ký tập luyện" },
     { id: "bien-do", label: "Biên độ khớp", badge: romRecords.length },
     {
       id: "xet-nghiem",
@@ -248,6 +267,8 @@ function ClientDetailPageInner({ id }: { id: string }) {
   ];
 
   const clinicalActive = clinicalTabs.some(t => t.id === tab);
+  // The legacy training log is opened from Tiến triển, so that tab stays selected.
+  const primaryTab: Tab = clinicalActive ? "ho-so" : tab === "training" ? "progress" : tab;
   const primaryTabs: { id: Tab; label: string }[] = [
     { id: "overview", label: "Tổng quan" },
     { id: "program", label: "Chương trình" },
@@ -291,72 +312,44 @@ function ClientDetailPageInner({ id }: { id: string }) {
                 {savedToast}
               </span>
             )}
-            <button
-              type="button"
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-rule px-3 text-xs font-semibold text-slate hover:border-crimson/50 hover:bg-crimson-soft/30 hover:text-crimson"
-              aria-label={`Xóa hồ sơ ${client.name}`}
-              onClick={() => {
-                setConfirmDelete(true);
-                setDeleteClientError("");
-              }}
-            >
-              <Icon name="trash" className="size-4" />
-              Xóa hồ sơ
-            </button>
           </div>
         </div>
 
-        {confirmDelete && (
-          <div
-            role="alertdialog"
-            aria-label={`Xác nhận xóa hồ sơ ${client.name}`}
-            className="mt-4 rounded-xl border border-crimson/25 bg-crimson-soft p-4 text-sm leading-6 text-ink"
-          >
-            <p>
-              Xóa vĩnh viễn hồ sơ <strong>{client.name}</strong> cùng toàn bộ
-              dữ liệu liên quan (chỉ số, xét nghiệm, giáo án, buổi tập)? Hành
-              động này <strong>không thể hoàn tác</strong>.
-            </p>
-            {deleteClientError && (
-              <p className="mt-2 text-xs font-semibold text-crimson">
-                {deleteClientError}
-              </p>
+        <div id="client-safety" className="mt-5 scroll-mt-4">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <span className={`flex w-fit max-w-full items-center gap-2 rounded-lg border px-2.5 py-1.5 text-xs font-medium ${status.className}`}>
+              <Icon name={status.icon} className="size-3.5" />
+              {status.label}
+            </span>
+            {!status.screeningComplete && status.level !== "incomplete" && (
+              <span className="text-xs text-slate">Chưa hoàn tất sàng lọc</span>
             )}
-            <div className="mt-3 flex flex-wrap gap-2">
+            {!status.screeningComplete && (
               <button
                 type="button"
-                className="button-primary min-h-11"
-                disabled={deletingClient}
-                onClick={() => void deleteCurrentClient()}
+                className="inline-flex min-h-11 items-center gap-1 text-xs font-semibold text-cobalt hover:underline"
+                onClick={() => setTab("co-do")}
               >
-                <Icon
-                  name={deletingClient ? "spinner" : "trash"}
-                  className={`size-4 ${deletingClient ? "animate-spin" : ""}`}
-                />
-                {deletingClient ? "Đang xóa…" : "Xóa vĩnh viễn"}
+                Hoàn tất bảng kiểm trước tập
+                <Icon name="arrow-right" className="size-3.5" />
               </button>
-              <button
-                type="button"
-                className="button-secondary min-h-11"
-                disabled={deletingClient}
-                onClick={() => setConfirmDelete(false)}
-              >
-                Hủy
-              </button>
-            </div>
+            )}
           </div>
-        )}
-
-        <div className="mt-5 rounded-xl border border-caution/25 bg-caution-soft/60 p-4">
-          <h2 className="flex items-center gap-2 text-xs font-semibold text-ink">
-            <Icon name="shield" className="size-4" />
-            Lưu ý an toàn & điều chỉnh tải
-          </h2>
-          <ul className="mt-1.5 space-y-1 wrap-anywhere text-sm leading-6 text-ink sm:text-xs sm:leading-5">
-            {autoWarnings.map((w) => (
-              <li key={w}>• {w}</li>
-            ))}
-          </ul>
+          {hasWarnings ? (
+            <div className="mt-3 rounded-xl border border-caution/25 bg-caution-soft/60 p-4">
+              <h2 className="flex items-center gap-2 text-xs font-semibold text-ink">
+                <Icon name="shield" className="size-4" />
+                Lưu ý an toàn & điều chỉnh tải
+              </h2>
+              <ul className="mt-1.5 space-y-1 wrap-anywhere text-sm leading-6 text-ink sm:text-xs sm:leading-5">
+                {autoWarnings.map((w) => (
+                  <li key={w}>• {w}</li>
+                ))}
+              </ul>
+            </div>
+          ) : (
+            <p className="mt-2 text-xs leading-5 text-slate">{autoWarnings[0]}</p>
+          )}
         </div>
       </div>
 
@@ -372,10 +365,15 @@ function ClientDetailPageInner({ id }: { id: string }) {
         </div>
       ) : null}
 
-      <nav className="tab-bar flex-wrap" aria-label="Các phần hồ sơ học viên">
-        {primaryTabs.map(t => <button key={t.id} type="button" onClick={() => setTab(t.id)} aria-pressed={t.id === "ho-so" ? clinicalActive : tab === t.id} className="tab-button">{t.label}</button>)}
-      </nav>
-      <p className="text-xs leading-6 text-slate">Bản đang soạn được giữ khi chuyển các phần của học viên này. Hãy lưu trước khi tải lại trang hoặc rời học viên; bản nháp chỉ nằm trong phiên hiện tại.</p>
+      <TabStrip
+        label="Các phần hồ sơ học viên"
+        idPrefix="client-tab"
+        panelId="client-panel"
+        tabs={primaryTabs}
+        selected={primaryTab}
+        onSelect={setTab}
+      />
+      <div role="tabpanel" id="client-panel" aria-labelledby={`client-tab-${primaryTab}`} className="space-y-6">
       <ClientTrainingWorkspace
         key={client.id}
         clientId={client.id}
@@ -384,9 +382,21 @@ function ClientDetailPageInner({ id }: { id: string }) {
         onNavigate={setTab}
         onOpenLegacy={() => setTab("training")}
       />
-      {clinicalActive && <nav className="tab-bar flex-wrap" aria-label="Đánh giá lâm sàng và nhật ký trước đây">
-        {clinicalTabs.map(t => <button key={t.id} type="button" onClick={() => setTab(t.id)} aria-pressed={tab === t.id} className="tab-button">{t.label}{t.badge != null && t.badge > 0 && <span className="ml-2 rounded bg-surface px-1.5 py-0.5 font-mono text-xs text-ink">{t.badge}</span>}</button>)}
-      </nav>}
+      {clinicalActive && (
+        <TabStrip
+          label="Đánh giá lâm sàng"
+          idPrefix="client-clinical-tab"
+          panelId="client-clinical-panel"
+          tabs={clinicalTabs}
+          selected={tab}
+          onSelect={setTab}
+        />
+      )}
+      <div
+        role={clinicalActive ? "tabpanel" : undefined}
+        id="client-clinical-panel"
+        aria-labelledby={clinicalActive ? `client-clinical-tab-${tab}` : undefined}
+      >
       <KeepVisitedPanel active={tab === "ban-do"}>
         <BodyMapExplorer
           mode="client"
@@ -400,6 +410,18 @@ function ClientDetailPageInner({ id }: { id: string }) {
       </KeepVisitedPanel>
       <KeepVisitedPanel active={tab === "ho-so"}>
         <ProfileForm client={client} onSave={save} saving={saving} />
+        <DeleteClientZone
+          name={client.name}
+          open={confirmDelete}
+          deleting={deletingClient}
+          error={deleteClientError}
+          onOpen={() => {
+            setConfirmDelete(true);
+            setDeleteClientError("");
+          }}
+          onCancel={() => setConfirmDelete(false)}
+          onConfirm={() => void deleteCurrentClient()}
+        />
       </KeepVisitedPanel>
       <KeepVisitedPanel active={tab === "co-do"}>
         <RedFlagForm client={client} onSave={save} saving={saving} />
@@ -413,9 +435,11 @@ function ClientDetailPageInner({ id }: { id: string }) {
       <KeepVisitedPanel active={tab === "xet-nghiem"}>
         <Labs clientId={client.id} records={labRecords} onChange={load} />
       </KeepVisitedPanel>
+      </div>
       <KeepVisitedPanel active={tab === "chat"}>
         <ChatPanel clientId={client.id} draftRequest={chatRequest} placeholder={`Hỏi về bài tập hoặc chuẩn bị tư vấn cho ${client.name}...`} />
       </KeepVisitedPanel>
+      </div>
     </div>
   );
 }
@@ -424,6 +448,174 @@ function KeepVisitedPanel({ active, children }: { active: boolean; children: Rea
   const [visited, setVisited] = useState(active);
   if (active && !visited) setVisited(true);
   return <div hidden={!active} inert={!active}>{active || visited ? children : null}</div>;
+}
+
+function TabStrip({
+  label,
+  idPrefix,
+  panelId,
+  tabs,
+  selected,
+  onSelect,
+}: {
+  label: string;
+  idPrefix: string;
+  panelId: string;
+  tabs: { id: Tab; label: string; badge?: number }[];
+  selected: Tab;
+  onSelect: (tab: Tab) => void;
+}) {
+  const buttons = useRef<(HTMLButtonElement | null)[]>([]);
+  // Manual activation: arrows move focus, Enter/Space opens the tab (each open is a navigation).
+  function moveFocus(event: KeyboardEvent<HTMLButtonElement>, index: number) {
+    const last = tabs.length - 1;
+    const next =
+      event.key === "ArrowRight" ? (index === last ? 0 : index + 1)
+      : event.key === "ArrowLeft" ? (index === 0 ? last : index - 1)
+      : event.key === "Home" ? 0
+      : event.key === "End" ? last
+      : null;
+    if (next === null) return;
+    event.preventDefault();
+    buttons.current[next]?.focus();
+  }
+  return (
+    <div role="tablist" aria-label={label} className="tab-bar flex-wrap">
+      {tabs.map((t, index) => (
+        <button
+          key={t.id}
+          ref={(node) => {
+            buttons.current[index] = node;
+          }}
+          type="button"
+          role="tab"
+          id={`${idPrefix}-${t.id}`}
+          aria-selected={t.id === selected}
+          aria-controls={panelId}
+          tabIndex={t.id === selected ? 0 : -1}
+          onClick={() => onSelect(t.id)}
+          onKeyDown={(event) => moveFocus(event, index)}
+          className="tab-button"
+        >
+          {t.label}
+          {t.badge != null && t.badge > 0 && (
+            <span className="ml-2 rounded bg-surface px-1.5 py-0.5 font-mono text-xs text-ink">{t.badge}</span>
+          )}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function DeleteClientZone({
+  name,
+  open,
+  deleting,
+  error,
+  onOpen,
+  onCancel,
+  onConfirm,
+}: {
+  name: string;
+  open: boolean;
+  deleting: boolean;
+  error: string;
+  onOpen: () => void;
+  onCancel: () => void;
+  onConfirm: () => void;
+}) {
+  const trigger = useRef<HTMLButtonElement>(null);
+  return (
+    <section
+      aria-labelledby="delete-client-heading"
+      className="mt-6 rounded-lg border border-crimson/25 bg-sheet p-5"
+    >
+      <h2 id="delete-client-heading" className="text-sm font-semibold text-ink">
+        Xóa hồ sơ học viên
+      </h2>
+      <p className="mt-1 text-xs leading-5 text-slate">
+        Xóa hồ sơ cùng chỉ số, xét nghiệm, giáo án và buổi tập. Không thể hoàn tác.
+      </p>
+      {open ? (
+        <div
+          role="alertdialog"
+          aria-labelledby="delete-client-confirm"
+          className="mt-4 rounded-xl border border-crimson/25 bg-crimson-soft p-4 text-sm leading-6 text-ink"
+        >
+          <p id="delete-client-confirm">
+            Xóa vĩnh viễn hồ sơ <strong>{name}</strong> cùng toàn bộ dữ liệu liên
+            quan? Hành động này <strong>không thể hoàn tác</strong>.
+          </p>
+          {error && (
+            <p className="mt-2 text-xs font-semibold text-crimson" role="alert">
+              {error}
+            </p>
+          )}
+          <div className="mt-3 flex flex-wrap gap-2">
+            <button
+              type="button"
+              className="button-secondary"
+              disabled={deleting}
+              autoFocus
+              onClick={() => {
+                onCancel();
+                requestAnimationFrame(() => trigger.current?.focus());
+              }}
+            >
+              Hủy
+            </button>
+            <button
+              type="button"
+              className="button-danger"
+              disabled={deleting}
+              onClick={onConfirm}
+            >
+              <Icon
+                name={deleting ? "spinner" : "trash"}
+                className={`size-4 ${deleting ? "animate-spin" : ""}`}
+              />
+              {deleting ? "Đang xóa…" : "Xóa vĩnh viễn"}
+            </button>
+          </div>
+        </div>
+      ) : (
+        <button
+          ref={trigger}
+          type="button"
+          className="button-secondary mt-4 text-crimson"
+          onClick={onOpen}
+        >
+          <Icon name="trash" className="size-4" />
+          Xóa hồ sơ…
+        </button>
+      )}
+    </section>
+  );
+}
+
+function UnsavedNote({ show }: { show: boolean }) {
+  return show ? (
+    <span className="text-xs text-slate" role="status">
+      Có thay đổi chưa lưu
+    </span>
+  ) : null;
+}
+
+const PROFILE_FIELDS = [
+  "name",
+  "age",
+  "sex",
+  "goals",
+  "training_level",
+  "notes",
+  "medical_conditions",
+  "medications",
+  "orthopedic_issues",
+] as const satisfies readonly (keyof Client)[];
+
+// An emptied field or list matches a value that was never filled in.
+function blankToNull(value: unknown) {
+  return value === "" || (Array.isArray(value) && value.length === 0) ? null : (value ?? null);
 }
 
 function ProfileForm({
@@ -436,23 +628,17 @@ function ProfileForm({
   onSave: (p: Partial<Client>) => Promise<void>;
 }) {
   const [form, setForm] = useState(client);
+  const dirty = PROFILE_FIELDS.some(
+    (key) => JSON.stringify(blankToNull(form[key])) !== JSON.stringify(blankToNull(client[key])),
+  );
+  useLeaveGuard(dirty);
 
   return (
     <form
       className="space-y-6 rounded-lg border border-rule bg-sheet p-5 shadow-xs"
       onSubmit={(e) => {
         e.preventDefault();
-        void onSave({
-          name: form.name,
-          age: form.age,
-          sex: form.sex,
-          goals: form.goals,
-          training_level: form.training_level,
-          notes: form.notes,
-          medical_conditions: form.medical_conditions,
-          medications: form.medications,
-          orthopedic_issues: form.orthopedic_issues,
-        });
+        void onSave(Object.fromEntries(PROFILE_FIELDS.map((key) => [key, form[key]])));
       }}
     >
       <div className="grid gap-4 md:grid-cols-4">
@@ -545,10 +731,11 @@ function ProfileForm({
         />
       </Field>
 
-      <div>
+      <div className="flex flex-wrap items-center gap-3">
         <button type="submit" disabled={saving} className="button-primary">
           {saving ? "Đang lưu…" : "Lưu cập nhật hồ sơ"}
         </button>
+        <UnsavedNote show={dirty && !saving} />
       </div>
     </form>
   );
@@ -568,6 +755,10 @@ function RedFlagForm({
   const [answers, setAnswers] = useState<Record<string, boolean | null>>(parq);
 
   const positiveCount = Object.values(answers).filter((v) => v === true).length;
+  const dirty =
+    blankToNull(notes) !== blankToNull(client.red_flags?.notes) ||
+    PARQ_ITEMS.some((q) => (answers[q.id] ?? null) !== (parq[q.id] ?? null));
+  useLeaveGuard(dirty);
 
   return (
     <form
@@ -648,9 +839,12 @@ function RedFlagForm({
         />
       </Field>
 
-      <button type="submit" disabled={saving} className="button-primary">
-        {saving ? "Đang lưu…" : "Lưu bảng sàng lọc"}
-      </button>
+      <div className="flex flex-wrap items-center gap-3">
+        <button type="submit" disabled={saving} className="button-primary">
+          {saving ? "Đang lưu…" : "Lưu bảng sàng lọc"}
+        </button>
+        <UnsavedNote show={dirty && !saving} />
+      </div>
     </form>
   );
 }
@@ -674,6 +868,7 @@ function Labs({
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [deleteError, setDeleteError] = useState("");
   const [deleteStatus, setDeleteStatus] = useState("");
+  useLeaveGuard(draft !== "");
 
   async function deleteRecord(recordId: string) {
     if (deleteRequest.current) return;

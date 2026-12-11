@@ -454,7 +454,8 @@ select:focus {
     font-variant-numeric: tabular-nums;
   }
   .button-primary,
-  .button-secondary {
+  .button-secondary,
+  .button-danger {
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -474,6 +475,7 @@ select:focus {
   }
   .button-primary:active:not(:disabled),
   .button-secondary:active:not(:disabled),
+  .button-danger:active:not(:disabled),
   .icon-button:active:not(:disabled) {
     transform: scale(0.985);
   }
@@ -505,6 +507,18 @@ select:focus {
     color: var(--cobalt);
   }
   .button-secondary:disabled {
+    opacity: 0.6;
+  }
+  .button-danger {
+    background: var(--crimson);
+    color: var(--on-crimson);
+    border: 1px solid var(--crimson);
+  }
+  .button-danger:hover:not(:disabled) {
+    background: var(--crimson-ink);
+    border-color: var(--crimson-ink);
+  }
+  .button-danger:disabled {
     opacity: 0.6;
   }
   .icon-button {
@@ -589,7 +603,8 @@ select:focus {
     color: var(--ink);
     background: color-mix(in srgb, var(--sheet) 70%, transparent);
   }
-  .tab-button[aria-pressed="true"] {
+  .tab-button[aria-pressed="true"],
+  .tab-button[aria-selected="true"] {
     color: var(--ink);
     background: var(--sheet);
     border-color: color-mix(in srgb, var(--mark) 35%, var(--rule));

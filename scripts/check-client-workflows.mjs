@@ -42,6 +42,7 @@ function mount(file, name, props, fetcher) {
       if (id === "next/navigation") return { useParams: () => ({ id: client.id }), useSearchParams: () => new URLSearchParams(), useRouter: () => ({ push() {} }) };
       if (id.includes("image-compress")) return { compressImageForUpload: async f => f, MAX_UPLOAD_BYTES: 4_000_000 };
       if (id.includes("safety")) return { safetyNotes: () => "Fixture limit", PARQ_ITEMS: [] };
+      if (id.includes("use-leave-guard")) return { useLeaveGuard() {} };
       if (id.includes("anatomy-atlas")) return { matchClientIssuesToRegions: () => ({}) };
       if (id.includes("ClientRecordCard")) return { ClientRecordCard: "ClientRecordCard", clientStatus: () => ({ level: "none" }) };
       if (id.includes("WorkspaceUI")) return { Icon: "Icon", PageHeading: "PageHeading", SectionHeading: "SectionHeading", EmptyState: "EmptyState" };
@@ -82,8 +83,9 @@ test("profile network failure can retry in place and clear the old error", async
 test("missing profile is distinct from a recoverable connection failure", async () => {
   const ui = mount(detailFile, "ClientDetailPageInner", {}, async () => response({ error: "Không tìm thấy học viên" }, 404));
   ui.render(); await tick(); const tree = ui.render();
-  assert.ok(text(tree).includes("Không tìm thấy học viên"));
-  assert.ok(nodes(tree, n => n.props.href === "/clients").length);
+  const empty = nodes(tree, n => n.type === "EmptyState")[0];
+  assert.ok(empty?.props.title.includes("Không tìm thấy"));
+  assert.equal(empty.props.action.props.href, "/clients");
   assert.equal(button(tree, "Thử tải lại"), undefined);
 });
 

@@ -15,7 +15,7 @@ import {
   matchClientIssuesToRegions,
   type AnatomyRegionId,
 } from "@/lib/clinical/anatomy-atlas";
-import { safetyNotes } from "@/lib/clinical/safety";
+import { NO_SAFETY_WARNINGS, safetyNotes } from "@/lib/clinical/safety";
 import type { ChatMessage, ChatSourceStatus, Client, PubMedPaper, RagHit } from "@/lib/types";
 import { JointDiagramSvg } from "./JointDiagramSvg";
 import { MarkdownAnswer } from "./MarkdownAnswer";
@@ -320,7 +320,19 @@ export function ChatPanel({
         )}
       </div>
 
-      {activeClient && (
+      {activeClient && lockedClientId && (
+        <p className="flex flex-wrap items-center gap-x-2 border-b border-rule px-5 py-3 text-xs leading-5 text-slate sm:px-6">
+          <Icon name="shield" className="size-4 shrink-0" />
+          {activeSafety.length === 1 && activeSafety[0] === NO_SAFETY_WARNINGS
+            ? "Chưa có cảnh báo tự động trong hồ sơ."
+            : `${activeSafety.length} lưu ý an toàn trong hồ sơ.`}
+          <a href="#client-safety" className="inline-flex min-h-11 items-center font-medium text-cobalt underline underline-offset-2">
+            Xem lưu ý
+          </a>
+        </p>
+      )}
+
+      {activeClient && !lockedClientId && (
         <div className="border-b border-caution/20 bg-caution-soft/60 px-5 py-4 sm:px-6">
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
             <h3 className="flex items-center gap-2 font-semibold text-caution">
@@ -574,7 +586,9 @@ export function ChatPanel({
               if (
                 e.key === "Enter" &&
                 !e.shiftKey &&
-                !e.nativeEvent.isComposing
+                !e.nativeEvent.isComposing &&
+                // Phone keyboards have no Shift+Enter: Enter adds a line, the button sends.
+                !window.matchMedia("(pointer: coarse)").matches
               ) {
                 e.preventDefault();
                 void sendText(input);
@@ -585,7 +599,7 @@ export function ChatPanel({
             className="block w-full resize-y px-1 py-1 text-[13px] leading-6"
           />
           <div className="mt-2 flex flex-wrap items-center justify-between gap-2 border-t border-rule pt-3">
-            <span className="text-xs leading-5 text-slate">
+            <span className="text-xs leading-5 text-slate pointer-coarse:hidden">
               Enter để gửi <span className="mx-1">·</span> Shift + Enter xuống
               dòng
             </span>

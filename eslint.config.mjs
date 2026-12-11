@@ -18,6 +18,8 @@ const eslintConfig = defineConfig([
     "public/anatomy/3d/draco/*.js",
     // Vendored Impeccable tooling has its own lint/build environment.
     ".agents/skills/impeccable/scripts/**",
+    // Vendored Claude Code skills (Impeccable, taste-skill) ship their own tooling.
+    ".claude/skills/**",
   ]),
 ]);
 

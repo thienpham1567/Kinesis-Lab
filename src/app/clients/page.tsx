@@ -32,12 +32,6 @@ export default function ClientsPage() {
   const [age, setAge] = useState("");
   const [sex, setSex] = useState("");
   const [goals, setGoals] = useState("");
-  const [confirmId, setConfirmId] = useState<string | null>(null);
-  const [deletingId, setDeletingId] = useState<string | null>(null);
-  const [deleteError, setDeleteError] = useState("");
-  const [deleteMessage, setDeleteMessage] = useState("");
-  const deleteRequest = useRef(false);
-  const deleteTriggers = useRef<Record<string, HTMLButtonElement | null>>({});
   const [query, setQuery] = useState("");
   const [busy, setBusy] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -138,35 +132,6 @@ export default function ClientsPage() {
       );
     } finally {
       setBusy(false);
-    }
-  }
-
-  async function deleteClient(target: Client) {
-    if (deleteRequest.current) return;
-    deleteRequest.current = true;
-    setDeletingId(target.id);
-    setDeleteError("");
-    setDeleteMessage("");
-    try {
-      const res = await fetch(`/api/clients/${encodeURIComponent(target.id)}`, {
-        method: "DELETE",
-      });
-      if (!res.ok) {
-        const data = await res.json().catch(() => ({}));
-        throw new Error(data.error ?? "Không xóa được hồ sơ.");
-      }
-      setClients((current) => current.filter((c) => c.id !== target.id));
-      setCreatedClient((current) => (current?.id === target.id ? null : current));
-      setConfirmId(null);
-      setDeleteMessage(`Đã xóa hồ sơ ${target.name}.`);
-      searchInput.current?.focus();
-    } catch (error) {
-      setDeleteError(
-        feedbackError(error, "Không xóa được hồ sơ. Kiểm tra kết nối và thử lại."),
-      );
-    } finally {
-      deleteRequest.current = false;
-      setDeletingId(null);
     }
   }
 
@@ -402,16 +367,6 @@ export default function ClientsPage() {
           </div>
           {query.trim() && !loading && !listError && <p role="status" className="wrap-anywhere text-xs text-slate">Tìm thấy {matchingClients.length} hồ sơ cho “{query.trim()}”.</p>}
           <div aria-live="polite">
-            {deleteError && (
-              <p className="alert-error mb-4" role="alert">
-                {deleteError}
-              </p>
-            )}
-            {deleteMessage && (
-              <p role="status" className="mb-4 rounded-lg bg-cleared-soft p-3 text-sm text-ink">
-                {deleteMessage}
-              </p>
-            )}
             {listError && (
               <div className="alert-error mb-4">
                 <p>{listError}</p>
@@ -471,68 +426,9 @@ export default function ClientsPage() {
             ) : null}
           </div>
           <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-1 2xl:grid-cols-2">
-            {matchingClients.map((client) =>
-              confirmId === client.id ? (
-                <div
-                  key={client.id}
-                  role="alertdialog"
-                  aria-label={`Xác nhận xóa hồ sơ ${client.name}`}
-                  className="panel flex min-w-0 flex-col justify-between border-crimson/30 bg-crimson-soft p-5 text-sm leading-6 text-ink shadow-xs"
-                >
-                  <div>
-                    <h4 className="flex items-center gap-2 text-base font-semibold text-crimson">
-                      <Icon name="alert" className="size-4" />
-                      Xác nhận xóa hồ sơ
-                    </h4>
-                    <p className="mt-2 text-sm leading-6 text-ink">
-                      Xóa vĩnh viễn hồ sơ <strong>{client.name}</strong> cùng
-                      toàn bộ dữ liệu liên quan (chỉ số, xét nghiệm, giáo án, buổi tập)?
-                    </p>
-                    <p className="mt-1 text-xs text-slate">
-                      Hành động này không thể hoàn tác.
-                    </p>
-                  </div>
-                  <div className="mt-4 flex flex-wrap gap-2">
-                    <button
-                      type="button"
-                      className="button-primary min-h-11"
-                      disabled={deletingId === client.id}
-                      onClick={() => void deleteClient(client)}
-                    >
-                      <Icon
-                        name={deletingId === client.id ? "spinner" : "trash"}
-                        className={`size-4 ${deletingId === client.id ? "animate-spin" : ""}`}
-                      />
-                      {deletingId === client.id ? "Đang xóa…" : "Xóa vĩnh viễn"}
-                    </button>
-                    <button
-                      type="button"
-                      className="button-secondary min-h-11"
-                      disabled={deletingId === client.id}
-                      onClick={() => {
-                        setConfirmId(null);
-                        deleteTriggers.current[client.id]?.focus();
-                      }}
-                    >
-                      Hủy
-                    </button>
-                  </div>
-                </div>
-              ) : (
-                <ClientRecordCard
-                  key={client.id}
-                  client={client}
-                  onDelete={() => {
-                    setConfirmId(client.id);
-                    setDeleteError("");
-                    setDeleteMessage("");
-                  }}
-                  deleteButtonRef={(node) => {
-                    deleteTriggers.current[client.id] = node;
-                  }}
-                />
-              ),
-            )}
+            {matchingClients.map((client) => (
+              <ClientRecordCard key={client.id} client={client} />
+            ))}
           </div>
         </section>
 

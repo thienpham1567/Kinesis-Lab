@@ -70,16 +70,6 @@ export function WorkoutEntry({
     return () => window.cancelAnimationFrame(frame);
   }, []);
 
-  useEffect(() => {
-    if (!state.workoutDirty) return;
-    const warn = (event: BeforeUnloadEvent) => {
-      event.preventDefault();
-      event.returnValue = true;
-    };
-    window.addEventListener("beforeunload", warn);
-    return () => window.removeEventListener("beforeunload", warn);
-  }, [state.workoutDirty]);
-
   function startRest(exerciseName: string, duration: number) {
     if (duration <= 0) return;
     const now = Date.now();

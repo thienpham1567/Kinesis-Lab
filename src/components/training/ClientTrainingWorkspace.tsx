@@ -10,6 +10,7 @@ import {
 import { ClientProgressReport } from "./ClientProgressReport";
 import { ProgramEditor } from "./ProgramEditor";
 import { WorkoutRunner } from "./WorkoutRunner";
+import { useLeaveGuard } from "@/lib/use-leave-guard";
 
 export function ClientTrainingWorkspace({
   clientId,
@@ -44,6 +45,8 @@ export function ClientTrainingWorkspace({
     model.getSnapshot,
     model.getSnapshot,
   );
+  // Program and workout drafts live only in memory until saved.
+  useLeaveGuard(state.dirty || state.workoutDirty);
   useEffect(() => {
     model.resume();
     void model.load();

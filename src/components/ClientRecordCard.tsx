@@ -21,7 +21,7 @@ export function clientStatus(client: Client) {
     (question) => typeof parq[question.id] === "boolean",
   );
 
-  return redNight
+  const status = redNight
     ? {
         level: "referral",
         label: "Cần chuyển khám BS",
@@ -47,17 +47,10 @@ export function clientStatus(client: Client) {
           className: "border-cleared/25 bg-cleared-soft text-ink",
           icon: "check" as const,
         };
+  return { ...status, screeningComplete };
 }
 
-export function ClientRecordCard({
-  client,
-  onDelete,
-  deleteButtonRef,
-}: {
-  client: Client;
-  onDelete?: () => void;
-  deleteButtonRef?: (node: HTMLButtonElement | null) => void;
-}) {
+export function ClientRecordCard({ client }: { client: Client }) {
   const status = clientStatus(client);
   const { resolved } = useTheme();
   const initials = client.name
@@ -100,28 +93,6 @@ export function ClientRecordCard({
             </p>
           </div>
         </div>
-
-        {onDelete && (
-          <div className="relative z-10 -mt-1 -mr-1 shrink-0">
-            <button
-              ref={deleteButtonRef}
-              type="button"
-              className="flex size-11 items-center justify-center rounded-xl text-slate transition-colors hover:bg-crimson-soft hover:text-crimson focus-visible:outline-2 focus-visible:outline-crimson"
-              aria-label={`Xóa hồ sơ ${client.name}`}
-              title="Xóa hồ sơ"
-              onClick={(e) => {
-                e.preventDefault();
-                e.stopPropagation();
-                onDelete();
-              }}
-            >
-              <Icon name="trash" className="size-4" />
-            </button>
-            <span role="tooltip" className="tooltip-bubble">
-              Xóa hồ sơ
-            </span>
-          </div>
-        )}
       </div>
       <span
         className={`mt-4 flex w-fit max-w-full items-center gap-2 rounded-lg border px-2.5 py-1.5 text-xs font-medium ${status.className}`}

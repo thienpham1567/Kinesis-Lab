@@ -52,6 +52,9 @@ const CONDITION_NOTES: [RegExp, string][] = [
   [/ung thư|cancer|sốt|night sweat|sụt cân/i, "Triệu chứng hệ thống mới hoặc không giải thích được cần đánh giá y tế trước khi quyết định tải tập. Tiền sử ung thư không tự động cấm mọi vận động; tuân thủ kế hoạch điều trị. [NICE NG59: https://www.nice.org.uk/guidance/ng59/chapter/Recommendations]"],
 ];
 
+export const NO_SAFETY_WARNINGS =
+  "Chưa có cảnh báo tự động. Vẫn sàng lọc triệu chứng cấp trước khi lên bài.";
+
 export function safetyNotes(client: Client) {
   const lines: string[] = [];
   const parq = client.red_flags?.parq ?? {};
@@ -73,7 +76,7 @@ export function safetyNotes(client: Client) {
       `Cơ xương khớp ${o.region}: trigger=${o.painTriggers ?? "?"} ROM an toàn=${o.safeRom ?? "?"}`,
     );
   }
-  if (!lines.length) lines.push("Chưa có cảnh báo tự động. Vẫn sàng lọc triệu chứng cấp trước khi lên bài.");
+  if (!lines.length) lines.push(NO_SAFETY_WARNINGS);
   return lines.join("\n");
 }
 
