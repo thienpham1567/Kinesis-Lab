@@ -33,6 +33,7 @@ export default function ClientsPage() {
   const [sex, setSex] = useState("");
   const [goals, setGoals] = useState("");
   const [query, setQuery] = useState("");
+  const [statusFilter, setStatusFilter] = useState<"all" | "caution" | "referral">("all");
   const [busy, setBusy] = useState(false);
   const [loading, setLoading] = useState(true);
   const [listError, setListError] = useState("");
@@ -136,6 +137,7 @@ export default function ClientsPage() {
   }
 
   const matchingClients = clients.filter((client) =>
+    (statusFilter === "all" || clientStatus(client).level === statusFilter) &&
     [
       client.name,
       client.goals,
@@ -152,6 +154,12 @@ export default function ClientsPage() {
   const cautionCount = clients.filter(
     (client) => clientStatus(client).level === "caution",
   ).length;
+
+  const statusFilters = [
+    { id: "all", label: "Tất cả", count: clients.length },
+    { id: "caution", label: "Cần điều chỉnh tập luyện", count: cautionCount },
+    { id: "referral", label: "Cần chuyển khám bác sĩ", count: referralCount },
+  ] as const;
 
   return (
     <div className="space-y-7">
@@ -173,55 +181,6 @@ export default function ClientsPage() {
         </button>
       </PageHeading>
 
-      {(loading || (!listError && clients.length > 0)) && (
-        <dl
-          className="grid divide-y divide-rule rounded-xl border border-rule bg-sheet sm:grid-cols-3 sm:gap-3 sm:divide-y-0 sm:rounded-none sm:border-0 sm:bg-transparent"
-          aria-label={loading ? "Đang tải chỉ số học viên" : undefined}
-          aria-busy={loading}
-        >
-          {[
-            {
-              label: "Hồ sơ học viên",
-              value: clients.length,
-              icon: "users" as const,
-              color: "text-cobalt bg-cobalt-soft border border-cobalt/15",
-            },
-            {
-              label: "Cần điều chỉnh tập luyện",
-              value: cautionCount,
-              icon: "activity" as const,
-              color: "text-caution bg-caution-soft border border-caution/20",
-            },
-            {
-              label: "Cần chuyển khám bác sĩ",
-              value: referralCount,
-              icon: "shield" as const,
-              color: "text-crimson bg-crimson-soft border border-crimson/20",
-            },
-          ].map((item) => (
-            <div
-              key={item.label}
-              className="relative grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 px-3.5 py-2.5 sm:grid-cols-1 sm:rounded-2xl sm:border sm:border-rule sm:bg-sheet sm:py-5 sm:pr-5 sm:pl-20 sm:shadow-[0_1px_2px_color-mix(in_srgb,var(--shade)_5%,transparent)]"
-            >
-              <dt className="text-sm leading-5 text-slate sm:text-xs sm:font-medium">
-                <span
-                  aria-hidden="true"
-                  className={`absolute top-1/2 left-5 hidden size-11 -translate-y-1/2 items-center justify-center rounded-xl sm:flex ${item.color}`}
-                >
-                  <Icon name={item.icon} />
-                </span>
-                {item.label}
-              </dt>
-              <dd className="font-mono text-lg font-semibold tabular-nums text-ink sm:mt-1 sm:text-2xl">
-                {loading ? (
-                  <span className="block h-6 w-7 animate-pulse rounded-md bg-surface" />
-                ) : item.value}
-              </dd>
-            </div>
-          ))}
-        </dl>
-      )}
-
       <div
         className={`grid items-start gap-6 ${formOpen ? "xl:grid-cols-[minmax(0,1fr)_340px]" : ""}`}
       >
@@ -231,7 +190,7 @@ export default function ClientsPage() {
             className="panel min-w-0 p-5 sm:p-6 xl:sticky xl:top-24 xl:col-start-2 xl:row-start-1"
             aria-label="Tạo hồ sơ học viên"
           >
-            <SectionHeading number="02" title="Học viên mới">
+            <SectionHeading title="Học viên mới">
               <button type="button" className="inline-flex min-h-11 items-center gap-1.5 text-xs font-semibold text-slate hover:text-cobalt" onClick={closeForm}>
                 <Icon name="close" className="size-4" />
                 Đóng biểu mẫu
@@ -337,7 +296,7 @@ export default function ClientsPage() {
           aria-label="Danh sách học viên"
           className="min-w-0 space-y-4 xl:col-start-1 xl:row-start-1"
         >
-          <SectionHeading number="01" title="Danh sách học viên">
+          <SectionHeading title="Danh sách học viên">
             <span className="font-mono text-xs text-slate">
               {loading ? "Đang tải…" : listError ? "Chưa tải được danh sách" : `${matchingClients.length} / ${clients.length} hồ sơ`}
             </span>
@@ -365,6 +324,22 @@ export default function ClientsPage() {
               </button>
             )}
           </div>
+          {!loading && !listError && clients.length > 0 && (
+            <div role="group" aria-label="Lọc theo trạng thái hồ sơ" className="tab-bar w-fit max-w-full">
+              {statusFilters.map((filter) => (
+                <button
+                  key={filter.id}
+                  type="button"
+                  className="tab-button"
+                  aria-pressed={statusFilter === filter.id}
+                  onClick={() => setStatusFilter(filter.id)}
+                >
+                  {filter.label}
+                  <span className="font-mono tabular-nums">{filter.count}</span>
+                </button>
+              ))}
+            </div>
+          )}
           {query.trim() && !loading && !listError && <p role="status" className="wrap-anywhere text-xs text-slate">Tìm thấy {matchingClients.length} hồ sơ cho “{query.trim()}”.</p>}
           <div aria-live="polite">
             {listError && (
@@ -414,13 +389,16 @@ export default function ClientsPage() {
                     <button
                       type="button"
                       className="button-secondary"
-                      onClick={() => setQuery("")}
+                      onClick={() => {
+                        setQuery("");
+                        setStatusFilter("all");
+                      }}
                     >
                       Xóa bộ lọc
                     </button>
                   }
                 >
-                  Thử một tên, bệnh lý hoặc mục tiêu khác.
+                  Thử từ khóa hoặc bộ lọc trạng thái khác.
                 </EmptyState>
               </div>
             ) : null}

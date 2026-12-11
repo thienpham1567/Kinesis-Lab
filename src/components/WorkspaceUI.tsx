@@ -197,18 +197,15 @@ export function PageHeading({
 }
 
 export function SectionHeading({
-  number,
   title,
   children,
 }: {
-  number: string;
   title: string;
   children?: ReactNode;
 }) {
   return (
     <div className="flex flex-wrap items-center justify-between gap-3">
-      <h2 className="flex items-center gap-2.5 text-sm font-semibold text-ink">
-        <span className="section-number">{number}</span>
+      <h2 className="text-sm font-semibold text-ink">
         {title}
       </h2>
       {children}

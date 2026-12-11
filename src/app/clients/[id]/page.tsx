@@ -279,7 +279,7 @@ function ClientDetailPageInner({ id }: { id: string }) {
   ];
 
   return (
-    <div className="client-detail-workspace min-w-0 space-y-6">
+    <div className="client-detail-workspace min-w-0 space-y-4 sm:space-y-6">
       <Link
         href="/clients"
         className="inline-flex min-h-11 items-center gap-2 text-sm font-medium text-slate hover:text-cobalt"
@@ -373,7 +373,7 @@ function ClientDetailPageInner({ id }: { id: string }) {
         selected={primaryTab}
         onSelect={setTab}
       />
-      <div role="tabpanel" id="client-panel" aria-labelledby={`client-tab-${primaryTab}`} className="space-y-6">
+      <div role="tabpanel" id="client-panel" aria-labelledby={`client-tab-${primaryTab}`} className="space-y-4 sm:space-y-6">
       <ClientTrainingWorkspace
         key={client.id}
         clientId={client.id}
@@ -466,6 +466,14 @@ function TabStrip({
   onSelect: (tab: Tab) => void;
 }) {
   const buttons = useRef<(HTMLButtonElement | null)[]>([]);
+  const selectedIndex = tabs.findIndex((t) => t.id === selected);
+  // On phones the strip scrolls sideways; bring the selected tab into view.
+  useEffect(() => {
+    const button = buttons.current[selectedIndex];
+    const strip = button?.parentElement;
+    if (!button || !strip || strip.scrollWidth <= strip.clientWidth) return;
+    strip.scrollLeft = button.offsetLeft - (strip.clientWidth - button.offsetWidth) / 2;
+  }, [selectedIndex]);
   // Manual activation: arrows move focus, Enter/Space opens the tab (each open is a navigation).
   function moveFocus(event: KeyboardEvent<HTMLButtonElement>, index: number) {
     const last = tabs.length - 1;
@@ -480,7 +488,11 @@ function TabStrip({
     buttons.current[next]?.focus();
   }
   return (
-    <div role="tablist" aria-label={label} className="tab-bar flex-wrap">
+    <div
+      role="tablist"
+      aria-label={label}
+      className="tab-bar relative max-sm:flex-nowrap max-sm:overflow-x-auto max-sm:overscroll-x-contain max-sm:[scrollbar-width:none]"
+    >
       {tabs.map((t, index) => (
         <button
           key={t.id}
@@ -495,7 +507,7 @@ function TabStrip({
           tabIndex={t.id === selected ? 0 : -1}
           onClick={() => onSelect(t.id)}
           onKeyDown={(event) => moveFocus(event, index)}
-          className="tab-button"
+          className="tab-button shrink-0 whitespace-nowrap"
         >
           {t.label}
           {t.badge != null && t.badge > 0 && (
@@ -678,12 +690,18 @@ function ProfileForm({
         <Field label="Kinh nghiệm vận động" className="md:col-span-2">
           <input
             className="w-full px-3 py-2 text-sm"
+            list="training-level-options"
             value={form.training_level ?? ""}
             onChange={(e) =>
               setForm({ ...form, training_level: e.target.value })
             }
-            placeholder="Mới bắt đầu / Trung cấp / Vận động viên"
+            placeholder="Chọn hoặc ghi rõ, VD: Mới bắt đầu (6 tháng)"
           />
+          <datalist id="training-level-options">
+            <option value="Mới bắt đầu" />
+            <option value="Trung cấp" />
+            <option value="Vận động viên" />
+          </datalist>
         </Field>
         <Field label="Mục tiêu trọng tâm" className="md:col-span-2">
           <input
@@ -1193,7 +1211,7 @@ function JsonList<T extends object>({
         </div>
         <button
           type="button"
-          className="rounded border border-cobalt bg-cobalt-soft px-3 py-1 text-xs font-semibold text-cobalt hover:bg-cobalt hover:text-on-cobalt"
+          className="button-secondary"
           onClick={() =>
             onChange([
               ...list,
@@ -1201,7 +1219,8 @@ function JsonList<T extends object>({
             ])
           }
         >
-          + Thêm mục
+          <Icon name="plus" className="size-4" />
+          Thêm mục
         </button>
       </div>
 
