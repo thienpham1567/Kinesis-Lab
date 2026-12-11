@@ -1040,8 +1040,9 @@ export default function Atlas3DExplorer({
                   <p className="font-semibold">
                     Độ dày ước lượng · cấu trúc đã chọn
                   </p>
+                  {/* Displayed colors of the thickness shader stops in tissue-materials.ts (after ACES + sRGB). */}
                   <div
-                    className="mt-2 h-2 rounded-full bg-[linear-gradient(to_right,var(--p3),var(--p4),var(--p6),var(--p8),var(--p10))]"
+                    className="mt-2 h-2 rounded-full bg-[linear-gradient(to_right,#3173d0,#84d9dc_33%,#e7cb5b_66%,#e32424)]"
                     aria-hidden="true"
                   />
                   <div className="mt-1 flex justify-between font-mono text-xs">

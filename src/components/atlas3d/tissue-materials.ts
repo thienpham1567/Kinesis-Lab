@@ -177,6 +177,7 @@ export function createTissueMaterial(
     if (hasThickness)
       shader.fragmentShader = shader.fragmentShader.replace(
         "#include <opaque_fragment>",
+        // Keep the legend gradient in Atlas3DExplorer in step with these stops.
         `if (thicknessView > 0.5) {
         float t = clamp(vThickness / 0.1, 0.0, 1.0);
         vec3 heat = t < 0.33 ? mix(vec3(0.035,0.15,0.65), vec3(0.02,0.75,0.85), t/0.33)
@@ -192,7 +193,7 @@ export function createTissueMaterial(
   return material;
 }
 
-/** UI highlight (app cobalt), strong enough to read as blue on red muscle. */
+/** 3D-only selection hue, outside the Linen palette on purpose: a warm accent would vanish on red muscle. Pair with studio-renderer outline 0x365cca. */
 export const SELECTION_COLOR = 0x2454cb;
 
 export function setTissueSelection(

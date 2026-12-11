@@ -112,7 +112,7 @@ export class StudioRenderer {
       this.scene,
       this.camera,
     );
-    this.outline.visibleEdgeColor.set(0x365cca);
+    this.outline.visibleEdgeColor.set(0x365cca); // 3D selection outline; see SELECTION_COLOR
     this.outline.hiddenEdgeColor.set(0x000000);
     this.outline.edgeStrength = 1.8;
     this.outline.edgeThickness = 1;

@@ -24,10 +24,11 @@ import { MuscleStudyCard } from "./MuscleStudyCard";
 import { TrainingAnatomyViewer } from "./TrainingAnatomyViewer";
 import { ContextualAnatomyViewer } from "../atlas3d/ContextualAnatomyViewer";
 import type { Client } from "@/lib/types";
+// Role is graded by weight, not by warning hues: crimson/caution stay reserved for safety.
 const ROLE_STYLE = {
-  primary: "border-crimson/30 bg-crimson-soft text-ink",
-  synergist: "border-caution/30 bg-caution-soft text-ink",
-  stabilizer: "border-cobalt/30 bg-cobalt-soft text-ink",
+  primary: "border-cobalt bg-cobalt text-on-cobalt",
+  synergist: "border-cobalt/40 bg-surface text-ink",
+  stabilizer: "border-rule-strong bg-sheet text-slate",
 };
 export function TrainingAtlasExplorer({
   initialExerciseId,

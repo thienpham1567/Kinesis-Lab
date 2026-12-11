@@ -134,7 +134,10 @@ Linen is the only palette. It has a light mode (Linen paper) and a dark mode (th
 
 ### Tertiary
 
-- **Caution state / Caution tonal surface:** `caution` and `caution-soft` distinguish cautionary context. In clinical content, crimson and caution surfaces are reserved for safety, red flags, stop rules and referral. Routine scope limits (mechanism hypotheses, source limits, "not an EMG measurement") keep their full text but use neutral `rule` borders and `canvas`/`surface` fills, so warnings stay distinct.
+- **3D selection:** `#2454cb` (fill) and `#365cca` (outline) mark the picked structure on the 3D stage only. The blue sits outside Linen on purpose so it reads on red muscle; do not reuse it for interface accents.
+- **Form control border:** `--field-border` keeps input, select, textarea and checkbox boundaries at 3:1 or more on sheet, canvas and surface in both themes.
+- **Thickness scale:** the 3D thickness legend shows the shader's displayed stops (#3173d0, #84d9dc, #e7cb5b, #e32424; grey = not computed); change both together.
+- **Caution state / Caution tonal surface:** `caution` and `caution-soft` distinguish cautionary context. In clinical content, crimson and caution surfaces are reserved for safety, red flags, stop rules and referral. Exercise muscle roles are graded by weight instead (Chủ vận solid `cobalt`, Đồng vận `surface` with a `cobalt` border, Ổn định outlined `sheet`), each with its text label. Routine scope limits (mechanism hypotheses, source limits, "not an EMG measurement") keep their full text but use neutral `rule` borders and `canvas`/`surface` fills, so warnings stay distinct.
 - **Error state / Error tonal surface:** `crimson` and `crimson-soft` support error context. Other implemented foreground pairs include `on-caution`, `on-crimson` and `on-cleared`; preserve those source mappings when using solid state surfaces. State names are semantic and do not guarantee hue.
 
 ### Neutral

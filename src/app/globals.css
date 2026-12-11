@@ -35,6 +35,8 @@
   --on-crimson: light-dark(#ffffff, #2b100c);
   --rule: light-dark(color-mix(in srgb, var(--p4) 38%, var(--p2)), #3a332c);
   --rule-strong: light-dark(color-mix(in srgb, #554c41 24%, var(--p2)), #574c41);
+  /* Form control boundary: at least 3:1 against sheet, canvas and surface (WCAG 1.4.11). */
+  --field-border: light-dark(color-mix(in srgb, #554c41 65%, var(--p2)), color-mix(in srgb, #ece4da 40%, #2c2722));
   --toolbar: light-dark(#554c41, #110f0d);
   --toolbar-muted: var(--p3);
   --mark: var(--p4);
@@ -121,7 +123,7 @@
     width: 18px;
     height: 18px;
     margin: 0;
-    border: 1px solid var(--rule-strong);
+    border: 1px solid var(--field-border);
     border-radius: 6px;
     background: var(--sheet);
     vertical-align: middle;
@@ -340,7 +342,7 @@ textarea,
 select {
   background-color: var(--sheet);
   color: var(--ink);
-  border: 1px solid var(--rule-strong);
+  border: 1px solid var(--field-border);
   border-radius: 10px;
   min-width: 0;
   transition:
