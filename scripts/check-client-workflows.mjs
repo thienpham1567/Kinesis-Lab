@@ -44,7 +44,7 @@ function mount(file, name, props, fetcher) {
       if (id.includes("safety")) return { safetyNotes: () => "Fixture limit", PARQ_ITEMS: [] };
       if (id.includes("use-leave-guard")) return { useLeaveGuard() {} };
       if (id.includes("anatomy-atlas")) return { matchClientIssuesToRegions: () => ({}) };
-      if (id.includes("ClientRecordCard")) return { ClientRecordCard: "ClientRecordCard", clientStatus: () => ({ level: "none" }) };
+      if (id.includes("ClientRecordCard")) return { ClientRecordCard: "ClientRecordCard", clientStatus: () => ({ level: "none" }), clientMeta: () => "Fixture meta", STATUS_LABELS: { caution: "caution", referral: "referral", incomplete: "incomplete", standard: "standard" }, NO_TRAINING_LEVEL: "Fixture level" };
       if (id.includes("WorkspaceUI")) return { Icon: "Icon", PageHeading: "PageHeading", SectionHeading: "SectionHeading", EmptyState: "EmptyState" };
       return new Proxy({}, { get: (_, key) => String(key) });
     },

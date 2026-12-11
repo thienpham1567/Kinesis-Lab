@@ -24,6 +24,7 @@ const PdfReader = dynamic(() => import("@/components/PdfReader"), {
 
 function LoginForm({ onDone }: { onDone: () => void }) {
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   return (
@@ -49,8 +50,8 @@ function LoginForm({ onDone }: { onDone: () => void }) {
           else
             setError(
               res?.status === 401
-                ? "Sai mật khẩu."
-                : "Không kết nối được máy chủ.",
+                ? "Mật khẩu chưa đúng. Kiểm tra chữ hoa, chữ thường rồi nhập lại."
+                : "Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại.",
             );
         }}
       >
@@ -59,31 +60,46 @@ function LoginForm({ onDone }: { onDone: () => void }) {
           Tài liệu NCSF chỉ dành cho người có quyền truy cập. Nhập mật khẩu để
           tiếp tục.
         </p>
-        <label className="block">
-          <span className="field-label">Mật khẩu</span>
-          <input
-            type="password"
-            autoComplete="current-password"
-            required
-            disabled={busy}
-            className="min-h-11 w-full px-3 text-sm"
-            value={password}
-            onChange={(e) => {
-              setPassword(e.target.value);
-              setError("");
-            }}
-          />
-        </label>
+        <div>
+          <label htmlFor="ncsf-password" className="field-label">
+            Mật khẩu
+          </label>
+          <div className="relative">
+            <input
+              id="ncsf-password"
+              type={showPassword ? "text" : "password"}
+              autoComplete="current-password"
+              required
+              disabled={busy}
+              className="min-h-11 w-full pr-12 pl-3 text-sm"
+              value={password}
+              onChange={(e) => {
+                setPassword(e.target.value);
+                setError("");
+              }}
+            />
+            <button
+              type="button"
+              className="absolute top-0 right-0 inline-flex min-h-11 min-w-11 items-center justify-center rounded-r-lg text-xs font-semibold text-slate hover:text-cobalt"
+              aria-label={showPassword ? "Ẩn mật khẩu" : "Hiện mật khẩu"}
+              aria-controls="ncsf-password"
+              onClick={() => setShowPassword((shown) => !shown)}
+            >
+              {showPassword ? "Ẩn" : "Hiện"}
+            </button>
+          </div>
+          <p className="mt-2 text-xs leading-5 text-slate">
+            Chưa có mật khẩu? Hỏi người đã chia sẻ Kinesis Lab với bạn; mật
+            khẩu dùng chung do người quản lý ứng dụng đặt.
+          </p>
+        </div>
         {error && (
           <p className="alert-error" role="alert">
             {error}
           </p>
         )}
         <button type="submit" className="button-primary w-full" disabled={busy}>
-          <Icon
-            name={busy ? "spinner" : "book"}
-            className={`size-4 ${busy ? "animate-spin" : ""}`}
-          />
+          {busy && <Icon name="spinner" className="size-4 animate-spin" />}
           {busy ? "Đang kiểm tra…" : "Đăng nhập"}
         </button>
       </form>
@@ -166,7 +182,7 @@ export default function NcsfLibraryPage() {
   const heading = (
     <>
       <PageHeading
-        title="Giáo trình NCSF CPT tiếng Việt."
+        title="Giáo trình NCSF CPT tiếng Việt"
         description="Tài liệu học viên từ NCSF Việt Nam, lưu riêng tư và chỉ mở sau khi đăng nhập."
       >
         <a

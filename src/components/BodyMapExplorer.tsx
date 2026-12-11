@@ -877,7 +877,7 @@ export function BodyMapExplorer({
               {activeAlert.matchedIssues.map((iss, idx) => (
                 <div key={`${iss.region}-${idx}`} className="mt-1.5 grid gap-2 sm:grid-cols-2">
                   <div className="rounded border border-crimson/20 bg-sheet p-2">
-                    <span className="font-semibold text-crimson">Cử động gây đau (Pain Triggers):</span>
+                    <span className="font-semibold text-crimson">Cử động gây đau:</span>
                     <p className="mt-0.5 text-ink">{iss.painTriggers || "Chưa ghi nhận"}</p>
                   </div>
                   <div className="rounded border border-cleared/30 bg-sheet p-2">

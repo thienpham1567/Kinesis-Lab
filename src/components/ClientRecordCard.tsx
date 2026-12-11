@@ -8,6 +8,20 @@ import SpotlightCard from "@/components/reactbits/SpotlightCard";
 import { PARQ_ITEMS } from "@/lib/clinical/safety";
 import type { Client } from "@/lib/types";
 
+export const STATUS_LABELS = {
+  referral: "Cần chuyển khám bác sĩ",
+  caution: "Cần điều chỉnh tải / bài tập",
+  incomplete: "Chưa hoàn tất sàng lọc",
+  standard: "Chưa ghi nhận cảnh báo trong hồ sơ",
+} as const;
+
+export const NO_TRAINING_LEVEL = "Chưa ghi kinh nghiệm vận động";
+
+/** Age and sex in one order everywhere a client is summarised. */
+export function clientMeta(client: Client) {
+  return `${client.age != null ? `${client.age} tuổi` : "Chưa rõ tuổi"} · ${client.sex ?? "Chưa rõ giới"}`;
+}
+
 export function clientStatus(client: Client) {
   const parq = client.red_flags?.parq ?? {};
   const redNight =
@@ -24,26 +38,26 @@ export function clientStatus(client: Client) {
   const status = redNight
     ? {
         level: "referral",
-        label: "Cần chuyển khám BS",
+        label: STATUS_LABELS.referral,
         className: "border-crimson/25 bg-crimson-soft text-ink",
         icon: "alert" as const,
       }
     : hasCaution
       ? {
           level: "caution",
-          label: "Cần điều chỉnh tải / bài tập",
+          label: STATUS_LABELS.caution,
           className: "border-caution/25 bg-caution-soft text-ink",
           icon: "activity" as const,
         }
       : !screeningComplete ? {
           level: "incomplete",
-          label: "Chưa hoàn tất sàng lọc",
+          label: STATUS_LABELS.incomplete,
           className: "border-rule bg-canvas text-slate",
           icon: "clock" as const,
         }
       : {
           level: "standard",
-          label: "Chưa ghi nhận cảnh báo trong hồ sơ",
+          label: STATUS_LABELS.standard,
           className: "border-cleared/25 bg-cleared-soft text-ink",
           icon: "check" as const,
         };
@@ -88,8 +102,7 @@ export function ClientRecordCard({ client }: { client: Client }) {
               </Link>
             </h3>
             <p className="mt-0.5 text-xs leading-5 text-slate">
-              {client.age != null ? `${client.age} tuổi` : "Chưa rõ tuổi"} ·{" "}
-              {client.sex ?? "Chưa rõ giới"}
+              {clientMeta(client)}
             </p>
           </div>
         </div>
@@ -132,7 +145,7 @@ export function ClientRecordCard({ client }: { client: Client }) {
       </div>
       <div className="mt-auto flex flex-wrap items-center justify-between gap-3 border-t border-rule pt-4 text-xs mt-5">
         <span className="min-w-0 wrap-anywhere text-slate">
-          {client.training_level ?? "Chưa phân cấp độ"}
+          {client.training_level || NO_TRAINING_LEVEL}
         </span>
         <span className="inline-flex items-center gap-1.5 rounded-lg bg-surface/75 px-2.5 py-1.5 font-semibold text-ink transition-colors group-hover:bg-cobalt-soft group-hover:text-cobalt">
           Mở hồ sơ

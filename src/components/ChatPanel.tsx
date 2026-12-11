@@ -573,6 +573,26 @@ export function ChatPanel({
         }}
         className="mt-auto border-t border-rule bg-canvas/50 px-4 py-4 sm:px-5"
       >
+        {messages.length === 0 && !input.trim() && (
+          <div className="mb-4">
+            <p className="text-xs leading-6 text-slate">Chọn gợi ý để soạn bản nháp; bạn có thể sửa trước khi gửi.</p>
+            <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label="Gợi ý soạn câu hỏi">
+              {DRAFT_STARTERS.map((starter) => (
+                <button
+                  key={starter.label}
+                  type="button"
+                  className="button-secondary px-3 text-left"
+                  onClick={() => {
+                    setInput(starter.prompt);
+                    composer.current?.focus();
+                  }}
+                >
+                  {starter.label}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
         <label htmlFor={composerId} className="mb-2 block text-xs font-semibold text-ink">
           Nội dung câu hỏi chuyên môn
         </label>
@@ -612,30 +632,10 @@ export function ChatPanel({
                 name={busy ? "spinner" : "send"}
                 className={`size-4 ${busy ? "animate-spin" : ""}`}
               />
-              {busy ? "Đang phân tích…" : "Phân tích"}
+              {busy ? "Đang trả lời…" : "Gửi câu hỏi"}
             </button>
           </div>
         </div>
-        {messages.length === 0 && !input.trim() && (
-          <div className="mt-4">
-            <p className="text-xs leading-6 text-slate">Chọn gợi ý để soạn bản nháp; bạn có thể sửa trước khi gửi.</p>
-            <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label="Gợi ý soạn câu hỏi">
-              {DRAFT_STARTERS.map((starter) => (
-                <button
-                  key={starter.label}
-                  type="button"
-                  className="button-secondary px-3 text-left"
-                  onClick={() => {
-                    setInput(starter.prompt);
-                    composer.current?.focus();
-                  }}
-                >
-                  {starter.label}
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
         <p className="mt-2.5 flex flex-wrap items-center justify-between gap-1 text-xs leading-5 text-slate">
           <span>Luôn đối chiếu kết quả với đánh giá trực tiếp học viên.</span>
           {model && (

@@ -8,7 +8,7 @@ import { MovementTopic } from "@/components/movement/MovementTopic";
 import { HANDBOOK } from "@/lib/clinical/movement-handbook";
 
 const [posture, ...supplementary] = HANDBOOK;
-const pageTitle = "Đánh giá & điều chỉnh tư thế";
+const pageTitle = "Sổ tay vận động";
 const pageDescription = "Hướng dẫn thực hành cho PT: quan sát, đo chức năng, chọn điều chỉnh theo vùng và đánh giá lại. Có bằng chứng, quy trình và ví dụ tiếng Việt.";
 
 export default function MovementHandbookPage() {
@@ -37,7 +37,7 @@ function HandbookInner() {
   return (
     <div className="mx-auto max-w-6xl space-y-5">
       <PageHeading
-        title={isPosture ? pageTitle : "Sổ tay vận động"}
+        title={pageTitle}
         description={isPosture ? pageDescription : "Kiến thức bổ trợ cho quá trình đánh giá và huấn luyện học viên."}
       />
       <nav aria-label="Các mục trong sổ tay" className="space-y-2">

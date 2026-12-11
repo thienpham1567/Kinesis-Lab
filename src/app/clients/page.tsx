@@ -8,7 +8,7 @@ import {
   PageHeading,
   SectionHeading,
 } from "@/components/WorkspaceUI";
-import { ClientRecordCard, clientStatus } from "@/components/ClientRecordCard";
+import { ClientRecordCard, STATUS_LABELS, clientStatus } from "@/components/ClientRecordCard";
 import type { Client } from "@/lib/types";
 import { LoadingIndicator } from "@/components/LoadingIndicator";
 
@@ -157,8 +157,8 @@ export default function ClientsPage() {
 
   const statusFilters = [
     { id: "all", label: "Tất cả", count: clients.length },
-    { id: "caution", label: "Cần điều chỉnh tập luyện", count: cautionCount },
-    { id: "referral", label: "Cần chuyển khám bác sĩ", count: referralCount },
+    { id: "caution", label: STATUS_LABELS.caution, count: cautionCount },
+    { id: "referral", label: STATUS_LABELS.referral, count: referralCount },
   ] as const;
 
   return (

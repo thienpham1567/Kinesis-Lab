@@ -17,7 +17,7 @@ import { BodyMapExplorer } from "@/components/BodyMapExplorer";
 import { ChatPanel } from "@/components/ChatPanel";
 import { RomAssessment } from "@/components/RomAssessment";
 import { EmptyState, Icon } from "@/components/WorkspaceUI";
-import { clientStatus } from "@/components/ClientRecordCard";
+import { NO_TRAINING_LEVEL, STATUS_LABELS, clientMeta, clientStatus } from "@/components/ClientRecordCard";
 import { useLeaveGuard } from "@/lib/use-leave-guard";
 import { matchClientIssuesToRegions } from "@/lib/clinical/anatomy-atlas";
 import { NO_SAFETY_WARNINGS, PARQ_ITEMS, safetyNotes } from "@/lib/clinical/safety";
@@ -37,12 +37,12 @@ type Tab =
   | "training";
 
 const FIELD_LABELS: Record<string, string> = {
-  name: "Tên bệnh lý / Thuốc",
+  name: "Tên bệnh lý / thuốc",
   since: "Thời điểm phát hiện",
-  dose: "Liều dùng & Thời gian uống",
-  region: "Vùng khớp / Cột sống",
-  painTriggers: "Cử động gây đau (Pain Triggers)",
-  safeRom: "Biên độ & Bài tập thay thế an toàn (Safe ROM)",
+  dose: "Liều dùng và thời gian uống",
+  region: "Vùng khớp / cột sống",
+  painTriggers: "Cử động gây đau",
+  safeRom: "Biên độ và bài tập thay thế an toàn",
   notes: "Ghi chú lâm sàng",
 };
 
@@ -294,9 +294,7 @@ function ClientDetailPageInner({ id }: { id: string }) {
               {client.name}
             </h1>
             <p className="mt-1 text-sm text-slate">
-              {client.sex ?? "Chưa rõ giới"} •{" "}
-              {client.age != null ? `${client.age} tuổi` : "Chưa rõ tuổi"} •{" "}
-              {client.training_level ?? "Chưa phân cấp độ"}
+              {clientMeta(client)} · {client.training_level || NO_TRAINING_LEVEL}
             </p>
             <p className="mt-2 max-w-3xl text-sm leading-6 text-ink"><span className="font-semibold">Mục tiêu: </span>{client.goals || "Chưa ghi mục tiêu"}</p>
           </div>
@@ -322,7 +320,7 @@ function ClientDetailPageInner({ id }: { id: string }) {
               {status.label}
             </span>
             {!status.screeningComplete && status.level !== "incomplete" && (
-              <span className="text-xs text-slate">Chưa hoàn tất sàng lọc</span>
+              <span className="text-xs text-slate">{STATUS_LABELS.incomplete}</span>
             )}
             {!status.screeningComplete && (
               <button
@@ -723,7 +721,7 @@ function ProfileForm({
       />
 
       <JsonList
-        label="2. Thuốc đang sử dụng & Tác động sinh lý khi gắng sức"
+        label="2. Thuốc đang sử dụng và tác động sinh lý khi gắng sức"
         hint="Ví dụ: Bisoprolol 5mg (chẹn beta — dùng RPE), Metformin 500mg, Rosuvastatin 10mg"
         items={form.medications}
         fields={["name", "dose", "notes"]}
@@ -731,8 +729,8 @@ function ProfileForm({
       />
 
       <JsonList
-        label="3. Vấn đề Cơ xương khớp, Cử động gây đau & Biên độ an toàn"
-        hint="Ghi rõ góc độ gây đau (Pain Triggers) và biến thể bài tập không đau (Safe ROM)"
+        label="3. Vấn đề cơ xương khớp, cử động gây đau và biên độ an toàn"
+        hint="Ghi rõ góc độ gây đau và biến thể bài tập không đau"
         items={form.orthopedic_issues}
         fields={["region", "painTriggers", "safeRom", "notes"]}
         onChange={(orthopedic_issues) =>
@@ -740,7 +738,7 @@ function ProfileForm({
         }
       />
 
-      <Field label="Ghi chú lâm sàng & Lịch sử sinh hoạt của PT">
+      <Field label="Ghi chú lâm sàng và lịch sử sinh hoạt">
         <textarea
           rows={3}
           className="w-full px-3 py-2 text-sm"
@@ -847,7 +845,7 @@ function RedFlagForm({
         ))}
       </ul>
 
-      <Field label="Ghi chú phân loại nguy cơ & Hướng dẫn từ Bác sĩ điều trị">
+      <Field label="Ghi chú phân loại nguy cơ và hướng dẫn của bác sĩ điều trị">
         <textarea
           rows={3}
           className="w-full px-3 py-2 text-sm"
@@ -1035,7 +1033,7 @@ function Labs({
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
             <h2 className="font-display text-base font-bold text-ink">
-              Bóc tách Phiếu Xét nghiệm Máu & Giấy InBody bằng AI Vision
+              Đọc phiếu xét nghiệm máu và phiếu InBody bằng AI
             </h2>
             <p className="mt-0.5 text-xs text-slate">
               Hỗ trợ ảnh chụp phiếu xét nghiệm (Glucose, HbA1c, Lipid, AST/ALT,
@@ -1084,8 +1082,8 @@ function Labs({
                   }`}
                 >
                   {r.kind === "inbody"
-                    ? "Phân tích Thành phần Cơ thể (InBody)"
-                    : "Sinh hóa & Huyết học"}
+                    ? "Thành phần cơ thể (InBody)"
+                    : "Sinh hóa và huyết học"}
                 </span>
                 <p className="mt-1 font-mono text-xs text-slate">
                   Ngày đo: {r.recorded_at}
