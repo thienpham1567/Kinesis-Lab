@@ -9,11 +9,11 @@ import { UNIT_LABELS } from "./ProgramFields";
 /** Complete read-only proposal inspection; never shares editable draft handlers. */
 export function ProgramPreview({ program }: { program: ProgramDraft }) {
   const intake = [
-    ["Tên chương trình", program.title],
+    ["Tên giáo án", program.title],
     ["Mục tiêu", GOAL_LABELS[program.goal]],
     ["Chi tiết mục tiêu", program.goalDetail],
     ["Ngày xem lại", program.reviewDate],
-    ["Thời lượng chương trình", `${program.weeks} tuần`],
+    ["Thời lượng giáo án", `${program.weeks} tuần`],
     ["Thời gian mỗi buổi", `${program.sessionMinutes} phút`],
     ["Thiết bị", program.equipment],
     ["Giới hạn / điều cần làm rõ", program.constraints],

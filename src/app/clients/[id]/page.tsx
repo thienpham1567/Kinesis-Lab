@@ -271,7 +271,7 @@ function ClientDetailPageInner({ id }: { id: string }) {
   const primaryTab: Tab = clinicalActive ? "ho-so" : tab === "training" ? "progress" : tab;
   const primaryTabs: { id: Tab; label: string }[] = [
     { id: "overview", label: "Tổng quan" },
-    { id: "program", label: "Chương trình" },
+    { id: "program", label: "Giáo án" },
     { id: "workouts", label: "Buổi tập & lịch sử" },
     { id: "progress", label: "Tiến triển" },
     { id: "ho-so", label: "Hồ sơ & đánh giá" },

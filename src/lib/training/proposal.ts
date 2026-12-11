@@ -23,7 +23,7 @@ export class ProposalError extends ProgramError {
 }
 export class MissingProgramInformation extends ProgramError {
   constructor(public questions: string[]) {
-    super("Cần bổ sung thông tin trước khi tạo chương trình.", 422);
+    super("Cần bổ sung thông tin trước khi tạo giáo án.", 422);
   }
 }
 export function validateProposalIntake(value: unknown): ProgramDraft {
@@ -40,7 +40,7 @@ export function validateProposalIntake(value: unknown): ProgramDraft {
   });
   const intake = validateProgramDraft({
     ...input,
-    title: input.title || "Chương trình đề xuất",
+    title: input.title || "Giáo án đề xuất",
     sessions,
   });
   // Existing exercise edits are supplied as untrusted draft context only, never as clinical instructions.

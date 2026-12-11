@@ -288,7 +288,7 @@ export default function ClientsPage() {
             </form>
             <p className="mt-5 border-t border-rule pt-4 text-xs leading-5 text-slate">
               Phân tầng nguy cơ dựa trên thông tin đã nhập. Luôn hoàn tất sàng lọc
-              trước khi thiết kế chương trình tập.
+              trước khi soạn giáo án.
             </p>
           </section>
         )}

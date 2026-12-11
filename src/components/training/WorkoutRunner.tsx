@@ -149,7 +149,7 @@ export function WorkoutRunner({
           </form>
         ) : (
           <p className="mt-5 text-sm text-ink">
-            Lưu một phiên bản trong Chương trình trước khi ghi buổi tập.
+            Lưu một phiên bản trong Giáo án trước khi ghi buổi tập.
           </p>
         )}
         {replaceAction && (

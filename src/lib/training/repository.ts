@@ -48,7 +48,7 @@ function databaseError(error: unknown): never {
       409,
     );
   throw new ProgramError(
-    "Chưa truy cập được kho chương trình. Kiểm tra cấu hình và migration 004; dữ liệu chưa được chuyển sang kho khác.",
+    "Chưa truy cập được kho giáo án. Kiểm tra cấu hình và migration 004; dữ liệu chưa được chuyển sang kho khác.",
     503,
   );
 }

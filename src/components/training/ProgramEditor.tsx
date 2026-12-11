@@ -76,11 +76,11 @@ export function ProgramEditor({
   return (
     <section
       className="panel min-w-0 p-5 sm:p-6"
-      aria-label="Soạn chương trình tập luyện"
+      aria-label="Soạn giáo án"
     >
       <div className="flex flex-wrap items-start justify-between gap-4 border-b border-rule pb-5">
         <div>
-          <h2 className="text-lg font-bold text-ink">Chương trình tập luyện</h2>
+          <h2 className="text-lg font-bold text-ink">Giáo án tập luyện</h2>
           <p className="mt-1 text-xs leading-6 text-slate">
             Soạn thủ công hoặc yêu cầu AI đề xuất, kiểm tra rồi lưu từng phiên
             bản.
@@ -163,9 +163,9 @@ export function ProgramEditor({
           disabled={!!state.busy}
           className="min-w-0 space-y-6 disabled:opacity-70"
         >
-          <legend className="sr-only">Thiết lập chương trình</legend>
+          <legend className="sr-only">Thiết lập giáo án</legend>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            <ProgramField label="Tên chương trình">
+            <ProgramField label="Tên giáo án">
               <input
                 value={draft.title}
                 maxLength={160}
@@ -195,7 +195,7 @@ export function ProgramEditor({
               />
             </ProgramField>
             <NumberField
-              label="Thời lượng chương trình (tuần)"
+              label="Thời lượng giáo án (tuần)"
               value={draft.weeks}
               min={1}
               max={104}

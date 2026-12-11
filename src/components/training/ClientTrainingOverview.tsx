@@ -50,7 +50,7 @@ export function ClientTrainingOverview({
           <dd>
             {next
               ? `${WEEKDAY_LABELS[next.session.weekday]} · ${next.date} · ${next.session.name} · ${next.session.exercises.length} bài`
-              : "Thiết lập lịch tuần trong chương trình tập luyện."}
+              : "Thiết lập lịch tuần trong giáo án."}
           </dd>
         </div>
         <div className="grid gap-1 py-3 sm:grid-cols-[minmax(10rem,13rem)_minmax(0,1fr)] sm:gap-x-6">
@@ -73,7 +73,7 @@ export function ClientTrainingOverview({
             className="button-primary"
             onClick={() => onNavigate("program")}
           >
-            Soạn chương trình tập luyện
+            Soạn giáo án
           </button>
         )}
         <button

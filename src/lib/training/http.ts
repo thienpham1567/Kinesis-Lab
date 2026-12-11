@@ -14,7 +14,7 @@ export async function trainingResponse(
     return Response.json(
       {
         error:
-          "Chưa xử lý được yêu cầu chương trình; dữ liệu nháp chưa được thay đổi.",
+          "Chưa xử lý được yêu cầu giáo án; dữ liệu nháp chưa được thay đổi.",
       },
       { status: 503 },
     );
