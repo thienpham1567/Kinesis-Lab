@@ -1088,6 +1088,7 @@ export default function Atlas3DExplorer({
         <AtlasLearningInspector
           key={`${area}-${learning.step}`}
           defaultTab={searchTargetIds.size ? "structures" : "overview"}
+          selectedId={selectedId}
           overview={
             <RegionLearningOverview
               area={area}

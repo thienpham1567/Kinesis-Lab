@@ -19,6 +19,7 @@ export function shouldUseOcclusion(
 
 export type AtlasPresentation = "light" | "dark";
 
+/** Matches --surface in globals.css (light #efe9e3, dark #2c2722) so the stage sits in the Linen palette. */
 export function presentationBackground(presentation?: AtlasPresentation) {
-  return presentation === "dark" ? 0x17242c : 0xeeefeb;
+  return presentation === "dark" ? 0x2c2722 : 0xefe9e3;
 }

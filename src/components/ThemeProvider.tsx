@@ -32,8 +32,13 @@ const THEME_CHANGE_EVENT = "kinesis-theme-change";
 
 function applyMode(mode: ColorMode) {
   const root = document.documentElement;
+  // Switch every colour at once; per-element transitions made some controls lag behind.
+  root.dataset.themeSwitching = "";
   if (isForcedMode(mode)) root.dataset.theme = mode;
   else delete root.dataset.theme;
+  requestAnimationFrame(() =>
+    requestAnimationFrame(() => delete root.dataset.themeSwitching),
+  );
 }
 
 // One snapshot string keeps useSyncExternalStore stable: "<mode>:<resolved>".

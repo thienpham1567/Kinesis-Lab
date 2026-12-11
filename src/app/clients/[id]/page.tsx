@@ -287,7 +287,7 @@ function ClientDetailPageInner({ id }: { id: string }) {
         <Icon name="arrow-left" className="size-4" />
         Danh sách học viên
       </Link>
-      <div className="panel p-5 sm:p-6">
+      <div className="panel p-4 sm:p-6">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="min-w-0 flex-1 wrap-anywhere">
             <h1 className="font-display text-2xl font-bold tracking-tight text-ink sm:text-3xl">
@@ -313,7 +313,7 @@ function ClientDetailPageInner({ id }: { id: string }) {
           </div>
         </div>
 
-        <div id="client-safety" className="mt-5 scroll-mt-4">
+        <div id="client-safety" className="mt-4 scroll-mt-4 sm:mt-5">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
             <span className={`flex w-fit max-w-full items-center gap-2 rounded-lg border px-2.5 py-1.5 text-xs font-medium ${status.className}`}>
               <Icon name={status.icon} className="size-3.5" />
@@ -370,6 +370,7 @@ function ClientDetailPageInner({ id }: { id: string }) {
         tabs={primaryTabs}
         selected={primaryTab}
         onSelect={setTab}
+        sticky
       />
       <div role="tabpanel" id="client-panel" aria-labelledby={`client-tab-${primaryTab}`} className="space-y-4 sm:space-y-6">
       <ClientTrainingWorkspace
@@ -455,7 +456,10 @@ function TabStrip({
   tabs,
   selected,
   onSelect,
+  sticky = false,
 }: {
+  /** Phones only: keep the strip reachable while the record scrolls. */
+  sticky?: boolean;
   label: string;
   idPrefix: string;
   panelId: string;
@@ -489,7 +493,7 @@ function TabStrip({
     <div
       role="tablist"
       aria-label={label}
-      className="tab-bar relative max-sm:flex-nowrap max-sm:overflow-x-auto max-sm:overscroll-x-contain max-sm:[scrollbar-width:none]"
+      className={`tab-bar relative max-sm:flex-nowrap max-sm:overflow-x-auto max-sm:overscroll-x-contain max-sm:[scrollbar-width:none] ${sticky ? "max-sm:sticky max-sm:top-0 max-sm:z-20 max-sm:shadow-md" : ""}`}
     >
       {tabs.map((t, index) => (
         <button

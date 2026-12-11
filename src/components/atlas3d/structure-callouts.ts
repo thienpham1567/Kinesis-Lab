@@ -19,6 +19,7 @@ export class StructureCallouts {
   private items: {
     button: HTMLButtonElement;
     line: HTMLDivElement;
+    dot: HTMLSpanElement;
     primary: HTMLSpanElement;
     english: HTMLSpanElement;
     id: string;
@@ -40,9 +41,11 @@ export class StructureCallouts {
       english.className = "mt-0.5 block text-xs font-normal text-slate";
       english.lang = "en";
       button.append(primary, english);
+      const dot = document.createElement("span");
       const item = {
         button,
         line,
+        dot,
         primary,
         english,
         id: "",
@@ -58,7 +61,6 @@ export class StructureCallouts {
       line.style.cssText =
         "position:absolute;height:2px;background:var(--cobalt);transform-origin:0 50%;pointer-events:none;";
       line.setAttribute("aria-hidden", "true");
-      const dot = document.createElement("span");
       dot.style.cssText = "position:absolute;width:7px;height:7px;left:-3px;top:-2.5px;border-radius:50%;background:var(--cobalt);box-shadow:0 0 0 1.5px var(--sheet);";
       line.appendChild(dot);
       button.addEventListener("click", item.click);
@@ -80,6 +82,16 @@ export class StructureCallouts {
   ) {
     for (const item of this.items) item.button.hidden = item.line.hidden = true;
     if (!enabled || width < 240 || height < 200) return;
+    // With nothing picked, labels are browsing hints: dashed and grey so they don't read as a selection.
+    const browsing = !selectedId && !targetIds?.size;
+    const accent = browsing ? "var(--slate)" : "var(--cobalt)";
+    this.root.setAttribute(
+      "aria-label",
+      browsing
+        ? "Gợi ý tên cấu trúc trong mô hình; chọn một nhãn để xem chi tiết"
+        : "Tên cấu trúc trong mô hình nguồn",
+    );
+    for (const item of this.items) item.dot.style.background = accent;
     // Match the deep-tissue colour overlay: covering body surfaces do not hide its labels.
     const visible = [...meshes.values()].flat().filter((mesh) => mesh.visible && (!targetIds?.size || targetIds.has(mesh.userData.structureId)));
     // Bound raycasting and DOM work independently of the full catalog size.
@@ -209,11 +221,11 @@ export class StructureCallouts {
       const { x, y } = rect;
       bounds.push(rect);
       seenPrimary.add(primary);
-      item.button.style.cssText = `${LABEL_STYLE}width:${w}px;left:${x}px;top:${y}px;border-color:${structure.id === selectedId ? "var(--cobalt)" : "var(--rule)"};`;
+      item.button.style.cssText = `${LABEL_STYLE}width:${w}px;left:${x}px;top:${y}px;border-color:${structure.id === selectedId ? "var(--cobalt)" : "var(--rule)"};border-style:${browsing ? "dashed" : "solid"};`;
       const endX = THREE.MathUtils.clamp(point.x, x, x + w);
       const endY = THREE.MathUtils.clamp(point.y, y, y + h);
       item.line.hidden = false;
-      item.line.style.cssText = `position:absolute;height:2px;background:var(--cobalt);transform-origin:0 50%;pointer-events:none;left:${point.x}px;top:${point.y}px;width:${Math.hypot(endX - point.x, endY - point.y)}px;transform:rotate(${Math.atan2(endY - point.y, endX - point.x)}rad);`;
+      item.line.style.cssText = `position:absolute;height:2px;background:${accent};transform-origin:0 50%;pointer-events:none;left:${point.x}px;top:${point.y}px;width:${Math.hypot(endX - point.x, endY - point.y)}px;transform:rotate(${Math.atan2(endY - point.y, endX - point.x)}rad);`;
       count++;
     }
   }

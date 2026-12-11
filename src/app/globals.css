@@ -45,6 +45,11 @@
   --shade: light-dark(#554c41, #000000);
   --header-h: 4.5rem;
 }
+:root[data-theme-switching] *,
+:root[data-theme-switching] *::before,
+:root[data-theme-switching] *::after {
+  transition: none !important;
+}
 :root[data-theme="light"] {
   color-scheme: light;
 }

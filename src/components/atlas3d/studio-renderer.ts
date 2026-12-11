@@ -36,7 +36,7 @@ export class StudioRenderer {
     private scene: THREE.Scene,
     private camera: AtlasCamera,
   ) {
-    renderer.setClearColor(0xeeefeb);
+    renderer.setClearColor(0xefe9e3);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1;

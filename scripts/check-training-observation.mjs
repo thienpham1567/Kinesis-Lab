@@ -11,8 +11,8 @@ const hook = registerHooks({resolve(specifier, context, nextResolve) {
 }});
 const policy = await import('../src/components/atlas3d/render-policy.ts');
 assert.equal(typeof policy.presentationBackground, 'function', 'observation backgrounds must be implemented');
-assert.equal(policy.presentationBackground('light'), 0xeeefeb);
-assert.equal(policy.presentationBackground('dark'), 0x17242c);
+assert.equal(policy.presentationBackground('light'), 0xefe9e3);
+assert.equal(policy.presentationBackground('dark'), 0x2c2722);
 assert.equal(policy.presentationBackground(undefined), policy.presentationBackground('light'));
 const observation = await import('../src/lib/clinical/training-observation.ts');
 for (const group of ['glutes','hamstrings','calves','lats_teres','upper_back_traps']) assert.equal(observation.preferredTrainingView(group), 'back-oblique');

@@ -10,8 +10,8 @@ import {
 
 const TABS = [
   { id: "overview", label: "Tổng quan" },
-  { id: "structures", label: "Cấu trúc" },
-  { id: "knowledge", label: "Kiến thức" },
+  { id: "structures", label: "Danh mục" },
+  { id: "knowledge", label: "Đã chọn" },
   { id: "sources", label: "Nguồn" },
 ] as const;
 type Tab = (typeof TABS)[number]["id"];
@@ -22,8 +22,15 @@ export function AtlasLearningInspector({
   knowledge,
   sources,
   defaultTab = "overview",
-}: Record<Tab, ReactNode> & { defaultTab?: Tab }) {
+  selectedId = null,
+}: Record<Tab, ReactNode> & { defaultTab?: Tab; selectedId?: string | null }) {
   const [tab, setTab] = useState<Tab>(() => defaultTab);
+  // Follow a newly picked structure to its details, unless the learner is browsing the list.
+  const [seenId, setSeenId] = useState(selectedId);
+  if (selectedId !== seenId) {
+    setSeenId(selectedId);
+    if (selectedId && tab !== "structures") setTab("knowledge");
+  }
   const [open, setOpen] = useState(true);
   const id = useId();
   const buttons = useRef<(HTMLButtonElement | null)[]>([]);
