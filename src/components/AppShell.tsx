@@ -186,7 +186,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <footer className="workspace-footer mx-auto w-full max-w-[1600px] px-5 pt-4 text-xs leading-5 text-slate sm:px-7 lg:px-8">
               <div className="flex flex-wrap items-center justify-between gap-2 border-t border-rule pt-4">
                 <span>
-                  Kinesis Lab <span className="mx-1.5 text-rule-strong">/</span>{" "}
+                  Kinesis Lab <span aria-hidden="true" className="mx-1.5 text-slate">/</span>{" "}
                   Giải phẫu · Cơ sinh học · Lâm sàng
                 </span>
               </div>

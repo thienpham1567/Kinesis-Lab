@@ -145,7 +145,7 @@ export function ExerciseInstructionCard({
       </div>
 
       <details className="rounded-lg border border-rule bg-canvas p-3 text-xs leading-5 text-ink">
-        <summary className="cursor-pointer font-semibold">
+        <summary className="-my-3 cursor-pointer py-3 font-semibold">
           Nguồn và giới hạn · Chưa có người đánh giá riêng
         </summary>
         <ul className="mt-2 list-disc space-y-1 pl-4">

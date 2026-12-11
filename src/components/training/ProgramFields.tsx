@@ -96,7 +96,7 @@ export function ProgramSources({
 }) {
   return (
     <details className="rounded-xl border border-rule bg-canvas p-4 text-xs leading-6 text-ink">
-      <summary className="min-h-8 cursor-pointer font-semibold">
+      <summary className="-my-2.5 cursor-pointer py-2.5 font-semibold">
         Nguồn và giới hạn giáo án
       </summary>
       <p className="mt-2">

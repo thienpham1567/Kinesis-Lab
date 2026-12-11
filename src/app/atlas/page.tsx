@@ -2,7 +2,8 @@
 
 import dynamic from "next/dynamic";
 import { Suspense, useEffect, useState } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import type { Client } from "@/lib/types";
 import { Icon, LoadingState, PageHeading, type IconName } from "@/components/WorkspaceUI";
 
@@ -110,19 +111,18 @@ function AtlasFallback() {
 
 function AtlasPageInner() {
   const searchParams = useSearchParams();
-  const router = useRouter();
   const atlasTab = parseAtlasTab(searchParams.get("tab"));
   const [clients, setClients] = useState<Client[]>([]);
   const [selectedClientId, setSelectedClientId] = useState<string>("");
   const [clientsState, setClientsState] = useState<"idle" | "ready" | "error">("idle");
   const [clientsRetry, setClientsRetry] = useState(0);
 
-  function selectTab(id: AtlasTab) {
+  function tabHref(id: AtlasTab) {
     const next = new URLSearchParams(searchParams.toString());
     if (id === "3d") next.delete("tab");
     else next.set("tab", id);
     const query = next.toString();
-    router.replace(query ? `/atlas?${query}` : "/atlas", { scroll: false });
+    return query ? `/atlas?${query}` : "/atlas";
   }
 
   useEffect(() => {
@@ -151,7 +151,7 @@ function AtlasPageInner() {
         title="Atlas giải phẫu"
         description={TAB_COPY[atlasTab].subtitle}
       />
-      <div
+      <nav
         className="tab-bar grid grid-cols-2 sm:grid-cols-4"
         aria-label="Nội dung Atlas"
       >
@@ -163,18 +163,19 @@ function AtlasPageInner() {
             { id: "clinical_rehab", label: "Phục hồi khớp", icon: "shield" },
           ] as const
         ).map((tab) => (
-          <button
+          <Link
             key={tab.id}
-            type="button"
-            aria-pressed={atlasTab === tab.id}
-            onClick={() => selectTab(tab.id)}
+            href={tabHref(tab.id)}
+            replace
+            scroll={false}
+            aria-current={atlasTab === tab.id ? "page" : undefined}
             className="tab-button flex-col gap-1.5 px-1.5 text-center sm:flex-row sm:gap-2 sm:px-3.5"
           >
             <Icon name={tab.icon as IconName} className="size-4" />
             {tab.label}
-          </button>
+          </Link>
         ))}
-      </div>
+      </nav>
 
       <h2 className="sr-only">{TAB_COPY[atlasTab].title}</h2>
       {atlasTab === "3d" ? (

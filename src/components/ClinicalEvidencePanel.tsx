@@ -12,7 +12,7 @@ export function ClinicalEvidencePanel({
       className="rounded-lg border border-cobalt/20 bg-cobalt-soft/30 p-3 text-xs leading-5 text-ink"
       data-evidence-status={evidence.status}
     >
-      <summary className="cursor-pointer font-semibold text-cobalt">
+      <summary className="-my-3 cursor-pointer py-3 font-semibold text-cobalt">
         {title}{" "}
         <span className="ml-1 font-normal text-slate">
           ·{" "}

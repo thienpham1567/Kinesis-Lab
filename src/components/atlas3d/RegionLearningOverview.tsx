@@ -40,10 +40,11 @@ export function RegionLearningOverview({
         )}
         {config.regions.map((regionId) => {
           const evidence = ANATOMY_REGION_EVIDENCE[regionId];
+          const regionName = ANATOMY_REGIONS.find((region) => region.id === regionId)?.name ?? regionId;
           return (
             <section key={regionId} className="space-y-3">
               <h5 className="text-xs font-semibold text-ink">
-                {ANATOMY_REGIONS.find((region) => region.id === regionId)?.name}
+                {regionName}
               </h5>
               {REGION_FOUNDATIONS[regionId].map((fact, index) => (
                 <div key={fact.text} className="flex items-start gap-3">
@@ -59,7 +60,7 @@ export function RegionLearningOverview({
                         target="_blank"
                         rel="noreferrer"
                         className="font-mono text-cobalt underline underline-offset-2"
-                        aria-label={`Nguồn ${ref} cho ${regionId}, kiến thức nền ${index + 1}`}
+                        aria-label={`Nguồn ${ref} cho kiến thức nền ${index + 1} vùng ${regionName}`}
                       >
                         [{ref}]
                       </a>

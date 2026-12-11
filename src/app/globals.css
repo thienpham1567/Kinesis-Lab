@@ -622,7 +622,8 @@ select:focus {
     background: color-mix(in srgb, var(--sheet) 70%, transparent);
   }
   .tab-button[aria-pressed="true"],
-  .tab-button[aria-selected="true"] {
+  .tab-button[aria-selected="true"],
+  .tab-button[aria-current="page"] {
     color: var(--ink);
     background: var(--sheet);
     border-color: color-mix(in srgb, var(--mark) 35%, var(--rule));
