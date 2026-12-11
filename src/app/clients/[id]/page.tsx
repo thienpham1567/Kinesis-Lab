@@ -389,6 +389,7 @@ function ClientDetailPageInner({ id }: { id: string }) {
           tabs={clinicalTabs}
           selected={tab}
           onSelect={setTab}
+          level="sub"
         />
       )}
       <div
@@ -457,7 +458,10 @@ function TabStrip({
   selected,
   onSelect,
   sticky = false,
+  level = "primary",
 }: {
+  /** "sub" draws an underlined strip so it reads as nested under the primary tabs. */
+  level?: "primary" | "sub";
   /** Phones only: keep the strip reachable while the record scrolls. */
   sticky?: boolean;
   label: string;
@@ -493,7 +497,7 @@ function TabStrip({
     <div
       role="tablist"
       aria-label={label}
-      className={`tab-bar relative max-sm:flex-nowrap max-sm:overflow-x-auto max-sm:overscroll-x-contain max-sm:[scrollbar-width:none] ${sticky ? "max-sm:sticky max-sm:top-0 max-sm:z-20 max-sm:shadow-md" : ""}`}
+      className={`${level === "sub" ? "subtab-bar" : "tab-bar"} relative max-sm:flex-nowrap max-sm:overflow-x-auto max-sm:overscroll-x-contain max-sm:[scrollbar-width:none] ${sticky ? "max-sm:sticky max-sm:top-0 max-sm:z-20 max-sm:shadow-md" : ""}`}
     >
       {tabs.map((t, index) => (
         <button
@@ -509,7 +513,7 @@ function TabStrip({
           tabIndex={t.id === selected ? 0 : -1}
           onClick={() => onSelect(t.id)}
           onKeyDown={(event) => moveFocus(event, index)}
-          className="tab-button shrink-0 whitespace-nowrap"
+          className={`${level === "sub" ? "subtab-button" : "tab-button"} shrink-0 whitespace-nowrap`}
         >
           {t.label}
           {t.badge != null && t.badge > 0 && (
