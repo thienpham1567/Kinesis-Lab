@@ -257,7 +257,6 @@ export function ChatPanel({
       className={`consultation-panel flex flex-col ${onClose ? "h-full overflow-y-auto overscroll-contain" : "panel overflow-hidden"}`}
       aria-label="Phiên tư vấn chuyên môn"
     >
-      {!onClose && evidence}
       <div className="border-b border-rule px-5 py-4 sm:px-6">
         <div className={`flex items-center justify-between gap-3 ${onClose ? "" : "flex-wrap"}`}>
           <div className="flex min-w-0 items-center gap-2.5">
@@ -337,14 +336,13 @@ export function ChatPanel({
         )}
       </div>
 
-      {onClose && evidence}
+      {evidence}
 
-      {activeClient && lockedClientId && (
+      {/* The record header already says when there are no warnings; only point to real ones. */}
+      {activeClient && lockedClientId && !(activeSafety.length === 1 && activeSafety[0] === NO_SAFETY_WARNINGS) && (
         <p className="flex flex-wrap items-center gap-x-2 border-b border-rule px-5 py-3 text-xs leading-5 text-slate sm:px-6">
           <Icon name="shield" className="size-4 shrink-0" />
-          {activeSafety.length === 1 && activeSafety[0] === NO_SAFETY_WARNINGS
-            ? "Chưa có cảnh báo tự động trong hồ sơ."
-            : `${activeSafety.length} lưu ý an toàn trong hồ sơ.`}
+          {`${activeSafety.length} lưu ý an toàn trong hồ sơ.`}
           <a href="#client-safety" className="inline-flex min-h-11 items-center font-medium text-cobalt underline underline-offset-2">
             Xem lưu ý
           </a>
@@ -592,26 +590,6 @@ export function ChatPanel({
         }}
         className="mt-auto border-t border-rule bg-canvas/50 px-4 py-4 sm:px-5"
       >
-        {messages.length === 0 && !input.trim() && (
-          <div className="mb-4">
-            <p className="text-xs leading-6 text-slate">Chọn gợi ý để soạn bản nháp; bạn có thể sửa trước khi gửi.</p>
-            <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label="Gợi ý soạn câu hỏi">
-              {DRAFT_STARTERS.map((starter) => (
-                <button
-                  key={starter.label}
-                  type="button"
-                  className="button-secondary px-3 text-left"
-                  onClick={() => {
-                    setInput(starter.prompt);
-                    composer.current?.focus();
-                  }}
-                >
-                  {starter.label}
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
         <label htmlFor={composerId} className="mb-2 block text-xs font-semibold text-ink">
           Nội dung câu hỏi chuyên môn
         </label>
@@ -663,6 +641,26 @@ export function ChatPanel({
             </span>
           )}
         </p>
+        {messages.length === 0 && !input.trim() && (
+          <div className="mt-4">
+            <p className="text-xs leading-6 text-slate">Hoặc chọn gợi ý để soạn bản nháp; bạn có thể sửa trước khi gửi.</p>
+            <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label="Gợi ý soạn câu hỏi">
+              {DRAFT_STARTERS.map((starter) => (
+                <button
+                  key={starter.label}
+                  type="button"
+                  className="button-secondary px-3 text-left"
+                  onClick={() => {
+                    setInput(starter.prompt);
+                    composer.current?.focus();
+                  }}
+                >
+                  {starter.label}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
       </form>
     </section>
   );

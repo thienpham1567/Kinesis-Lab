@@ -269,12 +269,12 @@ function ClientDetailPageInner({ id }: { id: string }) {
   const clinicalActive = clinicalTabs.some(t => t.id === tab);
   // The legacy training log is opened from Tiến triển, so that tab stays selected.
   const primaryTab: Tab = clinicalActive ? "ho-so" : tab === "training" ? "progress" : tab;
-  const primaryTabs: { id: Tab; label: string }[] = [
+  const primaryTabs: { id: Tab; label: string; short?: string }[] = [
     { id: "overview", label: "Tổng quan" },
     { id: "program", label: "Giáo án" },
-    { id: "workouts", label: "Buổi tập & lịch sử" },
+    { id: "workouts", label: "Buổi tập & lịch sử", short: "Buổi tập" },
     { id: "progress", label: "Tiến triển" },
-    { id: "ho-so", label: "Hồ sơ & đánh giá" },
+    { id: "ho-so", label: "Hồ sơ & đánh giá", short: "Hồ sơ" },
     { id: "chat", label: "Tư vấn" },
   ];
 
@@ -363,15 +363,17 @@ function ClientDetailPageInner({ id }: { id: string }) {
         </div>
       ) : null}
 
-      <TabStrip
-        label="Các phần hồ sơ học viên"
-        idPrefix="client-tab"
-        panelId="client-panel"
-        tabs={primaryTabs}
-        selected={primaryTab}
-        onSelect={setTab}
-        sticky
-      />
+      <PinnedRecordTabs name={client.name}>
+        <TabStrip
+          label="Các phần hồ sơ học viên"
+          idPrefix="client-tab"
+          panelId="client-panel"
+          tabs={primaryTabs}
+          selected={primaryTab}
+          onSelect={setTab}
+          phoneGrid
+        />
+      </PinnedRecordTabs>
       <div role="tabpanel" id="client-panel" aria-labelledby={`client-tab-${primaryTab}`} className="space-y-4 sm:space-y-6">
       <ClientTrainingWorkspace
         key={client.id}
@@ -457,17 +459,17 @@ function TabStrip({
   tabs,
   selected,
   onSelect,
-  sticky = false,
+  phoneGrid = false,
   level = "primary",
 }: {
   /** "sub" draws an underlined strip so it reads as nested under the primary tabs. */
   level?: "primary" | "sub";
-  /** Phones only: keep the strip reachable while the record scrolls. */
-  sticky?: boolean;
+  /** Phones only: a 3-column grid with short labels, so every tab is in view. */
+  phoneGrid?: boolean;
   label: string;
   idPrefix: string;
   panelId: string;
-  tabs: { id: Tab; label: string; badge?: number }[];
+  tabs: { id: Tab; label: string; short?: string; badge?: number }[];
   selected: Tab;
   onSelect: (tab: Tab) => void;
 }) {
@@ -497,7 +499,7 @@ function TabStrip({
     <div
       role="tablist"
       aria-label={label}
-      className={`${level === "sub" ? "subtab-bar" : "tab-bar"} relative max-sm:flex-nowrap max-sm:overflow-x-auto max-sm:overscroll-x-contain max-sm:[scrollbar-width:none] ${sticky ? "max-sm:sticky max-sm:top-0 max-sm:z-20 max-sm:shadow-md" : ""}`}
+      className={`${level === "sub" ? "subtab-bar" : "tab-bar"} relative ${phoneGrid ? "max-sm:grid max-sm:grid-cols-3" : "max-sm:flex-nowrap max-sm:overflow-x-auto max-sm:overscroll-x-contain max-sm:[scrollbar-width:none]"}`}
     >
       {tabs.map((t, index) => (
         <button
@@ -513,14 +515,63 @@ function TabStrip({
           tabIndex={t.id === selected ? 0 : -1}
           onClick={() => onSelect(t.id)}
           onKeyDown={(event) => moveFocus(event, index)}
-          className={`${level === "sub" ? "subtab-button" : "tab-button"} shrink-0 whitespace-nowrap`}
+          className={`${level === "sub" ? "subtab-button" : "tab-button"} shrink-0 whitespace-nowrap ${phoneGrid ? "max-sm:px-2" : ""}`}
         >
-          {t.label}
+          {t.short ? (
+            <>
+              <span className="sm:hidden">{t.short}</span>
+              <span className="max-sm:hidden">{t.label}</span>
+            </>
+          ) : (
+            t.label
+          )}
           {t.badge != null && t.badge > 0 && (
             <span className="ml-2 rounded bg-surface px-1.5 py-0.5 font-mono text-xs text-ink">{t.badge}</span>
           )}
         </button>
       ))}
+    </div>
+  );
+}
+
+/**
+ * Phones: pins the record tabs under the toolbar. Once pinned, the client's
+ * name shows above them (it sits in the space the sticky offset reserves, so
+ * the page never shifts), and choosing a tab scrolls its panel into view.
+ */
+function PinnedRecordTabs({ name, children }: { name: string; children: React.ReactNode }) {
+  const bar = useRef<HTMLDivElement>(null);
+  const [pinned, setPinned] = useState(false);
+  useEffect(() => {
+    const node = bar.current;
+    const scroller = node?.closest("[data-workspace-scroll]");
+    if (!node || !scroller) return;
+    const observer = new IntersectionObserver(
+      ([entry]) => setPinned(entry.intersectionRatio < 1 && entry.boundingClientRect.top < (entry.rootBounds?.top ?? 0) + 1),
+      { root: scroller, rootMargin: "-29px 0px 0px 0px", threshold: 1 },
+    );
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
+  function revealPanel(event: React.MouseEvent) {
+    const node = bar.current;
+    const scroller = node?.closest("[data-workspace-scroll]");
+    if (!node || !scroller || !(event.target as Element).closest('[role="tab"]')) return;
+    if (!window.matchMedia("(max-width: 639px)").matches) return;
+    const offset = node.getBoundingClientRect().top - scroller.getBoundingClientRect().top - 28;
+    if (offset <= 0) return;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    scroller.scrollBy({ top: offset, behavior: reduce ? "auto" : "smooth" });
+  }
+  return (
+    <div ref={bar} onClickCapture={revealPanel} className="flow-root max-sm:sticky max-sm:top-7 max-sm:z-20">
+      <p
+        aria-hidden={!pinned}
+        className={`-mt-7 h-7 truncate bg-canvas px-1 text-sm leading-7 font-semibold text-ink transition-opacity sm:hidden ${pinned ? "opacity-100" : "pointer-events-none opacity-0"}`}
+      >
+        {name}
+      </p>
+      <div className={pinned ? "max-sm:shadow-md max-sm:rounded-[14px]" : ""}>{children}</div>
     </div>
   );
 }
