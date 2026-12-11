@@ -237,6 +237,79 @@ export function ProgramEditor({
               />
             </ProgramField>
           </div>
+          <div className="rounded-lg bg-cobalt-soft/50 p-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <p className="min-w-0 flex-1 basis-64 text-xs leading-6 text-ink">
+                Muốn có lịch tuần để bắt đầu? AI đề xuất dựa trên các mục ở trên
+                và hồ sơ học viên; bạn xem trước rồi mới quyết định dùng.
+              </p>
+              <button
+                type="button"
+                className="button-secondary"
+                onClick={() => {
+                  void model.propose();
+                }}
+              >
+                {state.busy === "ai" ? "Đang tạo đề xuất…" : "Đề xuất với AI"}
+              </button>
+            </div>
+            {state.proposal && (
+              <div className="mt-4 border-t border-rule pt-4">
+                <h3 className="text-base font-semibold text-ink">
+                  Đề xuất AI · {state.proposal.program.title}
+                </h3>
+                <ProgramPreview program={state.proposal.program} />
+                <div className="mt-4">
+                  <ProgramSources context={state.proposal.source_context} />
+                </div>
+                {applyConfirm ? (
+                  <div className="mt-4 rounded-xl border border-caution/30 bg-caution-soft p-4 text-sm text-ink">
+                    <p>
+                      Đưa đề xuất vào trình soạn sẽ thay bản đang soạn. Đề xuất chưa
+                      được lưu hoặc áp dụng.
+                    </p>
+                    <div className="mt-3 flex flex-wrap gap-2">
+                      <button
+                        type="button"
+                        className="button-secondary"
+                        onClick={() => setApplyConfirm(false)}
+                      >
+                        Giữ bản đang soạn
+                      </button>
+                      <button
+                        type="button"
+                        className="button-primary"
+                        onClick={() => {
+                          model.applyProposal();
+                          setApplyConfirm(false);
+                        }}
+                      >
+                        Thay bằng đề xuất để chỉnh sửa
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="mt-4 flex flex-wrap gap-3">
+                    <button
+                      type="button"
+                      className="button-secondary"
+                      disabled={!!state.busy}
+                      onClick={() => setApplyConfirm(true)}
+                    >
+                      Dùng đề xuất để chỉnh sửa…
+                    </button>
+                    <button
+                      type="button"
+                      className="button-secondary"
+                      onClick={() => model.dismissProposal()}
+                    >
+                      Bỏ đề xuất
+                    </button>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
           <div className="border-t border-rule pt-5">
             <h3 className="text-sm font-semibold text-ink">
               Lịch tuần và chỉ định từng bài
@@ -283,78 +356,16 @@ export function ProgramEditor({
               onChange={(e) => change({ progression: e.target.value })}
             />
           </ProgramField>
-          <div className="flex flex-wrap gap-3 border-t border-rule pt-5">
+          <div className="workout-action-bar -mx-5 flex flex-wrap items-center gap-3 px-5 sm:-mx-6 sm:px-6">
             <button type="submit" className="button-primary">
               {state.busy === "save" ? "Đang lưu…" : "Lưu phiên bản mới"}
             </button>
-            <button
-              type="button"
-              className="button-secondary"
-              onClick={() => {
-                void model.propose();
-              }}
-            >
-              {state.busy === "ai" ? "Đang tạo đề xuất…" : "Đề xuất với AI"}
-            </button>
+            <p className="text-xs text-slate" aria-hidden="true">
+              {state.dirty ? "Có thay đổi chưa lưu" : "Chưa có thay đổi mới"}
+            </p>
           </div>
         </fieldset>
       </form>
-      {state.proposal && (
-        <div className="mt-6 border-t border-rule pt-5">
-          <h3 className="text-base font-semibold text-ink">
-            Đề xuất AI · {state.proposal.program.title}
-          </h3>
-          <ProgramPreview program={state.proposal.program} />
-          <div className="mt-4">
-            <ProgramSources context={state.proposal.source_context} />
-          </div>
-          {applyConfirm ? (
-            <div className="mt-4 rounded-xl border border-caution/30 bg-caution-soft p-4 text-sm text-ink">
-              <p>
-                Đưa đề xuất vào trình soạn sẽ thay bản đang soạn. Đề xuất chưa
-                được lưu hoặc áp dụng.
-              </p>
-              <div className="mt-3 flex flex-wrap gap-2">
-                <button
-                  type="button"
-                  className="button-secondary"
-                  onClick={() => setApplyConfirm(false)}
-                >
-                  Giữ bản đang soạn
-                </button>
-                <button
-                  type="button"
-                  className="button-primary"
-                  onClick={() => {
-                    model.applyProposal();
-                    setApplyConfirm(false);
-                  }}
-                >
-                  Thay bằng đề xuất để chỉnh sửa
-                </button>
-              </div>
-            </div>
-          ) : (
-            <div className="mt-4 flex flex-wrap gap-3">
-              <button
-                type="button"
-                className="button-secondary"
-                disabled={!!state.busy}
-                onClick={() => setApplyConfirm(true)}
-              >
-                Dùng đề xuất để chỉnh sửa…
-              </button>
-              <button
-                type="button"
-                className="button-secondary"
-                onClick={() => model.dismissProposal()}
-              >
-                Bỏ đề xuất
-              </button>
-            </div>
-          )}
-        </div>
-      )}
       <div className="mt-6">
         <ProgramSources context={state.sourceContext} />
       </div>

@@ -70,10 +70,11 @@ export function ProgramSessionEditor({
           Xóa buổi
         </button>
       </div>
-      <div className="divide-y divide-rule">
+      <div className="space-y-3">
         {session.exercises.map((exercise, i) => (
           <PrescriptionEditor
             key={exercise.id}
+            number={i + 1}
             exercise={exercise}
             context={`${context} · Bài ${i + 1}`}
             onChange={changeExercise}
@@ -108,12 +109,14 @@ export function ProgramSessionEditor({
 }
 
 function PrescriptionEditor({
+  number,
   exercise,
   context,
   onChange,
   onRemove,
   canRemove,
 }: {
+  number: number;
   exercise: ExercisePrescription;
   context: string;
   onChange: (exercise: ExercisePrescription) => void;
@@ -123,7 +126,11 @@ function PrescriptionEditor({
   const change = (patch: Partial<ExercisePrescription>) =>
     onChange({ ...exercise, ...patch });
   return (
-    <div className="min-w-0 py-4">
+    <div className="min-w-0 rounded-lg bg-canvas/70 p-3 sm:p-4">
+      <h4 className="mb-2 text-xs font-semibold text-slate">
+        Bài {number}
+        {exercise.name && <span className="text-ink"> · {exercise.name}</span>}
+      </h4>
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         <ProgramField label="Bài Atlas (tùy chọn)" context={context}>
           <select
@@ -187,18 +194,19 @@ function PrescriptionEditor({
           max={1000}
           onChange={(n) => change({ repMax: n ?? 1 })}
         />
-        <NumberField
-          label={
-            exercise.loadUnit === "assisted" ? "Trợ lực (kg)" : "Tải ngoài (kg)"
-          }
-          context={context}
-          value={exercise.load}
-          nullable
-          step={0.1}
-          max={2000}
-          disabled={exercise.loadUnit === "bodyweight"}
-          onChange={(load) => change({ load })}
-        />
+        {exercise.loadUnit !== "bodyweight" && (
+          <NumberField
+            label={
+              exercise.loadUnit === "assisted" ? "Trợ lực (kg)" : "Tải ngoài (kg)"
+            }
+            context={context}
+            value={exercise.load}
+            nullable
+            step={0.1}
+            max={2000}
+            onChange={(load) => change({ load })}
+          />
+        )}
         <NumberField
           label="Nghỉ (giây)"
           context={context}
