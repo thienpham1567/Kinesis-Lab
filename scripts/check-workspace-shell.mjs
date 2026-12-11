@@ -38,9 +38,10 @@ const shell = (path) =>
     "./WorkspaceUI": {
       Icon: () => React.createElement("svg", { "aria-hidden": true }),
     },
+    "./ChatPanel": { ChatPanel: () => React.createElement("section", null, "ChatPanel") },
   }).AppShell;
 
-test("the app toolbar retains navigation and the theme picker without the study assistant", () => {
+test("the app toolbar keeps navigation, the theme picker and the ask launcher without the study assistant", () => {
   for (const path of ["/knowledge", "/atlas", "/clients", "/movement"]) {
     const html = renderToStaticMarkup(
       React.createElement(shell(path), null, "Workspace content"),
@@ -49,5 +50,15 @@ test("the app toolbar retains navigation and the theme picker without the study 
     assert.match(html, /Giao diện/);
     assert.match(html, /Workspace content/);
     assert.doesNotMatch(html, /trợ lý|study-assistant|data-study-open/i);
+    assert.match(html, /aria-controls="ask-drawer"[^>]*>.*Hỏi nhanh/);
+    // The drawer's panel mounts only on first open.
+    assert.doesNotMatch(html, />ChatPanel</);
   }
+});
+
+test("a client record hides the ask launcher because it has its own consult tab", () => {
+  const html = renderToStaticMarkup(
+    React.createElement(shell("/clients/fixture-id"), null, "Workspace content"),
+  );
+  assert.doesNotMatch(html, /aria-controls="ask-drawer"/);
 });

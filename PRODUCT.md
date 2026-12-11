@@ -16,7 +16,7 @@ Connect anatomy and movement learning, cited educational material, private NCSF 
 
 ## Operating Context
 
-The web app uses Vietnamese on desktop and mobile. `/` enters `/atlas`; other main workspaces are `/consult`, `/clients`, `/movement` and `/knowledge`. Atlas includes 3D learning, training, trigger-point reference and joint-related records. The movement handbook carries linked evidence. NCSF materials require access authentication. Consultation uses available evidence and AI services with explicit source/coverage limits.
+The web app uses Vietnamese on desktop and mobile. `/` enters `/atlas`; other main workspaces are `/clients`, `/movement` and `/knowledge`. General consultation opens from the toolbar ask drawer on every workspace; a client record keeps its own consult tab. Atlas includes 3D learning, training, trigger-point reference and joint-related records. The movement handbook carries linked evidence. NCSF materials require access authentication. Consultation uses available evidence and AI services with explicit source/coverage limits.
 
 ## Capabilities and Constraints
 

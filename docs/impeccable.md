@@ -32,7 +32,7 @@ Lượt nâng cấp tiếp theo: [đối chiếu đủ 24 lệnh và phạm vi �
 Đây là ghi nhận từ mã nguồn và README, không phải một hướng thiết kế mới:
 
 - **Sản phẩm:** Kinesis Lab, app web tiếng Việt cho Personal Trainer, hỗ trợ tra cứu giải phẫu/cơ sinh học, học tập NCSF, quản lý học viên và tham khảo bằng chứng.
-- **Luồng chính:** `/` chuyển đến `/atlas`; các mục khác gồm `/consult`, `/clients`, `/movement`, `/knowledge`.
+- **Luồng chính:** `/` chuyển đến `/atlas`; các mục khác gồm `/clients`, `/movement`, `/knowledge`. Tư vấn chung mở từ nút "Hỏi nhanh" trên thanh công cụ; trang hồ sơ học viên dùng tab Tư vấn riêng.
 - **Thiết kế:** Clinical Field Notes; Be Vietnam Pro cho nội dung, IBM Plex Mono cho dữ liệu/nhãn kỹ thuật. Nguồn: `README.md`, `src/app/layout.tsx`, `src/app/globals.css`.
 - **Màu:** từ 2026-12-10 chỉ còn bảng Linen với hai chế độ sáng/tối (`light-dark()` trong `globals.css`), mặc định theo hệ điều hành, ghi đè lưu ở `kinesis-color-mode`. Đã bỏ 3 bảng màu `linen`/`slate`/`dusk` và bộ chọn màu. Kiểm tra cả hai chế độ.
 - **Khung:** thanh điều hướng trên desktop, thanh dưới trên mobile; vùng nội dung cuộn riêng; nút giao diện Sáng/Tối/Theo hệ thống và widget hỏi nhanh. Nguồn: `src/components/AppShell.tsx`.

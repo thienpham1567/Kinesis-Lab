@@ -147,7 +147,7 @@ The sidecar's derived tonal ramps are preview metadata, not new production token
 
 **Display and Body Font:** Be Vietnam Pro, with UI sans-serif/system fallbacks; loaded weights (400, 500, 600, 700) and Vietnamese subset in `layout.tsx`.
 
-**Label/Mono Font:** IBM Plex Mono, with monospace fallback; loaded weights (400, 500, 600). Standard field labels remain sans-serif; section numbers and technical references use mono.
+**Label/Mono Font:** IBM Plex Mono, with monospace fallback; loaded weights (400, 500, 600). Standard field labels remain sans-serif; technical references, counts and measurements use mono.
 
 ### Hierarchy
 
@@ -155,13 +155,13 @@ The sidecar's derived tonal ramps are preview metadata, not new production token
 - **Title:** the frontmatter title role describes the shared section heading. Empty-state headings use a larger size (16px) at weight (600).
 - **Body:** the frontmatter body role captures reusable workspace support copy. Global body line-height is (1.55); page descriptions use (1.75) with a maximum width (720px), empty-state copy uses (14px/24px), and rendered answers use (1.7). Preserve these context-specific settings. Long-form handbook paragraphs and lists use (16px/1.8) with a maximum (72ch) measure. At widths below (640px), editable text inputs, selects and textareas use (16px); page descriptions use (14px).
 - **Label:** the frontmatter label role is the shared field label. Buttons use (13px), weight (600), line-height (1.5); tabs use (12.5px), weight (600); badges use (11px), weight (500), line-height (1.5).
-- **Mono:** the frontmatter mono role captures section-number typography. Do not turn monospace technical references into a new decorative heading tier.
+- **Mono:** the frontmatter mono role captures compact technical references and counts. Do not turn monospace technical references into a new decorative heading tier.
 
 ## Layout
 
 The shell fills the dynamic viewport (`100dvh`) and contains a separate vertical scroller. Main content is centered with a maximum width (1600px). Its mobile padding is (26px 20px 36px), changing at (640px) to (32px 28px 40px), then at (1280px) to horizontal padding (32px). The header's inner row is (64px) high; the unused `--header-h: 4.5rem` declaration does not determine that rendered height.
 
-Desktop navigation appears at (1024px); below that, a five-column bottom navigation uses a minimum item height (48px), safe-area-aware bottom padding and a footer clearance (86px). Desktop footer clearance is (20px). Page-heading actions wrap with the heading; shared groups and controls use the frontmatter spacing values. Panels permit shrinking with `min-width: 0`; reading tables scroll horizontally rather than forcing the workspace wider. Route-specific grids remain in their source components rather than a fabricated global grid rule.
+Desktop navigation appears at (1024px); below that, a four-column bottom navigation uses a minimum item height (48px), safe-area-aware bottom padding and a footer clearance (86px). Desktop footer clearance is (20px). Page-heading actions wrap with the heading; shared groups and controls use the frontmatter spacing values. Panels permit shrinking with `min-width: 0`; reading tables scroll horizontally rather than forcing the workspace wider. Route-specific grids remain in their source components rather than a fabricated global grid rule.
 
 ## Elevation & Depth
 
@@ -171,7 +171,7 @@ Exact shadow expressions are recorded in the sidecar from `globals.css`. State t
 
 ## Shapes
 
-The frontmatter radius scale describes the shared badge, section number, control, alert, tab group and panel. Controls use the same gentle corners across buttons and fields. Borders are generally (1px), with quiet container rules and stronger field rules. The appearance control is a 44px icon button on the toolbar; the source logo also has its own rounded SVG geometry. Some Atlas and client-detail containers have a source override (16px); they do not replace the shared panel radius.
+The frontmatter radius scale describes the shared badge, control, alert, tab group and panel. Controls use the same gentle corners across buttons and fields. Borders are generally (1px), with quiet container rules and stronger field rules. The appearance control is a 44px icon button on the toolbar, and the ask launcher shares its toolbar treatment; the source logo also has its own rounded SVG geometry. Some Atlas and client-detail containers have a source override (16px); they do not replace the shared panel radius.
 
 ## Components
 
@@ -197,7 +197,7 @@ Desktop links share a dark toolbar, secondary toolbar ink at rest and white text
 
 ### Page Heading and Feedback
 
-`PageHeading` renders the title, description and optional wrapping actions. It does not render an eyebrow. The heading ends in a quiet highlight-mixed divider. `SectionHeading` uses a bordered monospace section number beside a sans-serif title. Loading feedback uses a status region and spinner; empty states pair an outline SVG, clear title, supporting copy and optional action. The appearance control shows a sun or moon for the resolved mode, names the choice in its accessible label and opens a three-item radio menu. Atlas advanced view controls and consultation anatomy references use native disclosure. Consultation starters fill an editable draft and focus the composer without sending. The handbook contents marks the current section, with a (44px) link target; its percentage describes scroll position in the workspace, not verified reading or comprehension.
+`PageHeading` renders the title, description and optional wrapping actions. It does not render an eyebrow. The heading ends in a quiet highlight-mixed divider. `SectionHeading` renders a sans-serif title with optional trailing content; it carries no section number. Loading feedback uses a status region and spinner; empty states pair an outline SVG, clear title, supporting copy and optional action. The appearance control shows a sun or moon for the resolved mode, names the choice in its accessible label and opens a three-item radio menu. Atlas advanced view controls and consultation anatomy references use native disclosure. Consultation starters sit above the composer, fill an editable draft and focus the composer without sending. The handbook contents marks the current section, with a (44px) link target; its percentage describes scroll position in the workspace, not verified reading or comprehension.
 
 User decision 2026-12-10: apply React Bits and Uiverse at a restrained level. Loading status lines use `LoadingIndicator` (Uiverse Yaya12085 pulse dot + React Bits `ShinyText`), shared by `LoadingState` and inline loaders; keep plain spinners only inside buttons. Client record cards use React Bits `SpotlightCard` (pointer-only glow in `mark`, no ambient motion or flare). Every checkbox is the Uiverse Galahhad native-input checkbox styled in `@layer base`; `.tooltip-bubble` is the Uiverse Cobp scale-in tooltip. Overshoot easings from the sources were replaced with ease-out-expo. Vendored React Bits files live in `src/components/reactbits/` (changes marked `Kinesis:`); licenses are in `docs/licenses/`. Do not add WebGL backgrounds, cursor effects or page-wide text animations from these libraries: they compete with the 3D atlas and with reading.
 
@@ -218,8 +218,6 @@ User decision 2026-12-10: apply React Bits and Uiverse at a restrained level. Lo
 - Don't replace shared controls with one-off shapes or remove focus and state distinctions.
 - Don't infer universal accessibility or medical validation from these extracted tokens and snippets.
 
-## Study assistant drawer — 2026-11-05
+## Ask drawer — 2026-12-11
 
-The toolbar assistant button opens a dedicated right column at viewport widths of 1280px and above (460–520px, bounded by available width). Smaller viewports use a native modal dialog, full width below 640px. The heading, model control, Q&A/library destinations and composer remain available while answer content scrolls independently. Assistant prose uses 14px; editable mobile controls use 16px. Opening/closing uses a short horizontal reveal, while the reading column changes width once so PDF pages need not repeatedly re-render during the transition. Reduced-motion CSS retains brief opacity/state feedback without the slide.
-
-The closed dialog remains mounted but inert; modal keyboard boundaries include source disclosure summaries. Docked reading remains interactive. Native close/backdrop/Escape return focus to the launcher when focus was inside the drawer; Escape from the reading surface retains that reading focus. NCSF chapter/lesson controls collapse according to their container width, and the PDF reader retains its page through drawer resizing, including a pending jump. Actual checks and remaining coverage limits: [drawer review](docs/superpowers/reviews/2026-11-05-study-chat-drawer.md).
+The toolbar "Hỏi nhanh" button (text from 640px, icon with an accessible name below) opens the general consultation panel on every workspace except a client record, which keeps its own consult tab. At 1280px and above it docks as a right column (26–32rem) beside the page, which stays interactive; smaller viewports open a modal sheet from the right edge, full width below 512px, with a backdrop, Escape and a close button. The sheet slides in once (220ms ease-out); reduced motion removes the slide. The panel mounts on first open and stays mounted, so a draft and conversation survive route changes. Client selection defaults to general lookup with no record attached. Closing returns focus to the launcher when focus was inside the drawer. The 2026-11-05 study assistant drawer and its NCSF answer review were removed on 2026-11-13; this drawer does not restore them.

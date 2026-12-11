@@ -53,7 +53,10 @@ export function ChatPanel({
   placeholder = "Nhập tình huống lâm sàng, triệu chứng đau cơ học, chỉ số xét nghiệm hoặc bài tập cần kiểm tra...",
   initialPrompt,
   draftRequest,
+  onClose,
 }: {
+  /** Set when the panel lives in the app-shell drawer; renders a close button. */
+  onClose?: () => void;
   clientId?: string;
   initialClientId?: string;
   placeholder?: string;
@@ -245,21 +248,25 @@ export function ChatPanel({
     }
   }
 
+  const evidence = (
+    <div className="px-5 pt-4"><ClinicalEvidencePanel evidence={ASSISTANT_EVIDENCE} title="Nguồn, phạm vi và giới hạn trợ lý" /></div>
+  );
+
   return (
     <section
-      className="consultation-panel panel flex flex-col overflow-hidden"
+      className={`consultation-panel flex flex-col ${onClose ? "h-full overflow-y-auto overscroll-contain" : "panel overflow-hidden"}`}
       aria-label="Phiên tư vấn chuyên môn"
     >
-      <div className="px-5 pt-4"><ClinicalEvidencePanel evidence={ASSISTANT_EVIDENCE} title="Nguồn, phạm vi và giới hạn trợ lý" /></div>
+      {!onClose && evidence}
       <div className="border-b border-rule px-5 py-4 sm:px-6">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5">
+        <div className={`flex items-center justify-between gap-3 ${onClose ? "" : "flex-wrap"}`}>
+          <div className="flex min-w-0 items-center gap-2.5">
             <span className="flex size-8 items-center justify-center rounded-lg bg-cobalt-soft text-cobalt">
               <Icon name="message" className="size-4" />
             </span>
             <div>
               <h2 className="text-sm font-semibold text-ink">
-                {lockedClientId ? "Tư vấn theo hồ sơ" : "Phiên tư vấn"}
+                {lockedClientId ? "Tư vấn theo hồ sơ" : "Hỏi nhanh"}
               </h2>
               <p className="mt-0.5 text-xs text-slate">
                 Nguồn theo chủ đề · Cần kiểm tra từng câu trả lời
@@ -275,6 +282,16 @@ export function ChatPanel({
             >
               <Icon name="refresh" className="size-3.5" />
               Phiên mới
+            </button>
+          )}
+          {onClose && (
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Đóng khung hỏi"
+              className="ml-auto inline-flex size-11 items-center justify-center rounded-lg text-slate hover:bg-surface hover:text-ink"
+            >
+              <Icon name="close" className="size-5" />
             </button>
           )}
         </div>
@@ -319,6 +336,8 @@ export function ChatPanel({
           </div>
         )}
       </div>
+
+      {onClose && evidence}
 
       {activeClient && lockedClientId && (
         <p className="flex flex-wrap items-center gap-x-2 border-b border-rule px-5 py-3 text-xs leading-5 text-slate sm:px-6">
@@ -414,7 +433,7 @@ export function ChatPanel({
           followLatest.current = isNearStudyBottom(event.currentTarget);
           if (followLatest.current) setNewContent(false);
         }}
-        className={`flex-1 space-y-5 overflow-y-auto px-5 py-2 sm:px-6 ${messages.length > 0 ? "max-h-[62dvh] min-h-[320px] py-6" : ""}`}
+        className={`flex-1 space-y-5 overflow-y-auto px-5 py-2 sm:px-6 ${messages.length > 0 ? `${onClose ? "min-h-60" : "max-h-[62dvh] min-h-[320px]"} py-6` : ""}`}
       >
         {messages.map((m, idx) =>
           m.role === "assistant" && !m.content && !busy ? null : (

@@ -781,6 +781,37 @@ header.workspace-toolbar .theme-picker-trigger {
     border-color 150ms,
     color 150ms;
 }
+header.workspace-toolbar .toolbar-button {
+  display: inline-flex;
+  min-width: 44px;
+  height: 44px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 0 14px;
+  border: 1px solid rgb(255 255 255 / 0.18);
+  border-radius: 12px;
+  background: rgb(255 255 255 / 0.06);
+  color: var(--toolbar-muted);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  transition:
+    background-color 150ms,
+    border-color 150ms,
+    color 150ms;
+}
+@media (max-width: 639px) {
+  header.workspace-toolbar .toolbar-button {
+    padding: 0;
+  }
+}
+header.workspace-toolbar .toolbar-button:focus-visible {
+  outline: 3px solid var(--mark);
+  outline-offset: 3px;
+}
+header.workspace-toolbar .toolbar-button:hover,
+header.workspace-toolbar .toolbar-button[aria-expanded="true"],
 header.workspace-toolbar .theme-picker-trigger:hover,
 header.workspace-toolbar .theme-picker-trigger[aria-expanded="true"] {
   border-color: rgb(255 255 255 / 0.34);
@@ -1250,6 +1281,51 @@ header.workspace-toolbar .theme-picker-trigger:focus-visible {
 .teaching-dialog[open] {
   display: flex;
   flex-direction: column;
+}
+.ask-drawer {
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: var(--sheet);
+  color: var(--ink);
+}
+.ask-drawer[open] {
+  display: flex;
+  flex-direction: column;
+}
+/* Docked column beside the page (opened with show() at 1280px and up). */
+.ask-drawer[open]:not(:modal) {
+  position: static;
+  flex-shrink: 0;
+  align-self: stretch;
+  width: clamp(26rem, 32vw, 32rem);
+  height: auto;
+  border-left: 1px solid var(--rule);
+}
+/* Sheet from the right edge on smaller screens; full width on phones. */
+.ask-drawer:modal {
+  position: fixed;
+  inset: 0 0 0 auto;
+  width: min(32rem, 100%);
+  height: 100dvh;
+  border-left: 1px solid var(--rule);
+  box-shadow: -12px 0 32px rgb(0 0 0 / 0.18);
+  transition: translate 220ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+@starting-style {
+  .ask-drawer:modal {
+    translate: 100% 0;
+  }
+}
+.ask-drawer::backdrop {
+  background: rgb(0 0 0 / 58%);
+}
+@media (prefers-reduced-motion: reduce) {
+  .ask-drawer:modal {
+    transition: none;
+  }
 }
 .teaching-dialog::backdrop {
   background: rgb(0 0 0 / 58%);

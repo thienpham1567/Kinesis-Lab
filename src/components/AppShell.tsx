@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
+import { ChatPanel } from "./ChatPanel";
 import { ThemePicker } from "./ThemePicker";
 import { Icon, type IconName } from "./WorkspaceUI";
 
@@ -44,6 +45,28 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const isActive = (href: string) =>
     path === href || path.startsWith(href + "/");
   const current = NAV.find((item) => isActive(item.href)) ?? NAV[0];
+  // A client record already has its own consult tab.
+  const askHidden = /^\/clients\/[^/]+/.test(path);
+  const askDialog = useRef<HTMLDialogElement>(null);
+  const askLauncher = useRef<HTMLButtonElement>(null);
+  const [askOpen, setAskOpen] = useState(false);
+  // Mount on first open so pages don't fetch client lists they never use; stay mounted to keep the conversation.
+  const [askMounted, setAskMounted] = useState(false);
+
+  const openAsk = () => {
+    const dialog = askDialog.current;
+    if (!dialog || dialog.open) return;
+    setAskMounted(true);
+    // Wide screens dock a column beside the page; smaller ones take a modal sheet.
+    if (window.matchMedia("(min-width: 1280px)").matches) dialog.show();
+    else dialog.showModal();
+    setAskOpen(true);
+  };
+  const closeAsk = () => askDialog.current?.close();
+
+  useEffect(() => {
+    if (askHidden) askDialog.current?.close();
+  }, [askHidden]);
 
   useEffect(() => {
     scrollRef.current?.scrollTo({ top: 0 });
@@ -129,6 +152,19 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </p>
 
             <div className="ml-auto flex shrink-0 items-center gap-2">
+              {!askHidden && (
+                <button
+                  ref={askLauncher}
+                  type="button"
+                  className="toolbar-button"
+                  aria-expanded={askOpen}
+                  aria-controls="ask-drawer"
+                  onClick={() => (askOpen ? closeAsk() : openAsk())}
+                >
+                  <Icon name="message" className="size-4" />
+                  <span className="max-sm:sr-only">Hỏi nhanh</span>
+                </button>
+              )}
               <ThemePicker />
             </div>
           </div>
@@ -156,6 +192,24 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               </div>
             </footer>
           </div>
+          <dialog
+            id="ask-drawer"
+            ref={askDialog}
+            className="ask-drawer"
+            aria-label="Hỏi nhanh"
+            onClose={() => {
+              setAskOpen(false);
+              const dialog = askDialog.current;
+              const focus = document.activeElement;
+              if (!focus || focus === document.body || dialog?.contains(focus)) askLauncher.current?.focus();
+            }}
+            onClick={(event) => {
+              // Backdrop clicks land on the dialog element itself.
+              if (event.target === event.currentTarget && event.currentTarget.matches(":modal")) closeAsk();
+            }}
+          >
+            {askMounted && <ChatPanel onClose={closeAsk} placeholder="Hỏi về giải phẫu, bài tập, bằng chứng hoặc một hồ sơ học viên…" />}
+          </dialog>
         </div>
       </div>
       <nav className="workspace-mobile-nav" aria-label="Điều hướng di động">
