@@ -52,7 +52,7 @@ function LoginForm({ onDone }: { onDone: () => void }) {
             );
         }}
       >
-        <h2 className="text-base font-semibold text-ink">Đăng nhập để học</h2>
+        <h2 className="text-xl font-semibold tracking-tight text-ink">Đăng nhập để học</h2>
         <p className="text-sm leading-6 text-slate">
           Tài liệu NCSF chỉ dành cho người có quyền truy cập. Nhập mật khẩu để
           tiếp tục.
@@ -101,7 +101,7 @@ function LoginForm({ onDone }: { onDone: () => void }) {
         </button>
       </form>
       <div className="border-t border-rule bg-cobalt-soft/40 p-5 sm:p-7 lg:border-l lg:border-t-0">
-        <h2 className="text-xl font-semibold tracking-tight text-ink">
+        <h2 className="text-base font-semibold text-ink">
           Một chỗ để đọc, ôn và tự kiểm tra.
         </h2>
         <p className="mt-3 max-w-prose text-sm leading-7 text-slate">
@@ -113,7 +113,7 @@ function LoginForm({ onDone }: { onDone: () => void }) {
             ["Đọc giáo trình", "Chọn chương, bài và mở trang cần tra cứu."],
             [
               "Đề cương ôn tập",
-              "Ôn theo chương, từng bài đề ôn tập và xem lại trang được trích dẫn.",
+              "Ôn theo chương và từng bài, xem lại trang được trích dẫn.",
             ],
             ["Đề thi thử", "Luyện tập với bộ đề trong thư viện."],
           ].map(([title, detail]) => (
@@ -184,7 +184,7 @@ export default function NcsfLibraryPage() {
           rel="noreferrer"
           className="button-secondary"
         >
-          Nguồn gốc
+          Nguồn tài liệu NCSF
           <Icon name="external" className="size-4" />
         </a>
         {authed && (

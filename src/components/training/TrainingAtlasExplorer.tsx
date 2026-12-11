@@ -251,7 +251,7 @@ export function TrainingAtlasExplorer({
                     <p className="mt-1 text-xs text-slate">{exercise.name}</p>
                   </div>
                   <button
-                    className="button-primary"
+                    className={showRecording ? "button-secondary" : "button-primary"}
                     aria-expanded={showRecording}
                     onClick={() => {
                       if (!showRecording) {
@@ -261,8 +261,8 @@ export function TrainingAtlasExplorer({
                       setShowRecording((v) => !v);
                     }}
                   >
-                    <Icon name="activity" className="size-4" />
-                    Ghi bài này
+                    <Icon name={showRecording ? "close" : "activity"} className="size-4" />
+                    {showRecording ? "Đóng chọn học viên" : "Ghi bài này"}
                   </button>
                 </div>
                 <ClinicalEvidencePanel

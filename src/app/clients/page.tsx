@@ -136,8 +136,8 @@ export default function ClientsPage() {
     }
   }
 
-  const matchingClients = clients.filter((client) =>
-    (statusFilter === "all" || clientStatus(client).level === statusFilter) &&
+  // Status counts follow the search so "Tất cả 1" never sits beside "0 / 1 hồ sơ".
+  const searchMatches = clients.filter((client) =>
     [
       client.name,
       client.goals,
@@ -148,15 +148,18 @@ export default function ClientsPage() {
       .toLocaleLowerCase("vi")
       .includes(query.trim().toLocaleLowerCase("vi")),
   );
-  const referralCount = clients.filter(
+  const matchingClients = searchMatches.filter(
+    (client) => statusFilter === "all" || clientStatus(client).level === statusFilter,
+  );
+  const referralCount = searchMatches.filter(
     (client) => clientStatus(client).level === "referral",
   ).length;
-  const cautionCount = clients.filter(
+  const cautionCount = searchMatches.filter(
     (client) => clientStatus(client).level === "caution",
   ).length;
 
   const statusFilters = [
-    { id: "all", label: "Tất cả", count: clients.length },
+    { id: "all", label: "Tất cả", count: searchMatches.length },
     { id: "caution", label: STATUS_LABELS.caution, count: cautionCount },
     { id: "referral", label: STATUS_LABELS.referral, count: referralCount },
   ] as const;
@@ -298,7 +301,7 @@ export default function ClientsPage() {
         >
           <SectionHeading title="Danh sách học viên">
             <span className="font-mono text-xs text-slate">
-              {loading ? "Đang tải…" : listError ? "Chưa tải được danh sách" : `${matchingClients.length} / ${clients.length} hồ sơ`}
+              {loading ? null : listError ? "Chưa tải được danh sách" : `${matchingClients.length} / ${clients.length} hồ sơ`}
             </span>
           </SectionHeading>
           <div className="relative">
@@ -403,7 +406,7 @@ export default function ClientsPage() {
               </div>
             ) : null}
           </div>
-          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-1 2xl:grid-cols-2">
+          <div className={`grid gap-4 md:grid-cols-2 ${formOpen ? "xl:grid-cols-1" : ""} 2xl:grid-cols-2`}>
             {matchingClients.map((client) => (
               <ClientRecordCard key={client.id} client={client} />
             ))}

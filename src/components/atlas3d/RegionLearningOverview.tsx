@@ -22,9 +22,9 @@ export function RegionLearningOverview({
   return (
     <div className="space-y-5">
       <div>
-        <p className="font-mono text-xs text-cobalt">01 / {areaLabel}</p>
+        <p className="text-xs font-semibold text-slate">{areaLabel}</p>
         <h3 className="mt-2 text-xl font-bold tracking-tight text-ink">
-          Đọc cấu trúc qua từng lớp.
+          Đọc cấu trúc qua từng lớp
         </h3>
         <p className="mt-2 text-xs leading-6 text-slate">
           Tra tên ở thanh tìm kiếm phía trên mô hình. Chọn lớp quan sát trên

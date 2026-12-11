@@ -56,9 +56,9 @@ test("the app toolbar keeps navigation, the theme picker and the ask launcher wi
   }
 });
 
-test("a client record hides the ask launcher because it has its own consult tab", () => {
+test("a client record hides the ask launcher but keeps its slot so the toolbar does not shift", () => {
   const html = renderToStaticMarkup(
     React.createElement(shell("/clients/fixture-id"), null, "Workspace content"),
   );
-  assert.doesNotMatch(html, /aria-controls="ask-drawer"/);
+  assert.match(html, /<button[^>]*class="toolbar-button invisible"[^>]*aria-controls="ask-drawer"[^>]*disabled=""/);
 });

@@ -152,19 +152,19 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </p>
 
             <div className="ml-auto flex shrink-0 items-center gap-2">
-              {!askHidden && (
-                <button
-                  ref={askLauncher}
-                  type="button"
-                  className="toolbar-button"
-                  aria-expanded={askOpen}
-                  aria-controls="ask-drawer"
-                  onClick={() => (askOpen ? closeAsk() : openAsk())}
-                >
-                  <Icon name="message" className="size-4" />
-                  <span className="max-sm:sr-only">Hỏi nhanh</span>
-                </button>
-              )}
+              {/* Hidden, not removed, on client records so the toolbar nav keeps its position. */}
+              <button
+                ref={askLauncher}
+                type="button"
+                className={`toolbar-button ${askHidden ? "invisible" : ""}`}
+                aria-expanded={askOpen}
+                aria-controls="ask-drawer"
+                disabled={askHidden}
+                onClick={() => (askOpen ? closeAsk() : openAsk())}
+              >
+                <Icon name="message" className="size-4" />
+                <span className="max-sm:sr-only">Hỏi nhanh</span>
+              </button>
               <ThemePicker />
             </div>
           </div>
