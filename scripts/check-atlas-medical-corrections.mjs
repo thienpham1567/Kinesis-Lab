@@ -59,6 +59,7 @@ const expectedChanges = [
   ['za-119decb9d97f za-c50e8a3180cf', 'anatomicalTissueLabel', 'Dải chậu–chày · phần fascia lata'],
   ['za-9cf0878d5d75', 'anatomicalTissueLabel', 'Sụn giáp'],
   ['za-13ac05d8d27f za-ac2287df247e', 'english', 'Buccinator'],
+  ['za-4cd7ec615c84 za-898fb398bf6e', 'latin', 'Capsulae articulares articulationum metatarsophalangearum'],
 ];
 const englishCorrectionIds = new Set(['za-13ac05d8d27f', 'za-ac2287df247e']);
 const englishCorrections = corrections.filter(record => Object.hasOwn(record.changes, 'english'));

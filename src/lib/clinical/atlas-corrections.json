@@ -393,5 +393,31 @@
     "access": "Sửa cách viết English từ Bucinator thành Buccinator ở runtime; manifest và nhãn nguồn giữ nguyên, sourceMetadata giữ English gốc. Không sửa Latin hay gán mã FIPAT.",
     "basis": "textbook-name-spelling",
     "reviewedBy": null
+  },
+  {
+    "id": "latin-metatarsophalangeal-capsules",
+    "structureIds": [
+      "za-4cd7ec615c84",
+      "za-898fb398bf6e"
+    ],
+    "expected": {
+      "english": "Articular capsules of metatarsophalangeal joints",
+      "latin": "Capsulae articulareae articulationes glenohumerae"
+    },
+    "changes": {
+      "latin": "Capsulae articulares articulationum metatarsophalangearum"
+    },
+    "sources": [
+      {
+        "title": "FIPAT Terminologia Anatomica 2, v2.07, Part 2",
+        "url": "https://cdn.dal.ca/content/dam/dalhousie/pdf/library/FIPAT/TA2/FIPAT-TA2-Part-2.pdf",
+        "checkedAt": "2026-12-14",
+        "access": "Mục 1964 Articulationes metatarsophalangeae (PDF tr. 51), mục 1536 Capsula articularis và mục 1764 Articulatio glenohumeralis (PDF tr. 44), đọc trong rà soát thuật ngữ 14/12. Báo cáo: reports/content-review-2026-12-14/02-terminology.md."
+      }
+    ],
+    "checkedAt": "2026-12-14",
+    "access": "Latin nguồn gọi tên khớp vai cho bao khớp bàn–ngón chân. Tên thay thế ghép từ hai mục TA2; TA2 không có mục riêng cho bao khớp này nên không gán mã TA2 chuẩn. Không xác nhận hình học mesh.",
+    "basis": "composed-terminology-entries",
+    "reviewedBy": null
   }
 ]

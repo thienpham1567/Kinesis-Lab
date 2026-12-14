@@ -62,7 +62,12 @@ const SEED: StoreShape = {
       red_flags: {
         parq: {
           chest: false,
+          breath: false,
           dizzy: false,
+          cardio_signs: false,
+          metabolic_renal: false,
+          inactive: false,
+          pregnancy: false,
           heart: true,
           joint: true,
           meds: true,
@@ -107,7 +112,12 @@ const SEED: StoreShape = {
       red_flags: {
         parq: {
           chest: false,
+          breath: false,
           dizzy: false,
+          cardio_signs: false,
+          metabolic_renal: false,
+          inactive: false,
+          pregnancy: false,
           heart: false,
           joint: true,
           meds: true,

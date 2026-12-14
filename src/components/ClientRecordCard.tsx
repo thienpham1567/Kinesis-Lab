@@ -5,7 +5,7 @@ import type { CSSProperties } from "react";
 import { Icon } from "@/components/WorkspaceUI";
 import { useTheme } from "@/components/ThemeProvider";
 import SpotlightCard from "@/components/reactbits/SpotlightCard";
-import { PARQ_ITEMS } from "@/lib/clinical/safety";
+import { screeningLevel } from "@/lib/clinical/safety";
 import type { Client } from "@/lib/types";
 
 export const STATUS_LABELS = {
@@ -23,33 +23,23 @@ export function clientMeta(client: Client) {
 }
 
 export function clientStatus(client: Client) {
-  const parq = client.red_flags?.parq ?? {};
-  const redNight =
-    parq.red_night === true || parq.chest === true || parq.dizzy === true;
-  const hasCaution =
-    (client.medical_conditions?.length ?? 0) > 0 ||
-    (client.medications?.length ?? 0) > 0 ||
-    (client.orthopedic_issues?.length ?? 0) > 0 ||
-    PARQ_ITEMS.some((question) => parq[question.id] === true);
-  const screeningComplete = PARQ_ITEMS.every(
-    (question) => typeof parq[question.id] === "boolean",
-  );
+  const { level, screeningComplete } = screeningLevel(client);
 
-  const status = redNight
+  const status = level === "referral"
     ? {
         level: "referral",
         label: STATUS_LABELS.referral,
         className: "border-crimson/25 bg-crimson-soft text-ink",
         icon: "alert" as const,
       }
-    : hasCaution
+    : level === "caution"
       ? {
           level: "caution",
           label: STATUS_LABELS.caution,
           className: "border-caution/25 bg-caution-soft text-ink",
           icon: "activity" as const,
         }
-      : !screeningComplete ? {
+      : level === "incomplete" ? {
           level: "incomplete",
           label: STATUS_LABELS.incomplete,
           className: "border-rule bg-canvas text-slate",

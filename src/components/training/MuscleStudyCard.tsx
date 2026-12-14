@@ -12,30 +12,21 @@ export function MuscleStudyCard({
 }) {
   return (
     <section
-      className="panel min-w-0 space-y-4 p-4 sm:p-5"
+      className={compact ? "min-w-0 space-y-4" : "panel min-w-0 space-y-4 p-4 sm:p-5"}
       aria-label={`Giải phẫu ${muscle.name}`}
     >
-      <header className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <p className="meta-label">Giải phẫu chức năng</p>
-          <h3 className="mt-1 text-lg font-semibold text-ink">{muscle.name}</h3>
-          <p className="mt-1 text-xs italic text-slate">{muscle.latinName}</p>
-        </div>
-        <Link href={atlasGroupHref(muscle.id)} className="button-secondary">
-          Khám phá nhóm cơ 3D ↗
-        </Link>
-      </header>
-      <p className="text-sm leading-6 text-ink">{muscle.summary}</p>
-      {!compact && muscle.hypertrophyScience && (
-        <div className="rounded-lg border border-rule bg-canvas px-3.5 py-3">
-          <p className="text-xs font-semibold text-cobalt">
-            Bối cảnh nghiên cứu & ứng dụng
-          </p>
-          <p className="mt-1 text-xs leading-6 text-ink">
-            {muscle.hypertrophyScience}
-          </p>
-        </div>
+      {!compact && (
+        <header className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h3 className="text-lg font-semibold text-ink">{muscle.name}</h3>
+            <p className="mt-1 text-xs italic text-slate">{muscle.latinName}</p>
+          </div>
+          <Link href={atlasGroupHref(muscle.id)} className="button-secondary">
+            Khám phá nhóm cơ 3D →
+          </Link>
+        </header>
       )}
+      <p className="max-w-[72ch] text-sm leading-6 text-ink">{muscle.summary}</p>
       <ClinicalEvidencePanel evidence={MUSCLE_GROUP_EVIDENCE[muscle.id]} />
       <div className="divide-y divide-rule">
         {muscle.subdivisions.map((s, index) => (
@@ -106,10 +97,12 @@ export function MuscleStudyCard({
           ))}
         </div>
       )}
-      <p className="border-t border-rule pt-3 text-xs leading-5 text-slate">
-        Mô tả theo nhóm cơ và tài liệu được liệt kê. Mesh 3D minh họa cấu trúc từ
-        mô hình nguồn; không thể hiện điểm bám hoặc đường sợi đo trên từng người.
-      </p>
+      {!compact && (
+        <p className="border-t border-rule pt-3 text-xs leading-5 text-slate">
+          Mô tả theo nhóm cơ và tài liệu được liệt kê. Mô hình 3D minh họa cấu trúc
+          từ nguồn; không thể hiện điểm bám hoặc đường sợi đo trên từng người.
+        </p>
+      )}
     </section>
   );
 }

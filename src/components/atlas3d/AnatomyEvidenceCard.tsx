@@ -1,5 +1,7 @@
 import { getStructureAnatomyEvidence } from "@/lib/clinical/structure-anatomy-evidence";
 
+const dateLabel = (date: string) => date.split("-").reverse().join("/");
+
 export default function AnatomyEvidenceCard({
   structureId,
 }: {
@@ -10,15 +12,12 @@ export default function AnatomyEvidenceCard({
   const sources = new Map(record.sources.map((source) => [source.id, source]));
   const numbers = new Map(record.sources.map((source, i) => [source.id, i + 1]));
   return (
-    <section
-      className="mt-5 border-t border-rule pt-4"
-      aria-label={`Giải phẫu có nguồn của ${record.name}`}
-    >
-      <p className="meta-label">Giải phẫu có nguồn · {record.name}</p>
-      <p className="mt-2 text-xs leading-5 text-slate">
-        Đối chiếu tài liệu:{" "}
-        {record.literatureCheckedAt.split("-").reverse().join("/")}. Các nguồn
-        mô tả giải phẫu đại thể; không xác nhận tọa độ điểm bám hoặc hướng sợi trên mesh.
+    <section aria-label={`Giải phẫu có nguồn của ${record.name}`}>
+      <h4 className="text-sm font-semibold text-ink">Giải phẫu theo tài liệu</h4>
+      <p className="mt-1 text-xs leading-5 text-slate">
+        Đối chiếu ngày {dateLabel(record.literatureCheckedAt)}. Tài liệu mô tả
+        giải phẫu đại thể; mô hình 3D không xác nhận điểm bám, hướng sợi hay
+        độ dày mô thật.
       </p>
       <dl className="mt-3 space-y-3 text-xs leading-6">
         {record.claims.map((fact) => (
@@ -32,7 +31,7 @@ export default function AnatomyEvidenceCard({
                   href={sources.get(id)!.url}
                   target="_blank"
                   rel="noreferrer"
-                  className="ml-1 font-mono text-cobalt underline underline-offset-2"
+                  className="ml-0.5 inline-flex min-h-6 min-w-6 items-center justify-center font-mono text-cobalt underline underline-offset-2"
                   aria-label={"Nguồn " + numbers.get(id) + " cho " + fact.label}
                 >
                   [{numbers.get(id)}]
@@ -43,8 +42,8 @@ export default function AnatomyEvidenceCard({
         ))}
       </dl>
       <details className="mt-4 border-t border-rule pt-3">
-        <summary className="min-h-9 text-xs font-semibold text-ink">
-          Nguồn & phạm vi đối chiếu
+        <summary className="min-h-11 cursor-pointer py-3 text-xs font-semibold text-cobalt">
+          Nguồn & phạm vi đối chiếu ({record.sources.length})
         </summary>
         <ol className="mt-2 space-y-2 text-xs leading-5">
           {record.sources.map((source) => (
@@ -58,7 +57,7 @@ export default function AnatomyEvidenceCard({
                 [{numbers.get(source.id)}] {source.title}
               </a>
               <p className="mt-0.5 text-slate">
-                Đối chiếu {source.checkedAt}: {source.access}
+                Đối chiếu {dateLabel(source.checkedAt)}: {source.access}
               </p>
             </li>
           ))}
@@ -72,7 +71,7 @@ export default function AnatomyEvidenceCard({
                 href={sources.get(id)!.url}
                 target="_blank"
                 rel="noreferrer"
-                className="ml-1 text-cobalt underline underline-offset-2"
+                className="ml-0.5 inline-flex min-h-6 min-w-6 items-center justify-center font-mono text-cobalt underline underline-offset-2"
                 aria-label={"Nguồn " + numbers.get(id) + " về cấu trúc cơ và gân"}
               >
                 [{numbers.get(id)}]
@@ -86,8 +85,7 @@ export default function AnatomyEvidenceCard({
           ))}
         </ul>
         <p className="mt-2 text-xs leading-6 text-slate">
-          {record.fiberMapping.reason} Nhãn 3D chỉ chỉ vùng vật liệu của mô hình
-          nguồn, không xác nhận điểm nguyên ủy, bám tận hay độ dày mô thật.
+          {record.fiberMapping.reason}
         </p>
       </details>
     </section>

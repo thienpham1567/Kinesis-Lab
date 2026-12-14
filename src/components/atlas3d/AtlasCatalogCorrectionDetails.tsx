@@ -65,10 +65,12 @@ export function AtlasCatalogCorrectionDetails({ structure }: { structure: AtlasS
   if (!corrections.length) return null;
 
   return (
-    <section className="min-w-0 space-y-3 rounded-lg border border-rule bg-canvas p-3 text-xs leading-6 text-slate" aria-label="Hiệu chỉnh catalog có nguồn">
-      <h4 className="font-semibold text-ink">Hiệu chỉnh catalog có nguồn</h4>
+    <details className="min-w-0 border-t border-rule pt-1 text-xs leading-6 text-slate">
+      <summary className="min-h-11 cursor-pointer py-3 font-semibold text-cobalt">
+        Tên hoặc vị trí đã sửa so với mô hình nguồn ({corrections.length})
+      </summary>
       {corrections.map((correction) => (
-        <div key={correction.id} className="min-w-0 space-y-3 border-t border-rule pt-3">
+        <div key={correction.id} className="min-w-0 space-y-3 border-t border-rule py-3">
           {correctionRows(correction, structure).map((row) => (
             <div key={row.label} className="space-y-2">
               <h5 className="font-semibold text-ink">{row.label}</h5>
@@ -77,7 +79,7 @@ export function AtlasCatalogCorrectionDetails({ structure }: { structure: AtlasS
                   <dt>{row.tissue ? "Nhãn vật liệu trong mô hình nguồn" : "Dữ liệu nguồn nguyên bản"}</dt>
                   <dd className="text-ink">{row.before}</dd>
                 </div>
-                <div className="border-l-2 border-cobalt pl-2">
+                <div>
                   <dt>{row.tissue ? "Danh tính đã đối chiếu trong tài liệu" : "Hiển thị sau hiệu chỉnh"}</dt>
                   <dd className={`font-medium text-ink ${row.label === "Tên Latin" ? "italic" : ""}`}>{row.after}</dd>
                 </div>
@@ -97,9 +99,9 @@ export function AtlasCatalogCorrectionDetails({ structure }: { structure: AtlasS
           </ul>
         </div>
       ))}
-      <p className="border-t border-rule pt-2">
-        Hiệu chỉnh này chỉ áp dụng cho cấu trúc đang chọn. Nhóm hiển thị và vật liệu nguồn vẫn được giữ riêng; không xác nhận hình học, phân lớp mô học hay mọi cấu trúc cùng nhóm. Chưa có đánh giá độc lập của chuyên gia được ghi nhận.
+      <p className="border-t border-rule py-2">
+        Hiệu chỉnh này chỉ áp dụng cho cấu trúc đang chọn; không xác nhận hình học, phân lớp mô học hay các cấu trúc cùng nhóm. Chưa có đánh giá độc lập của chuyên gia được ghi nhận.
       </p>
-    </section>
+    </details>
   );
 }

@@ -15,7 +15,6 @@ import { atlasAreaHref, regionLearningSteps } from "./region-learning";
 import { EmptyState, Icon, LoadingState } from "@/components/WorkspaceUI";
 import { useTheme } from "@/components/ThemeProvider";
 import { AtlasStructureName } from "./AtlasStructureName";
-import { AtlasTerminologySources } from "./AtlasTerminologySources";
 import { AtlasCatalogCorrectionDetails } from "./AtlasCatalogCorrectionDetails";
 import {
   ATLAS_AREAS,
@@ -558,98 +557,81 @@ export default function Atlas3DExplorer({
       aria-live="polite"
     >
       {selected ? (
-        <div className="min-w-0 space-y-4 break-words">
-          <div>
-            <p className="meta-label">Cấu trúc đã chọn</p>
-            <h3 className="mt-1 text-lg font-semibold tracking-tight text-ink">
+        <div className="min-w-0 space-y-5 break-words">
+          <header>
+            <h3 className="text-lg font-semibold tracking-tight text-ink">
               <AtlasStructureName structure={selected} />
             </h3>
-            <dl className="mt-3 space-y-2 text-xs leading-5">
-              <div>
-                <dt className="text-slate">Tên nguồn · English</dt>
-                <dd className="font-medium text-ink">{selected.sourceMetadata?.english ?? selected.english}</dd>
-              </div>
-              {selected.latin && (
-                <div>
-                  <dt className="text-slate">Latin</dt>
-                  <dd className="italic text-ink">{selected.sourceMetadata?.latin ?? selected.latin}</dd>
-                </div>
-              )}
-              <div>
-                <dt className="text-slate">Nhóm hiển thị</dt>
-                <dd className="text-ink">
-                  {
-                    ATLAS_LAYERS.find((layer) => layer.id === selected.layer)
-                      ?.label
-                  }{" "}
-                  · {sideLabel(selected)}
-                </dd>
-              </div>
-            </dl>
-          </div>
-          <AtlasTerminologySources key={selected.english} english={selected.english} />
-          <AtlasCatalogCorrectionDetails structure={selected} />
+            {selected.latin && (
+              <p lang="la" className="mt-1 text-xs italic leading-5 text-slate">
+                {selected.latin}
+              </p>
+            )}
+            <p className="mt-1 text-xs leading-5 text-slate">
+              {ATLAS_LAYERS.find((layer) => layer.id === selected.layer)?.label}
+              {" · "}
+              {sideLabel(selected)}
+            </p>
+          </header>
           <AtlasGeometryNote structureId={selected.id} />
           <AnatomyEvidenceCard structureId={selected.id} />
           {muscleGroup && (
-            <section className="space-y-3" aria-label="Nhóm cơ liên quan">
-              <h4 className="meta-label">Nhóm cơ liên quan</h4>
+            <section className="space-y-3 border-t border-rule pt-4" aria-labelledby={`${selected.id}-group`}>
+              <h4 id={`${selected.id}-group`} className="text-sm font-semibold text-ink">
+                Thuộc nhóm cơ: {muscleGroup.name}
+              </h4>
               <p className="text-xs leading-5 text-slate">
-                Nội dung dưới đây mô tả cả nhóm cơ, không phải nguyên ủy, bám tận
-                hay thần kinh riêng của cấu trúc đang chọn.
+                Phần này mô tả cả nhóm theo tài liệu bên dưới, không phải nguyên
+                ủy, bám tận hay thần kinh riêng của cấu trúc đang chọn. Mô hình 3D
+                không thể hiện điểm bám hay hướng sợi đo trên từng người.
               </p>
+              <MuscleStudyCard muscle={muscleGroup} compact />
               <Link
                 href={trainingHref("muscle", muscleGroup.id)}
-                className="button-primary w-full"
+                className="button-secondary w-full"
               >
                 Giải phẫu nhóm & bài tập liên quan →
               </Link>
-              <MuscleStudyCard muscle={muscleGroup} compact />
             </section>
           )}
-          <div className="border-t border-rule pt-3">
-            <p className="text-xs font-semibold text-ink">
-              Độ dày ước lượng từ hình học
-            </p>
-            {selected.thickness ? (
-              <>
-                <p className="mt-2 text-xs leading-5 text-slate">
-                  Trung vị {thicknessMillimeters(selected.thickness.p50)} mm ·
-                  Khoảng {thicknessMillimeters(selected.thickness.min)}–
-                  {thicknessMillimeters(selected.thickness.max)} mm. Tính được{" "}
-                  {(
-                    (selected.thickness.validVertices /
-                      selected.thickness.vertices) *
-                    100
-                  ).toFixed(1)}
-                  % đỉnh lưới.
-                </p>
-                <button
-                  type="button"
-                  className="button-secondary mt-3 w-full"
-                  disabled={!selectedVisible && thicknessId !== selected.id}
-                  aria-pressed={thicknessId === selected.id}
-                  onClick={() =>
-                    setThicknessId((current) =>
-                      current === selected.id ? null : selected.id,
-                    )
-                  }
-                >
-                  {thicknessId === selected.id
-                    ? "Tắt bản đồ độ dày"
-                    : "Xem bản đồ độ dày"}
-                </button>
-                <p className="mt-2 text-xs leading-5 text-slate">
-                  Ước lượng khoảng cách đến mặt đối diện của lưới 3D. Không phải
-                  số đo mô thật; không thể hiện bề dày lớp sụn hay gân riêng.
-                </p>
-              </>
-            ) : (
+          {selected.thickness && (
+            <section className="border-t border-rule pt-4" aria-labelledby={`${selected.id}-thickness`}>
+              <h4 id={`${selected.id}-thickness`} className="text-sm font-semibold text-ink">
+                Độ dày ước lượng từ mô hình 3D
+              </h4>
               <p className="mt-2 text-xs leading-5 text-slate">
-                Chưa có bản đồ cho cấu trúc này. Hiện có 10 mẫu vùng hông.
+                Trung vị {thicknessMillimeters(selected.thickness.p50)} mm ·
+                Khoảng {thicknessMillimeters(selected.thickness.min)}–
+                {thicknessMillimeters(selected.thickness.max)} mm. Tính được ở{" "}
+                {(
+                  (selected.thickness.validVertices /
+                    selected.thickness.vertices) *
+                  100
+                ).toFixed(1)}
+                % điểm bề mặt.
               </p>
-            )}
-          </div>
+              <button
+                type="button"
+                className="button-secondary mt-3 w-full"
+                disabled={!selectedVisible && thicknessId !== selected.id}
+                aria-pressed={thicknessId === selected.id}
+                onClick={() =>
+                  setThicknessId((current) =>
+                    current === selected.id ? null : selected.id,
+                  )
+                }
+              >
+                {thicknessId === selected.id
+                  ? "Tắt bản đồ độ dày"
+                  : "Xem bản đồ độ dày"}
+              </button>
+              <p className="mt-2 text-xs leading-5 text-slate">
+                Khoảng cách đến mặt đối diện của mô hình 3D. Không phải số đo mô
+                thật; không thể hiện bề dày lớp sụn hay gân riêng.
+              </p>
+            </section>
+          )}
+          <AtlasCatalogCorrectionDetails structure={selected} />
           <div className="space-y-2 border-t border-rule pt-3">
             <button
               type="button"
@@ -1095,7 +1077,7 @@ export default function Atlas3DExplorer({
 
         <AtlasLearningInspector
           key={`${area}-${learning.step}`}
-          defaultTab={searchTargetIds.size ? "structures" : "overview"}
+          defaultTab={selectedId ? "knowledge" : searchTargetIds.size ? "structures" : "overview"}
           selectedId={selectedId}
           overview={
             <RegionLearningOverview

@@ -593,3 +593,15 @@ test("source contexts accept reordered JSON objects while rejecting forged neste
     assert.throws(() => sources.validateSourceContext(changed));
   }
 });
+test("AI proposal is refused server-side while screening says referral", async () => {
+  const f = routeFixture({
+    raw: "{}",
+    initialStore: {
+      clients: [{ id: "client-1", name: "Synthetic", red_flags: { parq: { chest: true } } }],
+    },
+  });
+  const res = await f.routes.propose.POST(f.req({ client_id: "client-1", draft: valid() }));
+  assert.equal(res.status, 409);
+  assert.match((await res.json()).error, /Cần chuyển khám bác sĩ/);
+  assert.equal(f.calls.length, 0, "model must not be called");
+});

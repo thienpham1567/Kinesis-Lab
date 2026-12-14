@@ -2,6 +2,8 @@ import {PAIN_SITE_CULPRIT_MAP, type PainSiteId} from '@/lib/clinical/trigger-poi
 import {MusclePlateCredit} from './MusclePlateCredit';
 
 type BodySide='both'|'anterior'|'posterior';
+// The plate is always drawn on white, so pins keep the light palette (cobalt #716454, ink #554c41) in both themes.
+const PIN='#716454', PIN_INK='#554c41';
 
 /** Symptom-region navigation only. No trigger coordinates, referral shapes or muscle footprints. */
 export function TriggerPainLocator({selectedId,side,onSide,onSelect}: {
@@ -11,7 +13,7 @@ export function TriggerPainLocator({selectedId,side,onSide,onSelect}: {
     <section aria-label="Chọn vùng triệu chứng" className="space-y-3">
       <header>
         <h2 className="font-display text-sm font-bold text-ink">Vùng triệu chứng để tra cứu</h2>
-        <p className="mt-1 text-xs leading-5 text-slate">Chọn tên vùng ở phía trên hoặc vùng tô trên hình. Màu tô là vùng tra cứu do app biên soạn.</p>
+        <p className="mt-1 text-xs leading-5 text-slate">Chọn tên vùng ở phía trên hoặc số trên hình. Màu tô là vùng tra cứu do app biên soạn.</p>
       </header>
       <div role="group" aria-label="Mặt cơ thể" className="inline-flex rounded-md border border-rule bg-canvas p-1 text-xs">
         {([{id:'both',label:'2 mặt'},{id:'anterior',label:'Trước'},{id:'posterior',label:'Sau'}] as const).map(item=>(
@@ -25,14 +27,23 @@ export function TriggerPainLocator({selectedId,side,onSide,onSelect}: {
             <figcaption className="p-2 text-center text-xs font-semibold text-slate">{view==='anterior'?'Mặt trước':'Mặt sau'}</figcaption>
             <svg viewBox="0 0 900 1620" className={`w-full bg-white ${side==='both'?'max-h-[340px]':'max-h-[520px]'}`} role="group" aria-label={`Vùng triệu chứng — ${view==='anterior'?'trước':'sau'}`}>
               <image href={`/anatomy/muscles-${view}.png`} x="0" y="0" width="900" height="1620"/>
-              {PAIN_SITE_CULPRIT_MAP.filter(site=>site.view===view).map(site=>(
-                <path key={site.id} d={site.zoneD} fill={site.id===selectedId?'var(--color-caution)':'transparent'} fillOpacity={0.2}
-                  stroke="var(--color-caution)" strokeWidth={site.id===selectedId?5:3} className="cursor-pointer"
-                  role="button" tabIndex={0} aria-label={`Tra cứu: ${site.shortName}`} aria-pressed={site.id===selectedId}
-                  onClick={()=>onSelect(site.id)} onKeyDown={event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();onSelect(site.id);}}}>
-                  <title>{site.name}</title>
-                </path>
-              ))}
+              {PAIN_SITE_CULPRIT_MAP.filter(site=>site.view===view).map(site=>{
+                const n=PAIN_SITE_CULPRIT_MAP.indexOf(site)+1, selected=site.id===selectedId;
+                // Numbered pin with a large invisible hit circle; numbers match the region chips.
+                return (
+                  <g key={site.id} role="button" tabIndex={0} aria-label={`${n}. Tra cứu: ${site.shortName}`} aria-pressed={selected}
+                    className="group cursor-pointer outline-none"
+                    onClick={()=>onSelect(site.id)} onKeyDown={event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();onSelect(site.id);}}}>
+                    <title>{site.name}</title>
+                    <path d={site.zoneD} fill={PIN} fillOpacity={selected?0.28:0.1} stroke={PIN} strokeWidth={selected?7:4}/>
+                    <circle cx={site.pinX} cy={site.pinY} r={72} fill="transparent"/>
+                    <circle cx={site.pinX} cy={site.pinY} r={50} fill="none" stroke={PIN_INK} strokeWidth={6} className="opacity-0 group-focus-visible:opacity-100"/>
+                    <circle cx={site.pinX} cy={site.pinY} r={34} fill={selected?PIN:'#ffffff'} stroke={PIN} strokeWidth={6}/>
+                    <text x={site.pinX} y={site.pinY} textAnchor="middle" dominantBaseline="central" fontSize={40} fontWeight={700}
+                      fill={selected?'#ffffff':PIN} aria-hidden="true">{n}</text>
+                  </g>
+                );
+              })}
             </svg>
           </figure>
         ))}

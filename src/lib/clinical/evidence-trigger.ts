@@ -43,14 +43,14 @@ export const TRIGGER_EVIDENCE_SOURCES = {
   safety: source("NCCIH. Massage Therapy: What You Need To Know", "https://www.nccih.nih.gov/health/massage-therapy-what-you-need-to-know", "Public guidance, risks and tips sections; rare nerve injury, clot and fracture reports; do not delay medical assessment"),
   nerveInjury: source("Chang et al. (2015). Massage-induced brachial plexus injury", "https://pubmed.ncbi.nlm.nih.gov/25212519/", "PubMed bibliographic record and abstract; a case report demonstrates possibility, not incidence"),
   psoasAnatomy: source("StatPearls. Anatomy, Bony Pelvis and Lower Limb: Psoas Major", "https://www.ncbi.nlm.nih.gov/books/NBK535418/", "Official indexed Structure/Function and Fascial Relationship passages on lumbo-pelvic and inguinal relations, nerves/vessels; direct page challenged; no point-location measurements or diagnostic accuracy inferred"),
-  chest: source("NHS. Chest pain", "https://www.nhs.uk/symptoms/chest-pain/", "Public guidance: immediate action and medical assessment advice"),
-  dvt: source("NHS. DVT (deep vein thrombosis)", "https://www.nhs.uk/conditions/deep-vein-thrombosis-dvt/", "Public guidance: leg pain/swelling needs urgent assessment; chest pain or breathlessness with DVT symptoms needs emergency help"),
+  chest: source("NHS. Chest pain", "https://www.nhs.uk/symptoms/chest-pain/", "Public guidance \"Call 999\" list: sudden chest pain that does not go away, pain spreading to arms, neck, jaw, stomach or back, or with sweating, nausea, light-headedness or breathlessness; rechecked 2026-12-14 content review (reports/content-review-2026-12-14/04-trigger-points.md)", "2026-12-14"),
+  dvt: source("NHS. DVT (deep vein thrombosis)", "https://www.nhs.uk/conditions/deep-vein-thrombosis-dvt/", "Public guidance: pain/swelling in one leg, usually calf or thigh, needs urgent assessment; chest pain or breathlessness with DVT symptoms needs emergency help; rechecked 2026-12-14 content review (reports/content-review-2026-12-14/04-trigger-points.md)", "2026-12-14"),
   openstaxGirdle: source("OpenStax Anatomy and Physiology 2e, §11.5 Muscles of the Pectoral Girdle and Upper Limbs", "https://openstax.org/books/anatomy-and-physiology-2e/pages/11-5-muscles-of-the-pectoral-girdle-and-upper-limbs", "Text on anterior/posterior girdle muscles, rotator cuff and infraspinatus position; Figure 11.22 caption", "2026-10-22"),
   openstaxAbdomen: source("OpenStax Anatomy and Physiology 2e, §11.4 Axial Muscles of the Abdominal Wall and Thorax", "https://openstax.org/books/anatomy-and-physiology-2e/pages/11-4-axial-muscles-of-the-abdominal-wall-and-thorax", "Sentence on the posterior abdominal wall (psoas major, iliacus, quadratus lumborum)", "2026-10-22"),
   openstaxLowerLimb: source("OpenStax Anatomy and Physiology 2e, §11.6 Appendicular Muscles of the Pelvic Girdle and Lower Limbs", "https://openstax.org/books/anatomy-and-physiology-2e/pages/11-6-appendicular-muscles-of-the-pelvic-girdle-and-lower-limbs", "Text on gluteal layers, deep lateral rotators, TFL, vastus lateralis and calf layers", "2026-10-22"),
   shoulderSafety: source("NHS. Shoulder pain", "https://www.nhs.uk/symptoms/shoulder-pain/", "Public guidance: self-care principles and non-urgent/urgent assessment sections; no muscle-specific protocol inferred"),
   kneeSafety: source("NHS. Knee pain", "https://www.nhs.uk/symptoms/knee-pain/", "Public guidance: urgent assessment for inability to bear weight, severe swelling, locking and hot/red knee with fever"),
-  backSafety: source("NHS. Back pain", "https://www.nhs.uk/conditions/back-pain/", "Public guidance: urgent and emergency symptom lists, including bladder/bowel change and saddle sensory loss"),
+  backSafety: source("NHS. Back pain", "https://www.nhs.uk/conditions/back-pain/", "Public guidance: urgent and emergency symptom lists, including bladder/bowel change, saddle sensory loss, pain/tingling/weakness/numbness in both legs, sexual-function change and back pain with chest pain; rechecked 2026-12-14 content review (reports/content-review-2026-12-14/04-trigger-points.md)", "2026-12-14"),
   abdominalSafety: source("NHS. Stomach ache", "https://www.nhs.uk/symptoms/stomach-ache/", "Public guidance: urgent symptoms and emergency care for sudden/severe abdominal pain; no psoas diagnosis inferred"),
   headacheSafety: source("NHS. Headaches", "https://www.nhs.uk/symptoms/headaches/", "Public guidance: urgent headache with jaw pain when eating/tender scalp; emergency sudden extremely painful headache or neurological signs"),
   heelSafety: source("NHS 111 Wales. Foot pain: Heel pain", "https://111.wales.nhs.uk/encyclopaedia/f/article/footpain/", "Official indexed heel-pain section: urgent assessment after injury, inability to walk, deformity or a snap/pop; no calf trigger attribution"),
@@ -90,7 +90,7 @@ export const TRIGGER_POINT_EVIDENCE: Record<TriggerPointMuscleId, TriggerEvidenc
   ], ["Nghiên cứu pec minor ở người không đau không xác nhận trigger point, TOS, nguyên nhân đau, hay hiệu quả release. Không diễn giải tê ngón 4–5 là đau cơ lành tính."]),
   lats_serratus: record([S.openstaxGirdle, S.chest, S.shoulderSafety], [
     "[rolling, rollingMechanisms] Bằng chứng lăn cơ nói chung cho lợi ích vận động/nghỉ hồi ngắn hạn; không xác nhận bản đồ riêng của latissimus hoặc serratus.",
-    "[chest] Đau ngực/sườn kèm khó thở cần đánh giá cấp cứu theo dấu hiệu, trước khi thử massage.",
+    "[chest] Đau ngực đột ngột/không hết, lan tới tay, cổ, hàm, bụng, lưng, hoặc kèm vã mồ hôi, buồn nôn, choáng, khó thở là dấu hiệu gọi cấp cứu, trước khi thử massage.",
     "[openstaxGirdle] Latissimus dorsi ở phần dưới lưng; serratus anterior thuộc nhóm cơ trước đai vai. Hai cơ khác vị trí, không gộp thành một vùng.",
   ], ["Nguồn Hidalgo trước đây không khảo sát latissimus hoặc serratus nên đã loại khỏi bản ghi này. Chưa xác minh được bản đồ đau riêng hoặc cơ chế winging do trigger point."]),
   quadratus_lumborum: record([S.lowBack, S.lowBackPalpation, S.openstaxAbdomen, S.lowBackGuidance, S.caudaEquina, S.backSafety], [
@@ -109,10 +109,11 @@ export const TRIGGER_POINT_EVIDENCE: Record<TriggerPointMuscleId, TriggerEvidenc
     "[piriformis, deepGluteal] Hội chứng mông sâu gồm nguyên nhân chèn ép thần kinh; cần phân biệt với bệnh cột sống và bệnh háng bằng đánh giá lâm sàng.",
     "[slrAccuracy, neuropathicClassification] SLR đơn lẻ có độ giá trị hạn chế; đau ngoài vùng khoanh da kinh điển vẫn có thể phù hợp đau do rễ. SLR âm tính hoặc vùng đau không theo sơ đồ không tự loại nguyên nhân thần kinh.",
   ], ["MRI cột sống bình thường không xác nhận trigger point. SLR âm tính, đau không theo khoanh hoặc đau khi ấn đều không tự loại được bệnh rễ. Không ngồi đè bóng để tìm piriformis sâu."]),
-  tfl_vastus_lateralis: record([S.knee, S.openstaxLowerLimb, S.kneeSafety], [
+  tfl_vastus_lateralis: record([S.knee, S.openstaxLowerLimb, S.kneeSafety, S.dvt], [
     "[knee] Với đau bánh chè đã được đánh giá, giáo dục và tập gối, có thể kết hợp tập hông, là điều trị chính theo hướng dẫn 2024.",
     "[openstaxLowerLimb] TFL ở phần trên mặt ngoài đùi; vastus lateralis ở mặt ngoài đùi.",
     "[rolling, consensus] Đau khi lăn đùi không xác nhận TFL/VL là nguồn đau gối; nguồn lăn cơ không xác nhận bản đồ cơ này.",
+    "[dvt] DVT thường gây đau ở bắp chân hoặc đùi; đau/sưng một chân chưa rõ cần khám khẩn, kèm khó thở/đau ngực cần cấp cứu.",
   ], ["Hướng dẫn patellofemoral pain không áp dụng cho mọi đau ngoài gối. Chưa có nguồn đã đọc xác nhận cơ chế TFL thắng glute med, VMO trễ hoặc nút nằm cách gối 10–30 cm ở từng người."]),
   soleus_gastroc: record([S.heel, S.openstaxLowerLimb, S.dvt, S.heelSafety], [
     "[heel] Đau mặt trong gan gót ở những bước đầu sau nghỉ là đặc điểm thường gặp của plantar fasciitis; cần đánh giá cùng các dấu hiệu khác và chẩn đoán phân biệt (CPG4, CPG7).",
@@ -131,7 +132,7 @@ export const TRIGGER_GENERAL_EVIDENCE: TriggerEvidenceRecord = {
     "[palpation, lowBackPalpation] Khả năng tái lập sờ nắn thay đổi theo dấu hiệu và cơ; độ giá trị chẩn đoán còn bất định.",
     "[rolling, rollingMechanisms] ROM và cảm giác đau mỏi có thể cải thiện ngắn hạn; cơ chế chưa rõ và chưa có liều SMR tối ưu chung. Không có cơ sở coi lăn là phá sẹo hoặc xác nhận loại bỏ nút.",
     "[safety, nerveInjury] App dùng lựa chọn bảo thủ: chỉ tự chăm sóc nhẹ nếu phù hợp, dừng khi đau/tê tăng, không dạy ấn sâu hoặc tạo twitch/jump sign.",
-    "[chest, dvt, caudaEquina] Dấu hiệu cấp cứu phải được xử trí trước tự chăm sóc; bí tiểu mới xuất hiện cũng thuộc dấu hiệu cần đánh giá khẩn, không chỉ mất tự chủ.",
+    "[chest, dvt, caudaEquina, backSafety] Dấu hiệu cấp cứu phải được xử trí trước tự chăm sóc. Đau ngực không cần kèm khó thở mới là cấp cứu khi đột ngột, không hết hoặc lan tới tay, cổ, hàm, bụng, lưng. Với đau lưng, chỉ một dấu hiệu là đủ: bí tiểu mới, rối loạn đại tiểu tiện, thay đổi cảm giác yên ngựa, đau/tê/yếu cả hai chân hoặc thay đổi chức năng tình dục.",
     "[lowBackGuidance] Với đau lưng, hướng dẫn khuyến khích hoạt động phù hợp; massage nếu cân nhắc là một phần gói có vận động.",
     "[headacheSafety, abdominalSafety] Đau đầu đột ngột cực kỳ dữ dội hoặc đau bụng đột ngột/dữ dội cần cấp cứu. Đau đầu kèm đau hàm khi nhai hoặc đau da đầu cần khám khẩn.",
     "[shoulderSafety, kneeSafety, heelSafety] Tê kéo dài, mất cảm giác hoặc tay nóng/lạnh bất thường cần khám khẩn; gối khóa, sưng nhiều hoặc mất khả năng chịu lực và đau gót sau chấn thương không đi được cần đánh giá khẩn.",

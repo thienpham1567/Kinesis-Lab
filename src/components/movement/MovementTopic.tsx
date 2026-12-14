@@ -370,8 +370,8 @@ export function MovementTopic({ topic }: { topic: HandbookTopic }) {
               key={m.say}
               className="grid overflow-hidden rounded-lg border border-rule bg-sheet sm:grid-cols-2"
             >
-              <div className="bg-crimson-soft/50 p-4">
-                <p className="meta-label text-crimson">Hay nghe</p>
+              <div className="bg-surface p-4">
+                <p className="meta-label text-slate">Hay nghe</p>
                 <p className="mt-2 text-sm leading-6 text-ink">{m.say}</p>
               </div>
               <div className="p-4">

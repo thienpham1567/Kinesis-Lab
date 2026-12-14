@@ -384,7 +384,7 @@ export function TrainingAtlasExplorer({
                             className="inline-flex min-h-11 items-center text-xs font-semibold text-ink underline"
                             href={atlasGroupHref(m.id)}
                           >
-                            Xem nhóm cơ 3D ↗
+                            Xem nhóm cơ 3D →
                           </Link>
                         </div>
                       </div>

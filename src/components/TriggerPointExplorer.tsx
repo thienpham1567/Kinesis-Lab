@@ -6,7 +6,7 @@ import { TriggerPainLocator } from "./TriggerPainLocator";
 import { ContextualAnatomyViewer } from "./atlas3d/ContextualAnatomyViewer";
 import { triggerPainRegion } from "@/lib/clinical/contextual-anatomy";
 import { TRIGGER_POINT_EVIDENCE, TRIGGER_GENERAL_EVIDENCE } from "@/lib/clinical/evidence-trigger";
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Icon } from "./WorkspaceUI";
 import {
   CATEGORY_LABELS,
@@ -19,8 +19,10 @@ import {
   type TriggerPointCategory,
   type TriggerPointMuscle,
   type TriggerPointMuscleId,
+  type UrgentSign,
 } from "@/lib/clinical/trigger-point-atlas";
 type LookupMode = "muscle_to_pain" | "pain_to_muscle" | "handbook";
+const MUSCLE_SECTIONS = [["tp-stop", "Không ấn"], ["tp-anatomy", "Giải phẫu"], ["tp-talk", "Trao đổi"], ["tp-related", "Cơ liên quan"], ["tp-options", "Lựa chọn"], ["tp-gym", "Phòng tạ"]] as const;
 const MUSCLE_CATEGORIES: TriggerPointCategory[] = [
   "neck_shoulder",
   "trunk",
@@ -67,16 +69,51 @@ export function TriggerPointExplorer({
   const [bodySide, setBodySide] = useState<"both" | "anterior" | "posterior">(
     "both",
   );
+  const [fromSite, setFromSite] = useState<PainSiteId | null>(null);
+  const [revealTick, setRevealTick] = useState(0);
+  const resultRef = useRef<HTMLDivElement>(null);
   const activeMuscle = getTriggerPointMuscle(selectedMuscleId);
 
-  function selectMuscle(id: TriggerPointMuscleId) {
+  // After a pick, bring the answer into view: below the map on phones, or back to its top.
+  // The 3D viewer settles its height a few frames after a switch, so wait for the result to stop moving.
+  useEffect(() => {
+    if (!revealTick) return;
+    let raf = 0;
+    let frames = 0;
+    let still = 0;
+    let lastTop = Number.NaN;
+    const step = () => {
+      const node = resultRef.current;
+      const scroller = node?.closest<HTMLElement>("[data-workspace-scroll]");
+      if (!node || !scroller) return;
+      const top = node.getBoundingClientRect().top;
+      still = top === lastTop ? still + 1 : 0;
+      lastTop = top;
+      if (still < 3 && ++frames < 60) {
+        raf = requestAnimationFrame(step);
+        return;
+      }
+      const offset = top - scroller.getBoundingClientRect().top - 12;
+      if (window.matchMedia("(min-width: 1024px)").matches && offset >= 0) return;
+      const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      scroller.scrollBy({ top: offset, behavior: reduce ? "auto" : "smooth" });
+      node.querySelector<HTMLElement>("h2")?.focus({ preventScroll: true });
+    };
+    raf = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf);
+  }, [revealTick]);
+
+  function selectMuscle(id: TriggerPointMuscleId, from: PainSiteId | null = null) {
     setSelectedMuscleId(id);
     setLookupMode("muscle_to_pain");
+    setFromSite(from);
+    if (from) setRevealTick((t) => t + 1);
   }
 
   function selectPainSite(id: PainSiteId) {
     setSelectedPainSiteId(id);
     setBodySide(getPainSite(id).view);
+    setRevealTick((t) => t + 1);
   }
 
   return (
@@ -93,7 +130,16 @@ export function TriggerPointExplorer({
             <button
               key={mode.id}
               type="button"
-              onClick={() => { setLookupMode(mode.id); setBodySide("both"); }}
+              onClick={() => {
+                setLookupMode(mode.id);
+                setFromSite(null);
+                // Phones show one face so the zones stay large enough to tap.
+                setBodySide(
+                  window.matchMedia("(max-width: 639px)").matches
+                    ? getPainSite(selectedPainSiteId).view
+                    : "both",
+                );
+              }}
               aria-pressed={lookupMode === mode.id}
               className="tab-button min-w-0 flex-1 basis-0 px-2 text-center leading-tight sm:flex-none sm:basis-auto sm:px-[15px]"
             >
@@ -130,12 +176,13 @@ export function TriggerPointExplorer({
 
       {lookupMode === "pain_to_muscle" && (
         <div role="group" aria-label="Chọn vùng đau" className="flex flex-wrap gap-1.5">
-          {PAIN_SITE_CULPRIT_MAP.map((site) => (
+          {PAIN_SITE_CULPRIT_MAP.map((site, i) => (
             <Chip
               key={site.id}
               selected={site.id === selectedPainSiteId}
               onClick={() => selectPainSite(site.id)}
             >
+              <span className="font-mono tabular-nums text-slate" aria-hidden="true">{i + 1}</span>
               {site.shortName}
             </Chip>
           ))}
@@ -178,7 +225,21 @@ export function TriggerPointExplorer({
             )}
           </div>
 
-          <div className="space-y-4 rounded-lg border border-rule bg-sheet p-4 shadow-xs sm:p-5">
+          <div ref={resultRef} className="space-y-4 rounded-lg border border-rule bg-sheet p-4 shadow-xs sm:p-5">
+            {lookupMode === "muscle_to_pain" && fromSite && (
+              <button
+                type="button"
+                onClick={() => {
+                  setLookupMode("pain_to_muscle");
+                  setFromSite(null);
+                  selectPainSite(fromSite);
+                }}
+                className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-cobalt hover:underline"
+              >
+                <Icon name="arrow-left" className="size-4" />
+                Quay lại vùng: {getPainSite(fromSite).name}
+              </button>
+            )}
             {lookupMode === "muscle_to_pain" ? (
               <MuscleClinicalPanel
                 muscle={activeMuscle}
@@ -190,7 +251,7 @@ export function TriggerPointExplorer({
             ) : (
               <PainSitePanel
                 siteId={selectedPainSiteId}
-                onSelectMuscle={selectMuscle}
+                onSelectMuscle={(id) => selectMuscle(id, selectedPainSiteId)}
               />
             )}
           </div>
@@ -219,7 +280,7 @@ function MuscleClinicalPanel({
           <span className="rounded bg-surface px-2.5 py-0.5 font-mono text-xs font-semibold text-ink">
             {muscle.latinName}
           </span>
-          <h2 className="mt-1.5 font-display text-xl font-bold tracking-tight text-ink sm:text-2xl">
+          <h2 tabIndex={-1} className="mt-1.5 font-display text-xl font-bold tracking-tight text-ink outline-none sm:text-2xl">
             {muscle.name}
           </h2>
           <p className="mt-1 max-w-3xl text-sm leading-relaxed text-slate">
@@ -227,6 +288,27 @@ function MuscleClinicalPanel({
           </p>
         </div>
       </div>
+
+      <nav
+        aria-label="Các phần của trang cơ"
+        className="sticky top-0 z-10 -mx-4 flex gap-1 overflow-x-auto border-b border-rule bg-sheet px-3 py-1 [scrollbar-width:none] sm:-mx-5 sm:px-4"
+      >
+        {MUSCLE_SECTIONS.map(([id, label]) => (
+          <a
+            key={id}
+            href={`#${id}`}
+            className="inline-flex min-h-11 shrink-0 items-center rounded-md px-2.5 text-xs font-semibold text-slate hover:bg-cobalt-soft hover:text-cobalt"
+          >
+            {label}
+          </a>
+        ))}
+      </nav>
+
+      <UrgentSignsBlock
+        id="tp-stop"
+        title="Không ấn và chuyển khám khi"
+        signs={muscle.contraindications.map((signs) => ({ signs }))}
+      />
 
       <div className="space-y-2.5 rounded-md border border-rule bg-canvas/60 p-3.5 text-xs leading-6 text-ink">
         <div>
@@ -237,7 +319,7 @@ function MuscleClinicalPanel({
         </div>
       </div>
 
-      <section className="space-y-2">
+      <section id="tp-anatomy" className="scroll-mt-16 space-y-2">
         <h3 className="font-display text-base font-bold text-ink">
           Thành phần, lớp giải phẫu và phạm vi nghiên cứu
         </h3>
@@ -279,7 +361,7 @@ function MuscleClinicalPanel({
         </div>
       )}
 
-      <section className="space-y-2">
+      <section id="tp-talk" className="scroll-mt-16 space-y-2">
         <h3 className="font-display text-base font-bold text-ink">
           1. Trao đổi triệu chứng &amp; giới hạn tiếp xúc
         </h3>
@@ -289,7 +371,6 @@ function MuscleClinicalPanel({
           <PalpationCard
             label="Giới hạn tiếp xúc"
             value={muscle.palpation.underFingerFeel}
-            accent
           />
         </div>
         <div className="rounded-md border border-rule bg-canvas/70 px-3 py-2.5 text-xs leading-6 text-ink">
@@ -298,7 +379,7 @@ function MuscleClinicalPanel({
         </div>
       </section>
 
-      <section className="space-y-2">
+      <section id="tp-related" className="scroll-mt-16 space-y-2">
         <h3 className="font-display text-base font-bold text-ink">
           2. Cơ liên quan &amp; cấu trúc lân cận cần phân biệt
         </h3>
@@ -339,7 +420,7 @@ function MuscleClinicalPanel({
         </div>
       </section>
 
-      <section className="space-y-2">
+      <section id="tp-options" className="scroll-mt-16 space-y-2">
         <h3 className="font-display text-base font-bold text-ink">
           3. Các lựa chọn và giới hạn thực hành
         </h3>
@@ -350,11 +431,7 @@ function MuscleClinicalPanel({
           Dừng ngay nếu đau nhói, tê hoặc khó chịu tăng.
         </p>
         <ol className="grid gap-2.5">
-          <ProtocolStep
-            n={1}
-            title="Tự chăm sóc: giới hạn và lựa chọn"
-            tone="crimson"
-          >
+          <ProtocolStep n={1} title="Tự chăm sóc: giới hạn và lựa chọn">
             <p>
               <strong>Dụng cụ / tiếp cận: </strong>
               {muscle.protocol.step1Release.tool}
@@ -364,46 +441,28 @@ function MuscleClinicalPanel({
               {muscle.protocol.step1Release.placement}
             </p>
           </ProtocolStep>
-          <ProtocolStep n={2} title="Vận động trong khả năng phù hợp" tone="caution">
+          <ProtocolStep n={2} title="Vận động trong khả năng phù hợp">
             <p>{muscle.protocol.step2Mobility}</p>
           </ProtocolStep>
-          <ProtocolStep
-            n={3}
-            title="Tập cơ theo đánh giá và mục tiêu"
-            tone="cleared"
-          >
+          <ProtocolStep n={3} title="Tập cơ theo đánh giá và mục tiêu">
             <p>{muscle.protocol.step3Activation}</p>
           </ProtocolStep>
-          <ProtocolStep n={4} title="Tải lại &amp; chỉnh kỹ thuật nâng tạ" tone="cobalt">
+          <ProtocolStep n={4} title="Tải lại &amp; chỉnh kỹ thuật nâng tạ">
             <p>{muscle.protocol.step4LoadCue}</p>
           </ProtocolStep>
         </ol>
       </section>
 
-      <section className="space-y-2">
+      <section id="tp-gym" className="scroll-mt-16 space-y-2">
         <h3 className="font-display text-base font-bold text-ink">
-          4. Tình huống phòng tạ &amp; chống chỉ định
+          4. Tình huống phòng tạ có thể làm triệu chứng tăng
         </h3>
-        <div className="grid gap-2.5 md:grid-cols-2">
-          <div className="rounded-md border border-rule bg-canvas/60 p-3 text-xs">
-            <p className="font-display font-bold text-ink">Tình huống tập có thể làm triệu chứng tăng</p>
-            <ul className="mt-1.5 list-disc space-y-1 pl-4 text-slate">
-              {muscle.gymTriggers.map((g) => (
-                <li key={g}>{g}</li>
-              ))}
-            </ul>
-          </div>
-          <div className="rounded-md border border-crimson/30 bg-crimson-soft/50 p-3 text-xs">
-            <p className="font-display font-bold text-crimson">
-              Không được ấn / Red Flags
-            </p>
-            <ul className="mt-1.5 list-disc space-y-1 pl-4 text-ink">
-              {muscle.contraindications.map((g) => (
-                <li key={g}>{g}</li>
-              ))}
-            </ul>
-          </div>
-        </div>
+        <ul className="max-w-3xl list-disc space-y-1 pl-5 text-sm leading-6 text-slate">
+          {muscle.gymTriggers.map((g) => (
+            <li key={g}>{g}</li>
+          ))}
+        </ul>
+        <p className="text-xs text-slate">Danh sách không ấn và dấu hiệu chuyển khám nằm ở đầu trang.</p>
       </section>
     </>
   );
@@ -425,13 +484,15 @@ function PainSitePanel({
         <span className="rounded bg-surface px-2.5 py-0.5 font-mono text-xs font-semibold text-ink">
           Đau có thể có nhiều nguyên nhân
         </span>
-        <h2 className="mt-1.5 font-display text-xl font-bold tracking-tight text-ink sm:text-2xl">
+        <h2 tabIndex={-1} className="mt-1.5 font-display text-xl font-bold tracking-tight text-ink outline-none sm:text-2xl">
           {site.name}
         </h2>
         <p className="mt-1 max-w-3xl text-sm leading-relaxed text-slate">
           {site.victimLabel}
         </p>
       </div>
+
+      <UrgentSignsBlock title="Dừng tra cứu và đi khám khi có" signs={site.urgentSigns} />
 
       <div className="space-y-3">
         {site.culprits.map((c) => {
@@ -441,13 +502,13 @@ function PainSitePanel({
               key={c.muscleId}
               type="button"
               onClick={() => onSelectMuscle(c.muscleId)}
-              className="w-full rounded-lg border border-rule bg-canvas/60 p-4 text-left text-xs transition-colors hover:border-crimson"
+              className="w-full rounded-lg border border-rule bg-canvas/60 p-4 text-left text-xs transition-colors hover:border-cobalt"
             >
               <div className="flex flex-wrap items-baseline justify-between gap-2">
                 <h3 className="font-display text-sm font-bold text-ink">
                   Nhóm cơ để tham khảo: {muscle.shortName}
                 </h3>
-                <span className="font-mono text-[11px] text-crimson">
+                <span className="font-mono text-[11px] text-slate">
                   {muscle.latinName}
                 </span>
               </div>
@@ -482,6 +543,8 @@ function HandbookPanel() {
         </p>
       </div>
 
+      <UrgentSignsBlock title="Dấu hiệu cần chuyển khám hoặc cấp cứu" signs={f.urgentSigns} />
+
       <div className="rounded-md border border-cobalt/25 bg-cobalt-soft/50 p-3.5 text-xs leading-6 text-ink">
         <span className="font-display font-bold text-cobalt">
           Giả thuyết tích hợp (Shah / Simons):{" "}
@@ -500,7 +563,7 @@ function HandbookPanel() {
               className="rounded-md border border-rule bg-canvas/60 p-3 text-xs"
             >
               <p className="font-display font-bold text-ink">
-                <span className="mr-1.5 font-mono text-crimson">{c.code}.</span>
+                <span className="mr-1.5 font-mono text-cobalt">{c.code}.</span>
                 {c.name}
               </p>
               <p className="mt-1 leading-5 text-slate">{c.feel}</p>
@@ -543,9 +606,11 @@ function HandbookPanel() {
           {f.pressureScale.map((p) => (
             <div
               key={p.level}
-              className="rounded-md border border-rule bg-canvas/60 p-3 text-xs"
+              className={`rounded-md border p-3 text-xs ${
+                /^Dừng/.test(p.level) ? "border-crimson/40 bg-crimson-soft" : "border-rule bg-canvas/60"
+              }`}
             >
-              <p className="font-mono text-[11px] font-bold text-crimson">
+              <p className={`font-display text-xs font-bold ${/^Dừng/.test(p.level) ? "text-crimson" : "text-ink"}`}>
                 {p.level}
               </p>
               <p className="mt-1 leading-5 text-slate">{p.meaning}</p>
@@ -556,7 +621,7 @@ function HandbookPanel() {
 
       <section>
         <h3 className="font-display text-base font-bold text-ink">
-          Phân biệt Active TrP · Latent TrP · DOMS · Red Flags
+          Phân biệt Active TrP · Latent TrP · DOMS
         </h3>
         <div className="mt-2 grid gap-2 sm:grid-cols-2">
           {f.differentials.map((d) => (
@@ -582,23 +647,51 @@ function HandbookPanel() {
   );
 }
 
+/** Safety stops lead each page; crimson is kept for this block and emergency actions only. */
+function UrgentSignsBlock({
+  id,
+  title,
+  signs,
+}: {
+  id?: string;
+  title: string;
+  signs: (Partial<UrgentSign> & { signs: string })[];
+}) {
+  if (signs.length === 0) return null;
+  return (
+    <section id={id} className="@container scroll-mt-16 rounded-lg border border-crimson/45 bg-crimson-soft p-4 sm:p-5">
+      <h3 className="flex items-center gap-2 font-display text-base font-bold text-crimson">
+        <Icon name="alert" className="size-4 shrink-0" />
+        {title}
+      </h3>
+      <ul className="mt-2 max-w-4xl divide-y divide-crimson/15 text-sm leading-6 text-ink">
+        {signs.map((s) => (
+          <li
+            key={s.signs}
+            className={`py-2.5 last:pb-0 ${s.action ? "grid gap-x-5 gap-y-0.5 @lg:grid-cols-[9rem_minmax(0,1fr)]" : ""}`}
+          >
+            {s.action && (
+              <strong className={`font-display ${s.emergency ? "text-crimson" : "text-ink"}`}>
+                {s.action}
+              </strong>
+            )}
+            <span>{s.signs}</span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 function PalpationCard({
   label,
   value,
-  accent,
 }: {
   label: string;
   value: string;
-  accent?: boolean;
 }) {
   return (
-    <div
-      className={`rounded-md border p-3 ${
-        accent
-          ? "border-crimson/30 bg-crimson-soft/40"
-          : "border-rule bg-canvas/60"
-      }`}
-    >
+    <div className="rounded-md border border-rule bg-canvas/60 p-3">
       <p className="text-xs font-semibold text-slate">
         {label}
       </p>
@@ -610,33 +703,17 @@ function PalpationCard({
 function ProtocolStep({
   n,
   title,
-  tone,
   children,
 }: {
   n: number;
   title: string;
-  tone: "crimson" | "caution" | "cleared" | "cobalt";
   children: ReactNode;
 }) {
-  const toneCls = {
-    crimson: "border-crimson/30 bg-crimson-soft/40",
-    caution: "border-caution/30 bg-caution-soft/50",
-    cleared: "border-cleared/30 bg-cleared-soft/50",
-    cobalt: "border-cobalt/30 bg-cobalt-soft/50",
-  }[tone];
-  const badgeCls = {
-    crimson: "bg-crimson text-on-crimson",
-    caution: "bg-caution-soft text-ink",
-    cleared: "bg-cleared text-on-cleared",
-    cobalt: "bg-cobalt text-on-cobalt",
-  }[tone];
-
+  // Steps are a sequence, not a risk scale: one neutral surface, numbered in the action colour.
   return (
-    <li className={`rounded-lg border p-3.5 text-xs leading-6 ${toneCls}`}>
+    <li className="rounded-lg border border-rule bg-canvas/60 p-3.5 text-xs leading-6">
       <p className="font-display font-bold text-ink">
-        <span
-          className={`mr-2 inline-flex h-5 w-5 items-center justify-center rounded font-mono text-[11px] ${badgeCls}`}
-        >
+        <span className="mr-2 inline-flex h-5 w-5 items-center justify-center rounded bg-cobalt font-mono text-[11px] text-on-cobalt">
           {n}
         </span>
         {title}

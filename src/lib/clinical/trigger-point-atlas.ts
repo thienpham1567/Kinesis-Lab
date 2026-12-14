@@ -149,6 +149,13 @@ export interface TriggerPointMuscle {
   sampleAiPrompt: string;
 }
 
+/** A symptom pattern that ends self-care lookup. `emergency` means call 115 now. */
+export interface UrgentSign {
+  action: string;
+  signs: string;
+  emergency: boolean;
+}
+
 export interface PainSiteCulprit {
   id: PainSiteId;
   name: string;
@@ -158,6 +165,7 @@ export interface PainSiteCulprit {
   pinX: number;
   pinY: number;
   victimLabel: string;
+  urgentSigns: UrgentSign[];
   culprits: {
     muscleId: TriggerPointMuscleId;
     whyDeceptive: string;
@@ -255,6 +263,33 @@ export const PALPATION_FUNDAMENTALS = {
       "meaning": "Dừng khi đau nhói, tê, yếu, chóng mặt, khó thở hoặc triệu chứng tăng. Dấu hiệu đáng lo cần đánh giá y tế, không thử tăng lực. [NCCIH; NHS Chest pain]"
     }
   ],
+  "urgentSigns": [
+    {
+      "action": "Gọi 115 ngay",
+      "signs": "Đau/khó chịu ngực đột ngột hoặc không hết, cảm giác bóp/đè/nóng rát, lan tới tay, cổ, hàm, bụng, lưng, hoặc kèm vã mồ hôi/buồn nôn/choáng/khó thở. Không thử massage. [NHS Chest pain]",
+      "emergency": true
+    },
+    {
+      "action": "Gọi 115 ngay",
+      "signs": "Đau lưng kèm bất kỳ dấu hiệu nào: bí tiểu mới, rối loạn đại tiểu tiện, thay đổi cảm giác vùng yên ngựa, đau/tê/yếu cả hai chân, thay đổi cảm giác hoặc chức năng tình dục, hoặc kèm đau ngực. [NHS Back pain; North Bristol NHS CES]",
+      "emergency": true
+    },
+    {
+      "action": "Gọi 115 ngay",
+      "signs": "Đau/sưng một chân kèm khó thở hoặc đau ngực. [NHS DVT]",
+      "emergency": true
+    },
+    {
+      "action": "Khám khẩn",
+      "signs": "Đau hoặc sưng một chân (đùi hoặc bắp chân) chưa rõ nguyên nhân, nóng hoặc đổi màu. Không lăn hay massage vùng này. [NHS DVT]",
+      "emergency": false
+    },
+    {
+      "action": "Đi khám sớm",
+      "signs": "Yếu tiến triển, sốt hoặc chấn thương đáng kể. Không chờ hết một đợt SMR. [NHS Back pain]",
+      "emergency": false
+    }
+  ],
   "differentials": [
     {
       "name": "Điểm đau được gọi là hoạt động (active)",
@@ -267,10 +302,6 @@ export const PALPATION_FUNDAMENTALS = {
     {
       "name": "Đau cơ sau tập và các nguyên nhân khác",
       "vs": "Xem diễn tiến, tải tập, chấn thương và chức năng. Một điểm đau hoặc bản đồ tô màu không phân biệt chắc đau sau tập với bệnh gân, khớp hoặc thần kinh. [Myburgh 2008; Cheatham 2015]"
-    },
-    {
-      "name": "Dấu hiệu cần chuyển khám/cấp cứu",
-      "vs": "Đau ngực mới kèm khó thở/toát mồ hôi: cấp cứu. Đau/sưng một chân: khám khẩn; kèm khó thở/đau ngực: cấp cứu. Đau lưng kèm thay đổi cảm giác vùng yên ngựa, bí tiểu mới hoặc rối loạn đại tiểu tiện: đánh giá cấp cứu. Yếu tiến triển, sốt hoặc chấn thương đáng kể cần khám, không chờ hết một đợt SMR. [NHS Chest pain; NHS DVT; NHS Back pain; North Bristol NHS CES]"
     }
   ],
   "smrMechanism": "Foam rolling có thể cải thiện ROM và đau mỏi ngắn hạn. Cơ chế điều biến cảm giác và cơ học vẫn đang được nghiên cứu; không chứng minh bóng phá sẹo hoặc loại bỏ nút. Các tổng quan không xác lập quy tắc tái phát trong một ngày, cửa sổ kích hoạt hoặc phác đồ bốn bước bắt buộc. [Behm & Wilke 2019; Cheatham 2015]",
@@ -375,7 +406,7 @@ const triggerMuscleRecords: TriggerPointMuscle[] = [
     "contraindications": [
       "Không ấn sâu vùng cổ hoặc quanh đòn; dừng nếu chóng mặt, tê hay đau tăng.",
       "Đau đầu đột ngột cực kỳ dữ dội hoặc kèm yếu/tê mặt/cơ thể: cấp cứu. Đau đầu kèm đau hàm khi nhai/đau da đầu: khám khẩn. Triệu chứng cổ/tay mới hoặc tăng cần đánh giá y tế. [NHS Headaches; NHS Shoulder pain]",
-      "Đau ngực kèm khó thở/toát mồ hôi cần cấp cứu."
+      "Đau/khó chịu ngực đột ngột hoặc không hết, cảm giác bóp/đè/nóng rát, lan tới tay, cổ, hàm, bụng, lưng, hoặc kèm vã mồ hôi/buồn nôn/choáng/khó thở: gọi cấp cứu (115) ngay, không thử massage."
     ],
     "references": [],
     "sampleAiPrompt": "Người tập có triệu chứng vùng Thang trên. Hãy hỏi diễn tiến, tải hoạt động, chức năng và dấu hiệu cần chuyển khám/cấp cứu. Không chẩn đoán từ bản đồ, không mặc định locked-long/short hoặc cơ bị ức chế. Phân biệt giả thuyết với bằng chứng và chỉ nêu tự chăm sóc nhẹ/vận động theo dung nạp khi phù hợp; không hướng dẫn ấn sâu cổ, nách, bụng/bẹn hoặc gây tê. Dùng nguồn trong hồ sơ bằng chứng upper_trapezius, ghi phạm vi và giới hạn; tọa độ điểm ấn và vùng đau lan cũ đang ẩn vì chưa có nguồn ánh xạ từng vị trí."
@@ -574,7 +605,7 @@ const triggerMuscleRecords: TriggerPointMuscle[] = [
     "contraindications": [
       "Không ấn nách hoặc cố tạo đau lan xuống tay.",
       "Chấn thương kèm yếu rõ, yếu tăng hoặc đau ảnh hưởng ngủ/chức năng cần khám.",
-      "Đau ngực kèm khó thở/toát mồ hôi: cấp cứu trước khi xét nguyên nhân cơ."
+      "Đau/khó chịu ngực đột ngột hoặc không hết, cảm giác bóp/đè/nóng rát, lan tới tay, cổ, hàm, bụng, lưng, hoặc kèm vã mồ hôi/buồn nôn/choáng/khó thở: gọi cấp cứu (115) ngay, không thử massage trước khi xét nguyên nhân cơ."
     ],
     "references": [],
     "sampleAiPrompt": "Người tập có triệu chứng vùng Dưới gai. Hãy hỏi diễn tiến, tải hoạt động, chức năng và dấu hiệu cần chuyển khám/cấp cứu. Không chẩn đoán từ bản đồ, không mặc định locked-long/short hoặc cơ bị ức chế. Phân biệt giả thuyết với bằng chứng và chỉ nêu tự chăm sóc nhẹ/vận động theo dung nạp khi phù hợp; không hướng dẫn ấn sâu cổ, nách, bụng/bẹn hoặc gây tê. Dùng nguồn trong hồ sơ bằng chứng infraspinatus, ghi phạm vi và giới hạn; tọa độ điểm ấn và vùng đau lan cũ đang ẩn vì chưa có nguồn ánh xạ từng vị trí."
@@ -681,7 +712,7 @@ const triggerMuscleRecords: TriggerPointMuscle[] = [
     "contraindications": [
       "Không dùng tê ngón tay để xác nhận trigger point hoặc tăng lực đến khi hết tê.",
       "Tay sưng, đổi màu, lạnh, tê/yếu mới hoặc tiến triển cần khám khẩn.",
-      "Đau ngực mới kéo dài hoặc kèm khó thở/toát mồ hôi/choáng: cấp cứu."
+      "Đau/khó chịu ngực đột ngột hoặc không hết, cảm giác bóp/đè/nóng rát, lan tới tay, cổ, hàm, bụng, lưng, hoặc kèm vã mồ hôi/buồn nôn/choáng/khó thở: gọi cấp cứu (115) ngay, không thử massage."
     ],
     "references": [],
     "sampleAiPrompt": "Người tập có triệu chứng vùng Ngực bé. Hãy hỏi diễn tiến, tải hoạt động, chức năng và dấu hiệu cần chuyển khám/cấp cứu. Không chẩn đoán từ bản đồ, không mặc định locked-long/short hoặc cơ bị ức chế. Phân biệt giả thuyết với bằng chứng và chỉ nêu tự chăm sóc nhẹ/vận động theo dung nạp khi phù hợp; không hướng dẫn ấn sâu cổ, nách, bụng/bẹn hoặc gây tê. Dùng nguồn trong hồ sơ bằng chứng pec_minor, ghi phạm vi và giới hạn; tọa độ điểm ấn và vùng đau lan cũ đang ẩn vì chưa có nguồn ánh xạ từng vị trí."
@@ -786,7 +817,7 @@ const triggerMuscleRecords: TriggerPointMuscle[] = [
       "Hoạt động có triệu chứng không xác nhận mô gây đau."
     ],
     "contraindications": [
-      "Đau ngực/sườn kèm khó thở, ho ra máu, choáng hoặc sau chấn thương đáng kể: đánh giá cấp cứu.",
+      "Đau/khó chịu ngực đột ngột hoặc không hết, cảm giác bóp/đè/nóng rát, lan tới tay, cổ, hàm, bụng, lưng, hoặc kèm vã mồ hôi/buồn nôn/choáng/khó thở: gọi cấp cứu (115) ngay, không thử massage. Đau ngực/sườn kèm ho ra máu hoặc sau chấn thương đáng kể: đánh giá cấp cứu.",
       "Không ấn nách hoặc thành ngực để thử loại trừ nguyên nhân nguy hiểm."
     ],
     "references": [],
@@ -879,7 +910,7 @@ const triggerMuscleRecords: TriggerPointMuscle[] = [
       "Một bên hông cao không xác định QL là nguồn đau."
     ],
     "contraindications": [
-      "Đau lưng kèm bí tiểu mới, thay đổi cảm giác yên ngựa hoặc rối loạn đại tiểu tiện: cấp cứu.",
+      "Đau lưng kèm bất kỳ dấu hiệu nào: bí tiểu mới, rối loạn đại tiểu tiện, thay đổi cảm giác vùng yên ngựa, đau/tê/yếu cả hai chân, thay đổi cảm giác hoặc chức năng tình dục, hoặc kèm đau ngực: cấp cứu.",
       "Đau lưng kèm sốt/khó chịu toàn thân hoặc tăng nhanh: khám khẩn; sau tai nạn nghiêm trọng: cấp cứu. [NHS Back pain]",
       "Không ấn sâu dưới sườn hoặc dùng massage để trì hoãn khám."
     ],
@@ -987,7 +1018,7 @@ const triggerMuscleRecords: TriggerPointMuscle[] = [
     ],
     "contraindications": [
       "Đau bụng đột ngột hoặc dữ dội: cấp cứu. Đau bụng tăng, kéo dài hoặc tái diễn cần khám khẩn; không ấn để thử psoas. [NHS Stomach ache]",
-      "Đau lưng kèm bí tiểu mới, thay đổi cảm giác yên ngựa hoặc rối loạn đại tiểu tiện: cấp cứu.",
+      "Đau lưng kèm bất kỳ dấu hiệu nào: bí tiểu mới, rối loạn đại tiểu tiện, thay đổi cảm giác vùng yên ngựa, đau/tê/yếu cả hai chân, thay đổi cảm giác hoặc chức năng tình dục, hoặc kèm đau ngực: cấp cứu.",
       "Không tự ấn bụng/bẹn, kể cả dùng bóng mềm; thai kỳ hoặc bệnh nền cần tư vấn phù hợp."
     ],
     "references": [],
@@ -1100,8 +1131,8 @@ const triggerMuscleRecords: TriggerPointMuscle[] = [
       "Triệu chứng thay đổi theo tư thế hoặc MRI bình thường không tự loại bệnh thần kinh."
     ],
     "contraindications": [
-      "Đau lưng/lan chân kèm bí tiểu mới, thay đổi cảm giác yên ngựa hoặc rối loạn đại tiểu tiện: cấp cứu.",
-      "Tê/yếu mới hoặc tăng cần đánh giá lâm sàng; không chờ đau theo đúng khoanh mới chuyển khám.",
+      "Đau lưng/lan chân kèm bất kỳ dấu hiệu nào: bí tiểu mới, rối loạn đại tiểu tiện, thay đổi cảm giác vùng yên ngựa, đau/tê/yếu cả hai chân, thay đổi cảm giác hoặc chức năng tình dục, hoặc kèm đau ngực: cấp cứu.",
+      "Yếu chân tăng nhanh: khám khẩn trong ngày. Tê/yếu mới khác cần đánh giá lâm sàng; không chờ đau theo đúng khoanh mới chuyển khám.",
       "Không ấn mạnh hoặc ngồi đè bóng khi gây đau điện/tê."
     ],
     "references": [],
@@ -1201,6 +1232,7 @@ const triggerMuscleRecords: TriggerPointMuscle[] = [
     ],
     "contraindications": [
       "Gối sưng nhiều, khóa/kẹt, không chịu lực được hoặc đỏ/nóng kèm sốt: đánh giá khẩn. [NHS Knee pain]",
+      "Đau/sưng một chân (đùi hoặc bắp chân) chưa rõ nguyên nhân, nóng hoặc đổi màu: khám khẩn, không lăn/massage; kèm khó thở/đau ngực: cấp cứu (115). [NHS DVT]",
       "Không cố massage mạnh vùng đau khớp hoặc bẹn để tái hiện triệu chứng."
     ],
     "references": [],
@@ -1336,6 +1368,13 @@ export const PAIN_SITE_CULPRIT_MAP: PainSiteCulprit[] = [
     "pinX": 268,
     "pinY": 390,
     "victimLabel": "Triệu chứng trước vai cần đánh giá khớp, gân, cổ và nguyên nhân khác theo bối cảnh; vị trí đau không chỉ ra một cơ duy nhất.",
+    "urgentSigns": [
+      {
+        "action": "Gọi 115 ngay",
+        "signs": "Đau vai/tay kèm đau hoặc khó chịu ngực, cổ, hàm, vã mồ hôi, buồn nôn, choáng hoặc khó thở: có thể do tim. [NHS Chest pain]",
+        "emergency": true
+      }
+    ],
     "culprits": [
       {
         "muscleId": "infraspinatus",
@@ -1355,7 +1394,19 @@ export const PAIN_SITE_CULPRIT_MAP: PainSiteCulprit[] = [
     "zoneD": "M 380 74 C 392 72, 402 88, 402 115 L 402 200 C 406 225, 418 245, 420 268 L 402 276 C 390 252, 382 226, 380 200 L 378 115 Z",
     "pinX": 392,
     "pinY": 150,
-    "victimLabel": "Vùng đau đầu/cổ có nhiều nguyên nhân. Đau đầu đột ngột cực kỳ dữ dội hoặc kèm yếu/tê mặt/cơ thể: cấp cứu. Đau đầu kèm đau hàm khi nhai hoặc đau da đầu: khám khẩn. [NHS Headaches]",
+    "victimLabel": "Vùng đau đầu/cổ có nhiều nguyên nhân; vị trí đau không chỉ ra một cơ duy nhất.",
+    "urgentSigns": [
+      {
+        "action": "Gọi 115 ngay",
+        "signs": "Đau đầu đột ngột, cực kỳ dữ dội, hoặc kèm yếu/tê mặt hay cơ thể. [NHS Headaches]",
+        "emergency": true
+      },
+      {
+        "action": "Khám khẩn",
+        "signs": "Đau đầu kèm đau hàm khi nhai hoặc đau da đầu. [NHS Headaches]",
+        "emergency": false
+      }
+    ],
     "culprits": [
       {
         "muscleId": "upper_trapezius",
@@ -1376,10 +1427,17 @@ export const PAIN_SITE_CULPRIT_MAP: PainSiteCulprit[] = [
     "pinX": 450,
     "pinY": 540,
     "victimLabel": "Đau giữa bả vai có thể cần đánh giá nhiều nguyên nhân; không quy là nạn nhân tư thế hoặc điểm đau ở cơ xa.",
+    "urgentSigns": [
+      {
+        "action": "Gọi 115 ngay",
+        "signs": "Đau lưng trên kèm đau/khó chịu ngực, vã mồ hôi, buồn nôn, choáng hoặc khó thở: có thể do tim. [NHS Chest pain; NHS Back pain]",
+        "emergency": true
+      }
+    ],
     "culprits": [
       {
         "muscleId": "lats_serratus",
-        "whyDeceptive": "Chưa có nguồn đã đọc xác nhận vùng đau riêng của lats/serratus trong app; đau ngực/sườn kèm khó thở cần đánh giá khẩn. [NHS Chest pain]"
+        "whyDeceptive": "Chưa có nguồn đã đọc xác nhận vùng đau riêng của lats/serratus trong app; đau ngực/sườn kèm khó thở là dấu hiệu cấp cứu (115). [NHS Chest pain]"
       },
       {
         "muscleId": "levator_scapulae",
@@ -1400,6 +1458,23 @@ export const PAIN_SITE_CULPRIT_MAP: PainSiteCulprit[] = [
     "pinX": 450,
     "pinY": 700,
     "victimLabel": "Đau lưng thường cần đánh giá triệu chứng, chức năng và dấu hiệu đáng lo; không cần tìm một thủ phạm QL/psoas để bắt đầu vận động phù hợp. [NICE NG59]",
+    "urgentSigns": [
+      {
+        "action": "Gọi 115 ngay",
+        "signs": "Đau lưng kèm bất kỳ dấu hiệu nào: bí tiểu mới, rối loạn đại tiểu tiện, thay đổi cảm giác vùng yên ngựa, đau/tê/yếu cả hai chân, thay đổi cảm giác hoặc chức năng tình dục, hoặc kèm đau ngực. [NHS Back pain; North Bristol NHS CES]",
+        "emergency": true
+      },
+      {
+        "action": "Gọi 115 ngay",
+        "signs": "Đau lưng sau tai nạn nghiêm trọng. [NHS Back pain]",
+        "emergency": true
+      },
+      {
+        "action": "Khám khẩn",
+        "signs": "Đau lưng kèm sốt, khó chịu toàn thân hoặc đau tăng nhanh. [NHS Back pain]",
+        "emergency": false
+      }
+    ],
     "culprits": [
       {
         "muscleId": "quadratus_lumborum",
@@ -1420,6 +1495,28 @@ export const PAIN_SITE_CULPRIT_MAP: PainSiteCulprit[] = [
     "pinX": 360,
     "pinY": 920,
     "victimLabel": "Đau lan chân cần đánh giá cột sống, háng và thần kinh theo triệu chứng. MRI cột sống bình thường không xác nhận đau do trigger point.",
+    "urgentSigns": [
+      {
+        "action": "Gọi 115 ngay",
+        "signs": "Đau lưng hoặc đau lan chân kèm bất kỳ dấu hiệu nào: bí tiểu mới, rối loạn đại tiểu tiện, thay đổi cảm giác vùng yên ngựa, đau/tê/yếu cả hai chân, thay đổi cảm giác hoặc chức năng tình dục, hoặc kèm đau ngực. [NHS Back pain; North Bristol NHS CES]",
+        "emergency": true
+      },
+      {
+        "action": "Khám khẩn trong ngày",
+        "signs": "Yếu chân tăng nhanh.",
+        "emergency": false
+      },
+      {
+        "action": "Khám khẩn",
+        "signs": "Đau hoặc sưng một chân (đùi hoặc bắp chân) chưa rõ nguyên nhân, nóng hoặc đổi màu. Không lăn hay massage vùng này. [NHS DVT]",
+        "emergency": false
+      },
+      {
+        "action": "Gọi 115 ngay",
+        "signs": "Đau/sưng một chân kèm khó thở hoặc đau ngực. [NHS DVT]",
+        "emergency": true
+      }
+    ],
     "culprits": [
       {
         "muscleId": "glute_med_piriformis",
@@ -1439,7 +1536,24 @@ export const PAIN_SITE_CULPRIT_MAP: PainSiteCulprit[] = [
     "zoneD": "M 338 1062 C 356 1056, 372 1080, 372 1120 L 370 1200 C 360 1215, 346 1210, 342 1195 L 340 1140 Z",
     "pinX": 355,
     "pinY": 1155,
-    "victimLabel": "Không suy từ đau ngoài gối sang nút TFL/VL hoặc cơ hông yếu. Gối sưng nhiều, kẹt/khóa, không chịu lực được hoặc đỏ/nóng kèm sốt cần đánh giá khẩn. [NHS Knee pain]",
+    "victimLabel": "Không suy từ đau ngoài gối sang nút TFL/VL hoặc cơ hông yếu.",
+    "urgentSigns": [
+      {
+        "action": "Khám khẩn",
+        "signs": "Gối sưng nhiều, khóa/kẹt, không chịu lực được, hoặc đỏ/nóng kèm sốt. [NHS Knee pain]",
+        "emergency": false
+      },
+      {
+        "action": "Khám khẩn",
+        "signs": "Đau hoặc sưng một chân (đùi hoặc bắp chân) chưa rõ nguyên nhân, nóng hoặc đổi màu. Không lăn hay massage vùng này. [NHS DVT]",
+        "emergency": false
+      },
+      {
+        "action": "Gọi 115 ngay",
+        "signs": "Đau/sưng một chân kèm khó thở hoặc đau ngực. [NHS DVT]",
+        "emergency": true
+      }
+    ],
     "culprits": [
       {
         "muscleId": "tfl_vastus_lateralis",
@@ -1460,6 +1574,23 @@ export const PAIN_SITE_CULPRIT_MAP: PainSiteCulprit[] = [
     "pinX": 408,
     "pinY": 1545,
     "victimLabel": "Đau mặt trong gan gót khi bước đầu sau nghỉ thường gặp trong plantar fasciitis; cần đánh giá cùng các dấu hiệu khác. Một điểm nhạy bắp chân không thay thế đánh giá đau gót. [Koc 2023, CPG4/7]",
+    "urgentSigns": [
+      {
+        "action": "Khám khẩn",
+        "signs": "Đau gót nhiều sau chấn thương, nghe tiếng bật, biến dạng hoặc không đi được; không quy cho trigger point. [NHS 111 Wales Heel pain]",
+        "emergency": false
+      },
+      {
+        "action": "Khám khẩn",
+        "signs": "Đau hoặc sưng một chân (đùi hoặc bắp chân) chưa rõ nguyên nhân, nóng hoặc đổi màu. Không lăn hay massage vùng này. [NHS DVT]",
+        "emergency": false
+      },
+      {
+        "action": "Gọi 115 ngay",
+        "signs": "Đau/sưng một chân kèm khó thở hoặc đau ngực. [NHS DVT]",
+        "emergency": true
+      }
+    ],
     "culprits": [
       {
         "muscleId": "soleus_gastroc",
@@ -1475,7 +1606,19 @@ export const PAIN_SITE_CULPRIT_MAP: PainSiteCulprit[] = [
     "zoneD": "M 310 700 C 380 680, 440 720, 430 790 L 380 830 C 320 825, 290 770, 310 700 Z",
     "pinX": 360,
     "pinY": 760,
-    "victimLabel": "Đau trước háng/bẹn cần đánh giá nhiều nguyên nhân; không tự ấn bụng/bẹn để tìm nút. Đau bụng xuất hiện đột ngột hoặc dữ dội: cấp cứu. [StatPearls Psoas Major; NHS Stomach ache]",
+    "victimLabel": "Đau trước háng/bẹn cần đánh giá nhiều nguyên nhân; không tự ấn bụng/bẹn để tìm nút.",
+    "urgentSigns": [
+      {
+        "action": "Gọi 115 ngay",
+        "signs": "Đau bụng xuất hiện đột ngột hoặc dữ dội. [NHS Stomach ache]",
+        "emergency": true
+      },
+      {
+        "action": "Khám khẩn",
+        "signs": "Đau bụng tăng, kéo dài hoặc tái diễn. [NHS Stomach ache]",
+        "emergency": false
+      }
+    ],
     "culprits": [
       {
         "muscleId": "iliopsoas",

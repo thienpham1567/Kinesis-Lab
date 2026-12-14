@@ -1,7 +1,7 @@
 import { chatComplete, pickChatModel } from "@/lib/ai/openrouter";
 import { HYPERTROPHY_EXERCISES } from "@/lib/clinical/muscle-hypertrophy-atlas";
 import { CLINICAL_PT_SYSTEM } from "@/lib/ai/prompts/clinical-pt-system";
-import { formatClient, safetyNotes } from "@/lib/clinical/safety";
+import { formatClient, safetyNotes, screeningLevel } from "@/lib/clinical/safety";
 import type { Client } from "@/lib/types";
 import {
   createExercisePrescription,
@@ -70,6 +70,12 @@ export async function proposeProgram(
   history: TrainingHistory,
   signal?: AbortSignal,
 ) {
+  // Server-side gate: a prompt alone cannot guarantee the model refuses.
+  if (screeningLevel(client).level === "referral")
+    throw new ProgramError(
+      "Hồ sơ đang ở mức “Cần chuyển khám bác sĩ” theo bảng kiểm trước tập. Cần ý kiến y tế trước khi soạn giáo án bằng AI; bản đang soạn được giữ nguyên.",
+      409,
+    );
   const catalog = HYPERTROPHY_EXERCISES.map((e) => ({
     exerciseId: e.id,
     name: `${e.name} · ${e.vietnameseName}`,

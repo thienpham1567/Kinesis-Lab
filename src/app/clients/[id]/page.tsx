@@ -20,7 +20,7 @@ import { EmptyState, Icon } from "@/components/WorkspaceUI";
 import { NO_TRAINING_LEVEL, STATUS_LABELS, clientMeta, clientStatus } from "@/components/ClientRecordCard";
 import { useLeaveGuard } from "@/lib/use-leave-guard";
 import { matchClientIssuesToRegions } from "@/lib/clinical/anatomy-atlas";
-import { NO_SAFETY_WARNINGS, PARQ_ITEMS, safetyNotes } from "@/lib/clinical/safety";
+import { NO_SAFETY_WARNINGS, PARQ_GROUPS, PARQ_ITEMS, safetyNotes, screeningLevel } from "@/lib/clinical/safety";
 import type { BiomarkerRecord, Client } from "@/lib/types";
 
 type Tab =
@@ -173,8 +173,8 @@ function ClientDetailPageInner({ id }: { id: string }) {
     return load();
   }
 
-  async function save(patch: Partial<Client>) {
-    if (!client || saving) return;
+  async function save(patch: Partial<Client>): Promise<string | null> {
+    if (!client || saving) return "Đang lưu thay đổi trước; thử lại sau giây lát.";
     setSaving(true);
     setError("");
     setSavedToast("");
@@ -185,13 +185,18 @@ function ClientDetailPageInner({ id }: { id: string }) {
         body: JSON.stringify(patch),
       });
       const data = await res.json();
-      if (!res.ok) setError(data.error ?? "Không lưu được");
-      else {
-        setClient(data.client);
-        setSavedToast("Đã lưu cập nhật hồ sơ");
+      if (!res.ok) {
+        const message = data.error ?? "Không lưu được";
+        setError(message);
+        return message;
       }
+      setClient(data.client);
+      setSavedToast("Đã lưu cập nhật hồ sơ");
+      return null;
     } catch {
-      setError("Không thể lưu hồ sơ. Kiểm tra kết nối và thử lại.");
+      const message = "Không thể lưu hồ sơ. Kiểm tra kết nối và thử lại.";
+      setError(message);
+      return message;
     } finally {
       setSaving(false);
     }
@@ -334,16 +339,30 @@ function ClientDetailPageInner({ id }: { id: string }) {
             )}
           </div>
           {hasWarnings ? (
-            <div className="mt-3 rounded-xl border border-caution/25 bg-caution-soft/60 p-4">
-              <h2 className="flex items-center gap-2 text-xs font-semibold text-ink">
-                <Icon name="shield" className="size-4" />
-                Lưu ý an toàn & điều chỉnh tải
+            <div
+              className={`mt-3 rounded-xl border px-4 pt-3 pb-1 ${
+                status.level === "referral"
+                  ? "border-crimson/35 bg-crimson-soft"
+                  : "border-caution/25 bg-caution-soft/60"
+              }`}
+            >
+              <h2 className="flex items-start gap-2 text-sm font-semibold leading-6 text-ink">
+                <Icon name="shield" className="mt-1 size-4 shrink-0" />
+                {status.level === "referral"
+                  ? "Cần ý kiến y tế trước khi tập và trước khi soạn giáo án mới."
+                  : "Điều chỉnh tải theo các lưu ý an toàn của hồ sơ."}
               </h2>
-              <ul className="mt-1.5 space-y-1 wrap-anywhere text-sm leading-6 text-ink sm:text-xs sm:leading-5">
-                {autoWarnings.map((w) => (
-                  <li key={w}>• {w}</li>
-                ))}
-              </ul>
+              <details className="group">
+                <summary className="inline-flex min-h-11 cursor-pointer list-none items-center gap-1 text-sm font-semibold text-cobalt [&::-webkit-details-marker]:hidden">
+                  Xem {autoWarnings.length} lưu ý và nguồn
+                  <Icon name="chevron-down" className="size-4 transition-transform group-open:rotate-180" />
+                </summary>
+                <ul className="mb-3 max-w-[72ch] list-disc space-y-2 pl-5 wrap-anywhere text-sm leading-6 text-ink">
+                  {autoWarnings.map((w) => (
+                    <li key={w}><NoteText text={w} /></li>
+                  ))}
+                </ul>
+              </details>
             </div>
           ) : (
             <p className="mt-2 text-xs leading-5 text-slate">{autoWarnings[0]}</p>
@@ -694,7 +713,7 @@ function ProfileForm({
 }: {
   client: Client;
   saving: boolean;
-  onSave: (p: Partial<Client>) => Promise<void>;
+  onSave: (p: Partial<Client>) => Promise<unknown>;
 }) {
   const [form, setForm] = useState(client);
   const dirty = PROFILE_FIELDS.some(
@@ -823,24 +842,38 @@ function RedFlagForm({
 }: {
   client: Client;
   saving: boolean;
-  onSave: (p: Partial<Client>) => Promise<void>;
+  onSave: (p: Partial<Client>) => Promise<string | null>;
 }) {
   const parq = { ...(client.red_flags?.parq ?? {}) };
   const [notes, setNotes] = useState(client.red_flags?.notes ?? "");
   const [answers, setAnswers] = useState<Record<string, boolean | null>>(parq);
+  const [result, setResult] = useState<{ ok: boolean; text: string } | null>(null);
 
   const positiveCount = Object.values(answers).filter((v) => v === true).length;
+  const answered = PARQ_ITEMS.filter((q) => typeof answers[q.id] === "boolean").length;
+  const unanswered = PARQ_ITEMS.length - answered;
+  // The chip and notes follow the answers being entered, not the saved record.
+  const needsReferral =
+    screeningLevel({ ...client, red_flags: { ...client.red_flags, parq: answers } }).level === "referral";
+  const diseaseWhileInactive =
+    answers.inactive === true && (answers.heart === true || answers.metabolic_renal === true);
   const dirty =
     blankToNull(notes) !== blankToNull(client.red_flags?.notes) ||
     PARQ_ITEMS.some((q) => (answers[q.id] ?? null) !== (parq[q.id] ?? null));
   useLeaveGuard(dirty);
 
+  function answer(id: string, value: boolean | null) {
+    setAnswers({ ...answers, [id]: value });
+    setResult(null);
+  }
+
   return (
     <form
       className="space-y-5 rounded-lg border border-rule bg-sheet p-5 shadow-xs"
-      onSubmit={(e) => {
+      onSubmit={async (e) => {
         e.preventDefault();
-        void onSave({ red_flags: { parq: answers, notes } });
+        const failed = await onSave({ red_flags: { parq: answers, notes } });
+        setResult(failed ? { ok: false, text: failed } : { ok: true, text: "Đã lưu bảng kiểm" });
       }}
     >
       <ClinicalEvidencePanel evidence={SCREENING_EVIDENCE} />
@@ -848,61 +881,115 @@ function RedFlagForm({
         evidence={MEDICATION_EVIDENCE}
         title="Thuốc và giới hạn cảnh báo tự động"
       />
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-rule pb-4">
-        <div>
+      <div className="space-y-3 border-b border-rule pb-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="font-display text-lg font-bold text-ink">
             Bảng kiểm trước tập của ứng dụng
           </h2>
-          <p className="text-xs text-slate">
-            Bảy câu tự xây dựng, chưa được thẩm định hoặc xác thực bản dịch. Mục
-            Có cần khai thác thêm theo triệu chứng; không tự động cấp phép hoặc
-            cấm tập.
-          </p>
+          <span
+            aria-live="polite"
+            className={`rounded-full border px-3 py-1 text-xs font-semibold text-ink ${
+              needsReferral
+                ? "border-crimson/40 bg-crimson-soft"
+                : positiveCount > 0
+                  ? "border-caution/30 bg-caution-soft"
+                  : unanswered > 0
+                    ? "border-rule bg-surface"
+                    : "border-cleared/30 bg-cleared-soft"
+            }`}
+          >
+            {needsReferral
+              ? `${positiveCount} mục CÓ — Cần chuyển khám bác sĩ`
+              : positiveCount > 0
+                ? `${positiveCount} mục CÓ — Cần lưu ý lâm sàng`
+                : unanswered > 0
+                  ? "Chưa có mục CÓ"
+                  : "Không có mục CÓ — không xác nhận an toàn tập"}
+          </span>
         </div>
-        <span
-          className={`rounded-full border px-3 py-1 text-xs font-semibold text-ink ${
-            positiveCount > 0
-              ? "border-caution/30 bg-caution-soft"
-              : "border-cleared/30 bg-cleared-soft"
-          }`}
-        >
-          {positiveCount > 0
-            ? `${positiveCount} mục trả lời CÓ — Cần lưu ý lâm sàng`
-            : "Chưa ghi mục CÓ — không xác nhận an toàn tập"}
-        </span>
+        <p className="max-w-3xl text-xs leading-5 text-slate">
+          {PARQ_ITEMS.length} câu tự xây dựng theo dấu hiệu sàng lọc ACSM, chưa được thẩm định hoặc xác thực bản dịch. Mục
+          Có cần khai thác thêm theo triệu chứng; không tự động cấp phép hoặc
+          cấm tập.
+        </p>
+        <p className="max-w-3xl text-sm leading-6 text-ink">
+          <ReferralTag /> Trả lời Có ở câu có nhãn này, hoặc chưa tập đều kèm bệnh tim, chuyển hóa hay thận đã
+          chẩn đoán: cần ý kiến y tế trước khi tập và trước khi soạn giáo án bằng AI.
+        </p>
+        <p className="text-sm font-semibold tabular-nums text-ink">
+          Đã trả lời {answered}/{PARQ_ITEMS.length} câu
+        </p>
       </div>
 
+      {PARQ_GROUPS.map((group) => (
+        <section key={group.title} className="space-y-2">
+          <h3 className="font-display text-base font-bold text-ink">{group.title}</h3>
       <ul className="divide-y divide-rule rounded-md border border-rule">
-        {PARQ_ITEMS.map((q) => (
-          <li
-            key={q.id}
-            className="flex flex-wrap items-center justify-between gap-3 px-4 py-3.5"
-          >
-            <span className="max-w-xl text-sm text-ink">{q.label}</span>
-            <span className="flex gap-1.5">
-              {([true, false, null] as const).map((v) => (
-                <button
-                  key={String(v)}
-                  type="button"
-                  onClick={() => setAnswers({ ...answers, [q.id]: v })}
-                  aria-pressed={answers[q.id] === v}
-                  className={`rounded px-3 py-1 text-xs font-medium transition-colors ${
-                    answers[q.id] === v
-                      ? v === true
-                        ? "bg-crimson text-on-crimson"
-                        : v === false
-                          ? "bg-cleared text-on-cleared"
-                          : "bg-ink text-sheet"
-                      : "bg-surface text-ink hover:bg-cobalt-soft"
-                  }`}
+        {group.ids.map((id) => PARQ_ITEMS.find((q) => q.id === id)!).map((q) => {
+          const flagged =
+            (q.referral && answers[q.id] === true) || (q.id === "inactive" && diseaseWhileInactive);
+          return (
+            <li key={q.id} className="px-4 py-3.5">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="max-w-xl">
+                  <p id={`parq-${q.id}`} className="text-sm leading-6 text-ink">
+                    {q.label}
+                    {q.referral && <> <ReferralTag /></>}
+                  </p>
+                  {q.parts && (
+                    <ul id={`parq-${q.id}-parts`} className="mt-1 list-disc space-y-0.5 pl-5 text-sm leading-6 text-ink">
+                      {q.parts.map((part) => <li key={part}>{part}</li>)}
+                    </ul>
+                  )}
+                </div>
+                <div
+                  role="radiogroup"
+                  aria-labelledby={q.parts ? `parq-${q.id} parq-${q.id}-parts` : `parq-${q.id}`}
+                  className="flex gap-2"
                 >
-                  {v === true ? "Có" : v === false ? "Không" : "Chưa hỏi"}
-                </button>
-              ))}
-            </span>
-          </li>
-        ))}
+                  {([true, false, null] as const).map((v) => {
+                    const checked = (answers[q.id] ?? null) === v && (v !== null || q.id in answers);
+                    return (
+                      <label
+                        key={String(v)}
+                        className={`inline-flex min-h-11 min-w-14 cursor-pointer items-center justify-center rounded-md border px-3 text-sm font-medium transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-cobalt ${
+                          checked
+                            ? v === true
+                              ? q.referral
+                                ? "border-crimson bg-crimson text-on-crimson"
+                                : "border-caution bg-caution text-on-caution"
+                              : v === false
+                                ? "border-cleared bg-cleared text-on-cleared"
+                                : "border-ink bg-ink text-sheet"
+                            : "border-[var(--field-border)] bg-sheet text-ink hover:bg-cobalt-soft"
+                        }`}
+                      >
+                        <input
+                          type="radio"
+                          name={`parq-${q.id}`}
+                          className="sr-only"
+                          checked={checked}
+                          onChange={() => answer(q.id, v)}
+                        />
+                        {v === true ? "Có" : v === false ? "Không" : "Chưa hỏi"}
+                      </label>
+                    );
+                  })}
+                </div>
+              </div>
+              {flagged && (
+                <p className="mt-2 max-w-3xl text-sm font-semibold leading-6 text-crimson">
+                  {q.id === "inactive"
+                    ? "Chưa tập đều kèm bệnh tim, chuyển hóa hoặc thận đã chẩn đoán: cần ý kiến y tế trước khi tập."
+                    : "Câu này đưa hồ sơ sang mức Cần chuyển khám bác sĩ: cần ý kiến y tế trước khi tập."}
+                </p>
+              )}
+            </li>
+          );
+        })}
       </ul>
+        </section>
+      ))}
 
       <Field label="Ghi chú phân loại nguy cơ và hướng dẫn của bác sĩ điều trị">
         <textarea
@@ -910,17 +997,69 @@ function RedFlagForm({
           className="w-full px-3 py-2 text-sm"
           placeholder="Ghi rõ kết luận của bác sĩ chuyên khoa, ngưỡng nhịp tim hoặc huyết áp giới hạn..."
           value={notes}
-          onChange={(e) => setNotes(e.target.value)}
+          onChange={(e) => {
+            setNotes(e.target.value);
+            setResult(null);
+          }}
         />
       </Field>
 
-      <div className="flex flex-wrap items-center gap-3">
+      <div className="workout-action-bar -mx-5 -mb-5 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-b-lg px-5">
         <button type="submit" disabled={saving} className="button-primary">
-          {saving ? "Đang lưu…" : "Lưu bảng sàng lọc"}
+          {saving ? "Đang lưu…" : "Lưu bảng kiểm"}
         </button>
-        <UnsavedNote show={dirty && !saving} />
+        <span className="text-sm tabular-nums text-slate">
+          {answered}/{PARQ_ITEMS.length} câu
+        </span>
+        {result && !dirty ? (
+          <span role="status" className={`text-sm font-medium ${result.ok ? "text-ink" : "text-crimson"}`}>
+            {result.text}
+          </span>
+        ) : result && !result.ok ? (
+          <span role="status" className="text-sm font-medium text-crimson">{result.text}</span>
+        ) : (
+          <UnsavedNote show={dirty && !saving} />
+        )}
       </div>
     </form>
+  );
+}
+
+/** Notes cite sources as "[Name: url; Name: url]"; show each name as its link. */
+function NoteText({ text }: { text: string }) {
+  return text.split(/\[([^\]]*?https?:\/\/[^\]]*)\]/).map((part, i) =>
+    i % 2 === 0 ? (
+      part
+    ) : (
+      <span key={i}>
+        [
+        {part.split("; ").map((ref, j) => {
+          const [, name, url] = ref.match(/^(.+?): (https?:\/\/\S+)$/) ?? [];
+          return (
+            <span key={ref}>
+              {j > 0 && "; "}
+              {url ? (
+                <a href={url} target="_blank" rel="noreferrer" className="font-medium text-cobalt underline underline-offset-2">
+                  {name}
+                </a>
+              ) : (
+                ref
+              )}
+            </span>
+          );
+        })}
+        ]
+      </span>
+    ),
+  );
+}
+
+function ReferralTag() {
+  return (
+    <span className="inline-flex items-center gap-1 whitespace-nowrap rounded border border-crimson/40 px-1.5 align-[1px] text-[11px] font-semibold leading-5 text-crimson">
+      <Icon name="alert" className="size-3" />
+      Nhóm chuyển khám
+    </span>
   );
 }
 
