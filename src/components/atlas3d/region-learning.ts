@@ -85,16 +85,16 @@ export function regionLearningSteps(
       title: "Nhìn toàn cảnh",
       short: "Toàn cảnh",
       instruction:
-        "Xương cùng cơ–gân. Xoay mô hình rồi chọn một cấu trúc để đọc tên Việt / Anh.",
-      layers: { bone: true, muscle: true, joint: false },
+        "Xương, khớp và cơ–gân. Xoay mô hình rồi chọn một cấu trúc để đọc tên Việt / Anh.",
+      layers: { bone: true, muscle: true, joint: true },
       camera: "front-oblique",
     },
     {
       id: "bones",
       title: "Quan sát hệ xương",
       short: "Hệ xương",
-      instruction: "Chỉ hiện nhóm xương của nguồn, không kết luận loại mô.",
-      layers: { bone: true, muscle: false, joint: false },
+      instruction: "Hiện nhóm xương cùng khớp & dây chằng của nguồn, không kết luận loại mô.",
+      layers: { bone: true, muscle: false, joint: true },
       camera: "front-oblique",
     },
   ];

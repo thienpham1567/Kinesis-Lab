@@ -55,7 +55,7 @@ const Atlas3DCanvas = dynamic(() => import("./Atlas3DCanvas"), {
 const DEFAULT_LAYERS: Record<AtlasLayer, boolean> = {
   bone: true,
   muscle: true,
-  joint: false,
+  joint: true,
 };
 const CAMERA_VIEWS = [
   { type: "front", label: "Trước" },
@@ -92,9 +92,8 @@ export default function Atlas3DExplorer({
   const { resolved: colorMode } = useTheme();
   const [learning, setLearning] = useState<{
     step: number;
-    labels: boolean;
     projection: "perspective" | "orthographic";
-  }>({ step: 0, labels: true, projection: "orthographic" });
+  }>({ step: 0, projection: "orthographic" });
   const [manifest, setManifest] = useState<AtlasManifest | null>(null);
   const [loadError, setLoadError] = useState(false);
   const [retry, setRetry] = useState(0);
@@ -841,42 +840,32 @@ export default function Atlas3DExplorer({
                   )}
                 </div>
               </div>
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 pb-3">
-                <p className="min-w-0 flex-1 basis-48 break-words text-sm font-semibold leading-6 text-ink">
-                  {selected ? (
-                    <AtlasStructureName structure={selected} />
-                  ) : (
-                    "Chọn một cấu trúc để bắt đầu"
-                  )}
-                </p>
+              <div className="flex flex-wrap items-center gap-2 px-4 pb-3">
                 <div
-                  className="flex flex-wrap gap-1.5 max-sm:-mx-4 max-sm:w-[calc(100%+2rem)] max-sm:flex-nowrap max-sm:overflow-x-auto max-sm:overscroll-x-contain max-sm:px-4 max-sm:[scrollbar-width:none]"
+                  className="tab-bar !flex-nowrap !gap-0.5 !rounded-xl !p-0.5 max-sm:w-full"
                   role="group"
                   aria-label={`Lớp quan sát · ${areaLabel}`}
                 >
-                  {learningSteps.map((item, index) => {
-                    const current = index === learning.step;
-                    return (
-                      <button
-                        key={item.id}
-                        type="button"
-                        title={item.instruction}
-                        aria-pressed={current}
-                        onClick={() => applyLearningStep(index)}
-                        className={`button-secondary shrink-0 whitespace-nowrap !min-h-10 pointer-coarse:!min-h-11 !px-3 !py-1.5 text-xs ${current ? "!border-cobalt !bg-cobalt-soft !text-ink" : ""}`}
-                      >
-                        {item.short}
-                      </button>
-                    );
-                  })}
+                  {learningSteps.map((item, index) => (
+                    <button
+                      key={item.id}
+                      type="button"
+                      title={item.instruction}
+                      aria-pressed={index === learning.step}
+                      onClick={() => applyLearningStep(index)}
+                      className="tab-button !min-h-[34px] whitespace-nowrap !rounded-[9px] !px-3 !py-1 text-xs pointer-coarse:!min-h-10 max-sm:flex-1 max-sm:text-sm"
+                    >
+                      {item.short}
+                    </button>
+                  ))}
                 </div>
-                <div className="flex shrink-0 items-center gap-1.5">
+                <div className="ml-auto flex items-center gap-2 max-sm:ml-0 max-sm:w-full">
                   <label htmlFor="atlas-camera-view" className="sr-only">
                     Góc nhìn mô hình
                   </label>
                   <select
                     id="atlas-camera-view"
-                    className="!min-h-10 px-3 text-xs pointer-coarse:!min-h-11"
+                    className="!min-h-10 px-3 text-xs pointer-coarse:!min-h-11 max-sm:flex-1"
                     value=""
                     onChange={(event) => {
                       const view = CAMERA_VIEWS.find(
@@ -894,91 +883,75 @@ export default function Atlas3DExplorer({
                       </option>
                     ))}
                   </select>
+                  {/* Rarely changed settings: a small menu instead of a full-width band. Closes when focus leaves or on Esc. */}
+                  <details
+                    className="group relative max-sm:flex-1"
+                    onBlur={(event) => {
+                      if (!event.currentTarget.contains(event.relatedTarget))
+                        event.currentTarget.open = false;
+                    }}
+                    onKeyDown={(event) => {
+                      if (event.key !== "Escape" || !event.currentTarget.open)
+                        return;
+                      event.stopPropagation();
+                      event.currentTarget.open = false;
+                      event.currentTarget.querySelector("summary")?.focus();
+                    }}
+                  >
+                    <summary className="button-secondary !min-h-10 cursor-pointer list-none gap-1.5 !px-3 !py-1.5 text-xs !font-normal pointer-coarse:!min-h-11 pointer-coarse:text-base max-sm:w-full max-sm:justify-between max-sm:text-base [&::-webkit-details-marker]:hidden">
+                      Hiển thị
+                      <Icon
+                        name="chevron-down"
+                        className="size-3.5 transition-transform group-open:rotate-180"
+                      />
+                    </summary>
+                    <div className="absolute right-0 top-full z-30 mt-2 w-64 space-y-1 rounded-xl border border-rule bg-sheet p-2 shadow-lg">
+                      <label className="flex min-h-10 cursor-pointer items-center gap-2.5 rounded-lg px-2 text-xs font-medium text-ink hover:bg-surface">
+                        <input
+                          type="checkbox"
+                          checked={learning.projection === "orthographic"}
+                          onChange={(event) =>
+                            setLearning((current) => ({
+                              ...current,
+                              projection: event.target.checked
+                                ? "orthographic"
+                                : "perspective",
+                            }))
+                          }
+                          className="size-4 accent-cobalt"
+                        />
+                        Chiếu trực giao
+                      </label>
+                      <div className="flex min-h-10 items-center gap-2.5 px-2 text-xs">
+                        <label
+                          htmlFor="atlas-muscle-opacity"
+                          className="shrink-0 font-medium text-ink"
+                        >
+                          Độ đậm cơ
+                        </label>
+                        <input
+                          id="atlas-muscle-opacity"
+                          type="range"
+                          min="15"
+                          max="100"
+                          step="5"
+                          value={Math.round(muscleOpacity * 100)}
+                          onChange={(event) =>
+                            setMuscleOpacity(Number(event.target.value) / 100)
+                          }
+                          className="!min-h-10 min-w-0 flex-1 !border-0 !bg-transparent !p-0 accent-cobalt"
+                        />
+                        <output
+                          htmlFor="atlas-muscle-opacity"
+                          className="w-9 text-right font-mono text-ink tabular-nums"
+                        >
+                          {Math.round(muscleOpacity * 100)}%
+                        </output>
+                      </div>
+                    </div>
+                  </details>
                 </div>
               </div>
-              <details className="border-t border-rule bg-canvas/55">
-                <summary className="min-h-11 cursor-pointer px-4 py-3 text-xs font-semibold text-slate hover:text-ink">
-                  Hiển thị: trực giao, nhãn, khớp, độ đậm cơ
-                </summary>
-                <div className="flex flex-wrap items-center gap-x-5 gap-y-2 px-4 pb-3">
-                  <div className="flex flex-wrap gap-1.5" role="group" aria-label="Cách hiển thị mô hình">
-                    <button
-                      type="button"
-                      className={`button-secondary shrink-0 whitespace-nowrap !min-h-10 pointer-coarse:!min-h-11 !px-3 !py-1.5 text-xs ${
-                        learning.projection === "orthographic"
-                          ? "!border-cobalt !bg-cobalt-soft !text-ink"
-                          : ""
-                      }`}
-                      onClick={() =>
-                        setLearning((current) => ({
-                          ...current,
-                          projection:
-                            current.projection === "orthographic"
-                              ? "perspective"
-                              : "orthographic",
-                        }))
-                      }
-                      aria-pressed={learning.projection === "orthographic"}
-                    >
-                      Trực giao
-                    </button>
-                    <button
-                      type="button"
-                      className={`button-secondary shrink-0 whitespace-nowrap !min-h-10 pointer-coarse:!min-h-11 !px-3 !py-1.5 text-xs ${
-                        learning.labels
-                          ? "!border-cobalt !bg-cobalt-soft !text-ink"
-                          : ""
-                      }`}
-                      onClick={() =>
-                        setLearning((current) => ({
-                          ...current,
-                          labels: !current.labels,
-                        }))
-                      }
-                      aria-pressed={learning.labels}
-                    >
-                      Nhãn
-                    </button>
-                  </div>
-                <label className="flex min-h-10 cursor-pointer items-center gap-2 text-xs font-medium text-ink">
-                  <input
-                    type="checkbox"
-                    checked={layers.joint}
-                    onChange={(event) =>
-                      setLayers((current) => ({
-                        ...current,
-                        joint: event.target.checked,
-                      }))
-                    }
-                    className="size-4 accent-cobalt"
-                  />
-                  Khớp & dây chằng
-                </label>
-                <div className="flex min-h-10 min-w-0 flex-wrap items-center gap-2.5 text-xs text-slate">
-                  <label htmlFor="atlas-muscle-opacity" className="font-medium text-ink">
-                    Độ đậm cơ
-                  </label>
-                  <input
-                    id="atlas-muscle-opacity"
-                    type="range"
-                    min="15"
-                    max="100"
-                    step="5"
-                    value={Math.round(muscleOpacity * 100)}
-                    onChange={(event) =>
-                      setMuscleOpacity(Number(event.target.value) / 100)
-                    }
-                    className="!min-h-10 !w-28 !border-0 !bg-transparent !p-0 accent-cobalt"
-                  />
-                  <output
-                    htmlFor="atlas-muscle-opacity"
-                    className="w-9 font-mono text-ink tabular-nums"
-                  >
-                    {Math.round(muscleOpacity * 100)}%
-                  </output>
-                </div>
-                </div>
-              </details>
             </div>
             <div
               id="atlas-3d-stage"
@@ -997,7 +970,7 @@ export default function Atlas3DExplorer({
                 thicknessId={thicknessId}
                 materialStudy={area === "hip" && materialStudy}
                 showSurfaceLabels={
-                  area === "hip" && showSurfaceLabels && learning.labels
+                  area === "hip" && showSurfaceLabels
                 }
                 studyRetry={studyRetry}
                 onStudyStatus={setStudyStatus}
@@ -1006,7 +979,7 @@ export default function Atlas3DExplorer({
                 presentation={colorMode}
                 learningMode
                 projection={learning.projection}
-                showStructureLabels={learning.labels}
+                showStructureLabels
                 command={command}
                 onSelect={selectStructure}
                 onClear={clearSelection}
@@ -1032,9 +1005,7 @@ export default function Atlas3DExplorer({
                     title="Thu nhỏ (−)"
                     onClick={() => sendCommand("zoom-out")}
                   >
-                    <span aria-hidden="true" className="text-lg leading-none">
-                      −
-                    </span>
+                    <Icon name="minus" className="size-4" />
                   </button>
                   <button
                     type="button"
@@ -1116,12 +1087,8 @@ export default function Atlas3DExplorer({
                 </div>
               )}
             </div>
-            <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-rule px-4 py-3 text-xs leading-5 text-slate">
-              <p className="pointer-coarse:hidden">
-                Nhấp để chọn và phóng tới · Nhấp nền trống để bỏ chọn · Esc về
-                toàn cảnh · Kéo để xoay · Nhấp vào mô hình rồi cuộn để thu phóng
-                (hoặc Ctrl/⌘ + cuộn, phím +/−) · Nhấp đúp để xem sát bề mặt
-              </p>
+            {/* Touch only: the free-rotate switch. Mouse gestures are described in the canvas's aria-label. */}
+            <div className="hidden flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-rule px-4 py-3 text-xs leading-5 text-slate pointer-coarse:flex">
               <p className="hidden pointer-coarse:block">
                 {freeRotate
                   ? "Đang xoay tự do: vuốt trên mô hình không cuộn trang."
