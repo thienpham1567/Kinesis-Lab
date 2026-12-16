@@ -78,6 +78,8 @@ export class AtlasStage {
   private url = "";
   private pointer: { x: number; y: number; id: number } | null = null;
   private dragged = false;
+  private hoverLabel = document.createElement("div");
+  private hoverFrame: number | null = null;
   private studyRetry = 0;
   private frameTimings: number[] = [];
   private renderCount = 0;
@@ -102,9 +104,13 @@ export class AtlasStage {
     canvas.tabIndex = 0;
     canvas.setAttribute(
       "aria-label",
-      "Mô hình giải phẫu 3D. Kéo để xoay; Ctrl hoặc ⌘ cùng con lăn, hoặc chụm hai ngón, để phóng to. Dùng danh sách cấu trúc và nút góc nhìn để điều khiển bằng bàn phím.",
+      "Mô hình giải phẫu 3D. Nhấp để chọn và phóng tới cấu trúc; kéo để xoay; nhấp vào mô hình rồi cuộn, Ctrl hoặc ⌘ cùng con lăn, hoặc chụm hai ngón, để thu phóng. Phím + và − để thu phóng; dùng danh sách cấu trúc và nút góc nhìn để điều khiển bằng bàn phím.",
     );
     this.host.appendChild(canvas);
+    this.hoverLabel.className =
+      "pointer-events-none absolute z-10 hidden max-w-56 rounded-md border border-rule bg-sheet/95 px-2 py-1 text-xs font-semibold text-ink shadow-sm";
+    this.hoverLabel.setAttribute("aria-hidden", "true");
+    this.host.appendChild(this.hoverLabel);
     this.labels = new SurfaceLabels(this.host, (kind: string) => {
       const meshes = (
         this.meshes.get(this.props.selectedId ?? "") ?? []
@@ -120,8 +126,12 @@ export class AtlasStage {
     this.controls.maxDistance = 12;
     this.controls.minZoom = 0.05;
     this.controls.maxZoom = 100;
+    // Wheel and pinch zoom toward what is under the pointer, not the orbit centre.
+    this.controls.zoomToCursor = true;
     this.controls.listenToKeyEvents(canvas);
     this.controls.addEventListener("change", this.render);
+    // The label names what was under the pointer before the view moved.
+    this.controls.addEventListener("change", this.hideHover);
     this.controls.addEventListener("start", this.transition.cancel);
     this.callouts = new StructureCallouts(this.host, (id) =>
       this.props.onSelect(id),
@@ -134,6 +144,8 @@ export class AtlasStage {
     canvas.addEventListener("pointermove", this.pointerMove);
     canvas.addEventListener("pointerup", this.pointerUp);
     canvas.addEventListener("pointercancel", this.pointerCancel);
+    canvas.addEventListener("pointerleave", this.hideHover);
+    canvas.addEventListener("keydown", this.zoomKey);
     canvas.addEventListener("dblclick", this.surfaceDoubleClick);
     this.observer = new ResizeObserver(this.resize);
     this.observer.observe(host);
@@ -234,6 +246,7 @@ export class AtlasStage {
         this.camera instanceof THREE.OrthographicCamera
           ? "orthographic"
           : "perspective";
+      this.renderer.domElement.dataset.zoom = this.camera.zoom.toFixed(4);
       this.renderer.domElement.dataset.view = [
         ...this.camera.position.toArray(),
         ...this.controls.target.toArray(),
@@ -344,6 +357,7 @@ export class AtlasStage {
     );
   }
   private pointerDown = (event: PointerEvent) => {
+    this.hideHover();
     if (!event.isPrimary || event.button !== 0) {
       this.dragged = true;
       return;
@@ -351,7 +365,53 @@ export class AtlasStage {
     this.pointer = { x: event.clientX, y: event.clientY, id: event.pointerId };
     this.dragged = false;
   };
+  private zoomKey = (event: KeyboardEvent) => {
+    if (event.ctrlKey || event.metaKey || event.altKey) return;
+    if (event.key === "+" || event.key === "=") this.zoom(0.8);
+    else if (event.key === "-" || event.key === "_") this.zoom(1.25);
+    else return;
+    event.preventDefault();
+  };
+  /** Dolly toward the orbit target; scale < 1 zooms in. Eased unless motion is reduced. */
+  private zoom(scale: number) {
+    let applied = 0;
+    this.transition.run(
+      (progress) => {
+        this.controls.dollyIn(Math.pow(scale, progress - applied));
+        applied = progress;
+      },
+      this.reducedMotion.matches,
+    );
+  }
+  private hideHover = () => {
+    this.hoverLabel.classList.add("hidden");
+    this.renderer.domElement.style.cursor = "";
+  };
+  private hover(clientX: number, clientY: number) {
+    if (this.hoverFrame !== null) return;
+    // One raycast per frame at most; BVH keeps each one cheap.
+    this.hoverFrame = requestAnimationFrame(() => {
+      this.hoverFrame = null;
+      if (this.disposed) return;
+      const hit = this.hitAt(clientX, clientY);
+      const structure =
+        hit &&
+        this.props.structures.find(
+          (entry) => entry.id === hit.object.userData.structureId,
+        );
+      if (!structure) return this.hideHover();
+      const bounds = this.host.getBoundingClientRect();
+      this.renderer.domElement.style.cursor = "pointer";
+      this.hoverLabel.textContent = structure.label;
+      this.hoverLabel.style.left = `${Math.max(8, Math.min(clientX - bounds.left + 14, bounds.width - 230))}px`;
+      this.hoverLabel.style.top = `${Math.max(clientY - bounds.top - 34, 8)}px`;
+      this.hoverLabel.classList.remove("hidden");
+    });
+  }
   private pointerMove = (event: PointerEvent) => {
+    if (event.pointerType === "mouse" && event.buttons === 0)
+      this.hover(event.clientX, event.clientY);
+    else this.hideHover();
     if (
       this.pointer &&
       Math.hypot(
@@ -589,12 +649,22 @@ export class AtlasStage {
     gltf.scene.updateMatrixWorld(true);
     this.studio.setBounds(new THREE.Box3().setFromObject(gltf.scene));
     this.update(this.props);
-    this.command(this.props.command);
+    const { command } = this.props;
+    // A pending zoom step is relative to the old view: frame the new bundle instead.
+    this.command(
+      command.type === "zoom-in" || command.type === "zoom-out"
+        ? { type: "reset", revision: command.revision }
+        : command,
+    );
   }
 
   command(command: CameraCommand) {
     this.transition.cancel();
     if (!this.root) return;
+    if (command.type === "zoom-in" || command.type === "zoom-out") {
+      this.zoom(command.type === "zoom-in" ? 0.7 : 1 / 0.7);
+      return;
+    }
     if (command.type === "detail") {
       const pose = findSurfaceFocus(
         this.meshes.get(this.props.selectedId ?? "") ?? [],
@@ -687,6 +757,7 @@ export class AtlasStage {
     this.labels.dispose();
     this.callouts.dispose();
     this.controls.removeEventListener("start", this.transition.cancel);
+    this.controls.removeEventListener("change", this.hideHover);
     this.controls.dispose();
     this.decoder.dispose();
     this.study.dispose();
@@ -698,6 +769,10 @@ export class AtlasStage {
     canvas.removeEventListener("pointermove", this.pointerMove);
     canvas.removeEventListener("pointerup", this.pointerUp);
     canvas.removeEventListener("pointercancel", this.pointerCancel);
+    canvas.removeEventListener("pointerleave", this.hideHover);
+    canvas.removeEventListener("keydown", this.zoomKey);
+    if (this.hoverFrame !== null) cancelAnimationFrame(this.hoverFrame);
+    this.hoverLabel.remove();
     canvas.removeEventListener("dblclick", this.surfaceDoubleClick);
     if (this.root) release(this.root);
     this.studio.dispose();

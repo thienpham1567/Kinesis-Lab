@@ -110,6 +110,16 @@ export default function Atlas3DExplorer({
   const [materialStudy, setMaterialStudy] = useState(false);
   const [studyStatus, setStudyStatus] = useState<StudyStatus>("idle");
   const [studyRetry, setStudyRetry] = useState(0);
+  // null: element fullscreen unsupported (iPhone Safari), so the button stays hidden.
+  const [fullscreen, setFullscreen] = useState<boolean | null>(null);
+  useEffect(() => {
+    if (!document.fullscreenEnabled) return;
+    const sync = () =>
+      setFullscreen(document.fullscreenElement?.id === "atlas-3d-stage");
+    sync();
+    document.addEventListener("fullscreenchange", sync);
+    return () => document.removeEventListener("fullscreenchange", sync);
+  }, []);
   const [muscleOpacity, setMuscleOpacity] = useState(1);
   const [freeRotate, setFreeRotate] = useState(false);
   const [query, setQuery] = useState("");
@@ -1001,6 +1011,65 @@ export default function Atlas3DExplorer({
                 studyRetry={studyRetry}
                 onStudyStatus={setStudyStatus}
                 muscleOpacity={muscleOpacity}
+              <div
+                role="toolbar"
+                aria-label="Thu phóng mô hình"
+                className="absolute right-3 top-3 z-10 flex flex-col overflow-hidden rounded-lg border border-rule bg-sheet/95 shadow-sm [&>button]:!min-h-10 [&>button]:!min-w-10 [&>button]:!rounded-none [&>button]:!border-0 pointer-coarse:[&>button]:!min-h-11 pointer-coarse:[&>button]:!min-w-11"
+              >
+                <button
+                  type="button"
+                  className="icon-button"
+                  aria-label="Phóng to"
+                  title="Phóng to (+)"
+                  onClick={() => sendCommand("zoom-in")}
+                >
+                  <Icon name="plus" className="size-4" />
+                </button>
+                <button
+                  type="button"
+                  className="icon-button border-t !border-t-rule"
+                  aria-label="Thu nhỏ"
+                  title="Thu nhỏ (−)"
+                  onClick={() => sendCommand("zoom-out")}
+                >
+                  <span aria-hidden="true" className="text-lg leading-none">
+                    −
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  className="icon-button border-t !border-t-rule"
+                  aria-label={
+                    selectedId ? "Khung lại cấu trúc đang chọn" : "Xem toàn cảnh"
+                  }
+                  title={
+                    selectedId ? "Khung lại cấu trúc đang chọn" : "Xem toàn cảnh"
+                  }
+                  onClick={() => sendCommand(selectedId ? "focus" : "reset")}
+                >
+                  <Icon name="target" className="size-4" />
+                </button>
+                {fullscreen !== null && (
+                  <button
+                    type="button"
+                    className="icon-button border-t !border-t-rule"
+                    aria-pressed={fullscreen}
+                    aria-label="Toàn màn hình"
+                    title={fullscreen ? "Thoát toàn màn hình (Esc)" : "Toàn màn hình"}
+                    onClick={() =>
+                      // Refusal (no user activation, embedded frame) leaves the stage as it is.
+                      (fullscreen
+                        ? document.exitFullscreen()
+                        : document
+                            .getElementById("atlas-3d-stage")
+                            ?.requestFullscreen()
+                      )?.catch(() => {})
+                    }
+                  >
+                    <Icon name="expand" className="size-4" />
+                  </button>
+                )}
+              </div>
                 quality="detailed"
                 presentation={colorMode}
                 learningMode
@@ -1055,8 +1124,9 @@ export default function Atlas3DExplorer({
             </div>
             <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-rule px-4 py-3 text-xs leading-5 text-slate">
               <p className="pointer-coarse:hidden">
-                Kéo để xoay · Ctrl/⌘ + cuộn để thu phóng · Nhấp đúp để xem sát
-                bề mặt
+                Nhấp để chọn và phóng tới · Kéo để xoay · Nhấp vào mô hình rồi
+                cuộn để thu phóng (hoặc Ctrl/⌘ + cuộn, phím +/−) · Nhấp đúp để
+                xem sát bề mặt
               </p>
               <p className="hidden pointer-coarse:block">
                 {freeRotate

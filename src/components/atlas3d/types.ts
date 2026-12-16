@@ -15,7 +15,9 @@ export type CameraCommand = {
     | "reset"
     | "hip"
     | "muscle"
-    | "detail";
+    | "detail"
+    | "zoom-in"
+    | "zoom-out";
   revision: number;
 };
 export type AtlasCanvasProps = {
