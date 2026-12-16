@@ -5,7 +5,7 @@ export function TriggerSourceAnatomy({muscle}: {muscle: TriggerPointMuscle}) {
     <section aria-label="Hình giải phẫu có nguồn" className="space-y-3">
       <header className="border-b border-rule pb-3">
         <p className="meta-label">Giải phẫu · Nhãn gốc</p>
-        <h2 className="mt-2 font-display text-base font-bold text-ink">{muscle.name}</h2>
+        <h3 className="mt-2 font-display text-base font-bold text-ink">{muscle.name}</h3>
         <p className="mt-1 font-mono text-[11px] text-slate">{muscle.latinName}</p>
       </header>
       {muscle.plateViews.map(view=><SourcePlateCrop key={`${view.plate}-${view.crop.join('-')}`} view={view}/>) }

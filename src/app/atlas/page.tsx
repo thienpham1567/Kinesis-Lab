@@ -104,6 +104,8 @@ function AtlasPageInner() {
 
   function tabHref(id: AtlasTab) {
     const next = new URLSearchParams(searchParams.toString());
+    // Picks belong to the tab that made them.
+    for (const key of ["trp", "muscle", "site", "region"]) next.delete(key);
     if (id === "3d") next.delete("tab");
     else next.set("tab", id);
     const query = next.toString();
@@ -177,6 +179,8 @@ function AtlasPageInner() {
                 ? "handbook"
                 : "muscle_to_pain"
           }
+          initialMuscle={searchParams.get("muscle")}
+          initialSite={searchParams.get("site")}
         />
       ) : (
         <div className="space-y-4">
@@ -196,6 +200,7 @@ function AtlasPageInner() {
             </div>
           )}
           <BodyMapExplorer
+            initialRegion={searchParams.get("region")}
             showAnatomy3D
             mode="full"
             clients={clients}

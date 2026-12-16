@@ -3,7 +3,7 @@
 import { ClinicalEvidencePanel } from "./ClinicalEvidencePanel";
 import { MusclePlateCredit } from "./MusclePlateCredit";
 import { ANATOMY_REGION_EVIDENCE } from "@/lib/clinical/evidence-anatomy";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   ANATOMY_REGIONS,
   REGION_FOUNDATIONS,
@@ -14,13 +14,26 @@ import {
 import type { Client } from "@/lib/types";
 import { JointDiagramSvg } from "./JointDiagramSvg";
 import { ContextualAnatomyViewer } from "./atlas3d/ContextualAnatomyViewer";
+import { SectionNav, UrgentSignsBlock, replaceQuery, useRevealOnPick } from "./ClinicalPageParts";
 
-const GROUP_LABELS: Record<"all" | AnatomyRegion["group"], string> = {
-  all: "Tất cả vùng (8)",
-  spine_core: "Cột sống & Cơ lõi",
-  upper_limb: "Đai vai & Chi trên",
-  lower_limb: "Khung chậu & Chi dưới",
+const GROUP_LABELS: Record<AnatomyRegion["group"], string> = {
+  spine_core: "Cột sống & cơ lõi",
+  upper_limb: "Đai vai & chi trên",
+  lower_limb: "Khung chậu & chi dưới",
 };
+
+const REGION_SECTIONS = [
+  ["jr-stop", "Dừng tập"],
+  ["jr-figure", "Hình minh họa"],
+  ["jr-basics", "Kiến thức nền"],
+  ["jr-structures", "Cấu trúc"],
+  ["jr-conditions", "Tình trạng"],
+  ["jr-observe", "Quan sát"],
+  ["jr-modify", "Điều chỉnh"],
+] as const;
+
+// The plates are always drawn on white, so overlays keep the light palette in both themes.
+const PLATE = { cobalt: "#716454", crimson: "#8a382e", caution: "#8c5e24", ink: "#554c41" };
 
 interface InteractiveZone {
   id: string;
@@ -377,6 +390,7 @@ export function BodyMapExplorer({
   mode = "full",
   onAskRegion,
   showAnatomy3D = false,
+  initialRegion = null,
 }: {
   client?: Client | null;
   clients?: Client[];
@@ -384,14 +398,18 @@ export function BodyMapExplorer({
   mode?: "full" | "client";
   onAskRegion?: (prompt: string, region: AnatomyRegion) => void;
   showAnatomy3D?: boolean;
+  initialRegion?: string | null;
 }) {
   const clientAlerts = matchClientIssuesToRegions(client);
   const firstAlertRegion =
     (Object.keys(clientAlerts)[0] as AnatomyRegionId | undefined) ?? "lumbar";
 
-  const [selectedId, setSelectedId] = useState<AnatomyRegionId>(firstAlertRegion);
+  const [selectedId, setSelectedId] = useState<AnatomyRegionId>(
+    ANATOMY_REGIONS.find((r) => r.id === initialRegion)?.id ?? firstAlertRegion,
+  );
   const [hoveredZone, setHoveredZone] = useState<InteractiveZone | null>(null);
-  const [groupFilter, setGroupFilter] = useState<"all" | AnatomyRegion["group"]>("all");
+  const resultRef = useRef<HTMLDivElement>(null);
+  const reveal = useRevealOnPick(resultRef);
   const [bodySide, setBodySide] = useState<"both" | "anterior" | "posterior" | "openstax">("both");
   const [figureMode, setFigureMode] = useState<"3d" | "2d">("3d");
   const threeD = showAnatomy3D && figureMode === "3d";
@@ -400,23 +418,33 @@ export function BodyMapExplorer({
     ANATOMY_REGIONS.find((r) => r.id === selectedId) ?? ANATOMY_REGIONS[3];
   const activeAlert = clientAlerts[activeRegion.id];
 
-  const filteredRegions = ANATOMY_REGIONS.filter(
-    (r) => groupFilter === "all" || r.group === groupFilter,
-  );
+  // The Atlas tab keeps its pick in the address bar; the client page has its own tabs.
+  useEffect(() => {
+    if (mode === "full") replaceQuery({ region: selectedId });
+  }, [mode, selectedId]);
+
+  function pickRegion(id: AnatomyRegionId) {
+    setSelectedId(id);
+    reveal();
+  }
 
   function renderRegionPicker() {
     return (
-      <div className={`grid grid-cols-2 gap-1.5 ${threeD ? "mb-3" : ""}`} role="group" aria-label="Chọn vùng giải phẫu">
-        {filteredRegions.map((r) => {
+      <div className={`space-y-2.5 ${threeD ? "mb-3" : ""}`} role="group" aria-label="Chọn vùng giải phẫu">
+        {(Object.keys(GROUP_LABELS) as AnatomyRegion["group"][]).map((group) => (
+          <div key={group} role="group" aria-label={GROUP_LABELS[group]}>
+            <p className="mb-1 text-xs font-semibold text-slate">{GROUP_LABELS[group]}</p>
+            <div className="grid grid-cols-2 gap-1.5">
+        {ANATOMY_REGIONS.filter((r) => r.group === group).map((r) => {
           const alert = clientAlerts[r.id];
           const isSelected = r.id === selectedId;
           return (
             <button
               key={r.id}
               type="button"
-              onClick={() => setSelectedId(r.id)}
+              onClick={() => pickRegion(r.id)}
               aria-pressed={isSelected}
-              className={`flex items-center justify-between rounded border px-2.5 py-2 text-left text-xs transition-colors ${
+              className={`flex min-h-10 items-center justify-between rounded border px-2.5 py-2 text-left text-xs transition-colors pointer-coarse:min-h-11 ${
                 isSelected
                   ? "border-cobalt bg-cobalt-soft font-semibold text-ink"
                   : alert
@@ -426,11 +454,16 @@ export function BodyMapExplorer({
             >
               <span className="min-w-0 text-pretty">{r.name}</span>
               {alert && (
-                <span className="ml-1.5 h-2 w-2 shrink-0 rounded-full bg-crimson" />
+                <span
+                  className={`ml-1.5 h-2 w-2 shrink-0 rounded-full ${alert.severity === "crimson" ? "bg-crimson" : "bg-caution"}`}
+                />
               )}
             </button>
           );
         })}
+            </div>
+          </div>
+        ))}
       </div>
     );
   }
@@ -451,7 +484,7 @@ export function BodyMapExplorer({
 
     return (
       <div className="flex flex-col items-center">
-        <span className="mb-1.5 font-mono text-xs font-bold tracking-wider text-slate">
+        <span className="mb-1.5 text-xs font-semibold text-slate">
           {title}
         </span>
         <div className="relative w-full overflow-hidden rounded-md border border-rule bg-white">
@@ -477,40 +510,24 @@ export function BodyMapExplorer({
               const isHovered = hoveredZone?.id === z.id || hoveredZone?.regionId === z.regionId;
               const alert = clientAlerts[z.regionId];
 
-              let fill = "rgba(14, 77, 164, 0.0)";
-              let stroke = "rgba(14, 77, 164, 0.0)";
-              let strokeWidth = 0;
-
-              if (alert?.severity === "crimson") {
-                fill = isSelected || isHovered ? "rgba(185, 28, 28, 0.42)" : "rgba(220, 38, 38, 0.26)";
-                stroke = "#b91c1c";
-                strokeWidth = isSelected ? 6 : 4;
-              } else if (alert?.severity === "caution") {
-                fill = isSelected || isHovered ? "rgba(180, 83, 9, 0.38)" : "rgba(245, 158, 11, 0.22)";
-                stroke = "#d97706";
-                strokeWidth = isSelected ? 6 : 4;
-              } else if (isSelected) {
-                fill = isHovered ? "rgba(14, 77, 164, 0.42)" : "rgba(14, 77, 164, 0.30)";
-                stroke = "#0e4da4";
-                strokeWidth = 6;
-              } else if (isHovered) {
-                fill = "rgba(37, 99, 235, 0.25)";
-                stroke = "#2563eb";
-                strokeWidth = 4;
-              }
+              const color = alert ? PLATE[alert.severity] : PLATE.cobalt;
+              const lit = isSelected || isHovered;
+              const fillOpacity = alert ? (lit ? 0.4 : 0.24) : isSelected ? (isHovered ? 0.4 : 0.3) : isHovered ? 0.2 : 0;
+              const strokeWidth = alert || isSelected ? (isSelected ? 6 : 4) : isHovered ? 4 : 0;
 
               return (
                 <path
                   key={`${side}-${z.id}`}
                   d={z.d}
-                  fill={fill}
-                  stroke={stroke}
+                  fill={color}
+                  fillOpacity={fillOpacity}
+                  stroke={color}
                   strokeWidth={strokeWidth}
                   strokeLinejoin="round"
                   className="cursor-pointer transition-all duration-150"
                   onMouseEnter={() => setHoveredZone(z)}
                   onMouseLeave={() => setHoveredZone(null)}
-                  onClick={() => setSelectedId(z.regionId)}
+                  onClick={() => pickRegion(z.regionId)}
                 />
               );
             })}
@@ -520,16 +537,11 @@ export function BodyMapExplorer({
               const isSelected = selectedId === z.regionId;
               const isHovered = hoveredZone?.regionId === z.regionId;
               const alert = clientAlerts[z.regionId];
-              const pinColor =
-                alert?.severity === "crimson"
-                  ? "#b91c1c"
-                  : alert?.severity === "caution"
-                    ? "#d97706"
-                    : isSelected
-                      ? "#0e4da4"
-                      : isHovered
-                        ? "#2563eb"
-                        : "#334155";
+              const pinColor = alert
+                ? PLATE[alert.severity]
+                : isSelected || isHovered
+                  ? PLATE.cobalt
+                  : PLATE.ink;
 
               return (
                 <g
@@ -537,7 +549,7 @@ export function BodyMapExplorer({
                   className="cursor-pointer"
                   onMouseEnter={() => setHoveredZone(z)}
                   onMouseLeave={() => setHoveredZone(null)}
-                  onClick={() => setSelectedId(z.regionId)}
+                  onClick={() => pickRegion(z.regionId)}
                 >
                   {(isSelected || alert) && (
                     <circle
@@ -579,77 +591,60 @@ export function BodyMapExplorer({
     );
   }
 
+  const viewSwitcher = (
+    labels: readonly { id: typeof bodySide; label: string }[],
+  ) => (
+    <div role="group" aria-label="Mặt cơ thể" className="tab-bar !flex-nowrap !gap-0.5 !rounded-xl !p-0.5">
+      {labels.map((v) => (
+        <button
+          key={v.id}
+          type="button"
+          onClick={() => setBodySide(v.id)}
+          aria-pressed={bodySide === v.id}
+          className="tab-button !min-h-[34px] whitespace-nowrap !rounded-[9px] !px-3 !py-1 text-xs pointer-coarse:!min-h-10"
+        >
+          {v.label}
+        </button>
+      ))}
+    </div>
+  );
+  const showClientPicker = clients.length > 0 && onSelectClient;
+
   return (
     <div className="space-y-4">
-      {mode === "full" && (
+      {mode === "full" && (showClientPicker || !threeD) && (
         <div className="panel flex flex-wrap items-center justify-between gap-3 px-4 py-3.5">
-          <div className="grid w-full grid-cols-2 gap-1.5 sm:flex sm:w-auto sm:flex-wrap">
-            {(["all", "spine_core", "upper_limb", "lower_limb"] as const).map((g) => (
-              <button
-                key={g}
-                type="button"
-                onClick={() => setGroupFilter(g)}
-                aria-pressed={groupFilter === g}
-                className={`rounded-md px-2 py-1.5 text-xs font-semibold transition-colors sm:px-3 ${
-                  groupFilter === g
-                    ? "bg-cobalt text-on-cobalt"
-                    : "bg-surface text-slate hover:text-ink"
-                }`}
+          {showClientPicker && (
+            <label className="flex w-full min-w-0 max-w-full flex-col gap-2 text-xs text-slate sm:w-auto sm:flex-row sm:items-center">
+              <span>Áp bệnh án học viên:</span>
+              <select
+                aria-label="Áp bệnh án học viên lên bản đồ giải phẫu"
+                value={client?.id ?? ""}
+                onChange={(e) => {
+                  onSelectClient(e.target.value);
+                  const found = clients.find((c) => c.id === e.target.value);
+                  const alerts = matchClientIssuesToRegions(found);
+                  const first = Object.keys(alerts)[0] as AnatomyRegionId | undefined;
+                  if (first) setSelectedId(first);
+                }}
+                className="min-h-11 w-full min-w-0 max-w-full px-2.5 py-1 text-xs font-medium text-ink sm:w-auto"
               >
-                {GROUP_LABELS[g]}
-              </button>
-            ))}
-          </div>
-
-          <div className="flex w-full min-w-0 flex-wrap items-center gap-3 sm:w-auto">
-            {clients.length > 0 && onSelectClient && (
-              <label className="flex w-full min-w-0 max-w-full flex-col gap-2 text-xs text-slate sm:w-auto sm:flex-row sm:items-center">
-                <span>Áp bệnh án học viên:</span>
-                <select
-                  aria-label="Áp bệnh án học viên lên bản đồ giải phẫu"
-                  value={client?.id ?? ""}
-                  onChange={(e) => {
-                    onSelectClient(e.target.value);
-                    const found = clients.find((c) => c.id === e.target.value);
-                    const alerts = matchClientIssuesToRegions(found);
-                    const first = Object.keys(alerts)[0] as AnatomyRegionId | undefined;
-                    if (first) setSelectedId(first);
-                  }}
-                  className="min-h-11 w-full min-w-0 max-w-full px-2.5 py-1 text-xs font-medium text-ink sm:w-auto"
-                >
-                  <option value="">Tra cứu kiến thức (Không gắn học viên)</option>
-                  {clients.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.name} ({c.orthopedic_issues?.length ?? 0} điểm đau)
-                    </option>
-                  ))}
-                </select>
-              </label>
-            )}
-
-            {!threeD && (<div className="inline-flex flex-wrap rounded-md border border-rule bg-canvas p-0.5 text-xs">
-              {(
-                [
-                  { id: "both", label: "2 Mặt" },
-                  { id: "anterior", label: "Mặt Trước" },
-                  { id: "posterior", label: "Mặt Sau" },
-                  { id: "openstax", label: "Bóc tách Cơ Nông/Sâu" },
-                ] as const
-              ).map((v) => (
-                <button
-                  key={v.id}
-                  type="button"
-                  onClick={() => setBodySide(v.id)}
-                  aria-pressed={bodySide === v.id}
-                  className={`rounded px-2.5 py-1 font-medium ${
-                    bodySide === v.id ? "bg-sheet text-ink shadow-2xs" : "text-slate"
-                  }`}
-                >
-                  {v.label}
-                </button>
-              ))}
-            </div>)}
-          </div>
+                <option value="">Tra cứu kiến thức (không gắn học viên)</option>
+                {clients.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name} ({c.orthopedic_issues?.length ?? 0} điểm đau)
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+          {!threeD &&
+            viewSwitcher([
+              { id: "both", label: "Hai mặt" },
+              { id: "anterior", label: "Mặt trước" },
+              { id: "posterior", label: "Mặt sau" },
+              { id: "openstax", label: "Cơ nông/sâu" },
+            ])}
         </div>
       )}
 
@@ -659,9 +654,23 @@ export function BodyMapExplorer({
           <div className="flex flex-col">
             {threeD && renderRegionPicker()}
             {showAnatomy3D && (
-              <div className="mb-3 flex flex-wrap gap-2" role="group" aria-label="Cách xem giải phẫu vùng">
-                <button type="button" className="button-secondary min-h-10 text-xs" aria-pressed={threeD} onClick={() => setFigureMode("3d")}>Mô hình 3D</button>
-                <button type="button" className="button-secondary min-h-10 text-xs" aria-pressed={!threeD} onClick={() => setFigureMode("2d")}>Hình đối chiếu 2D</button>
+              <div className="tab-bar mb-3 !flex-nowrap !gap-0.5 !rounded-xl !p-0.5" role="group" aria-label="Cách xem giải phẫu vùng">
+                {(
+                  [
+                    ["3d", "Mô hình 3D"],
+                    ["2d", "Hình đối chiếu 2D"],
+                  ] as const
+                ).map(([id, label]) => (
+                  <button
+                    key={id}
+                    type="button"
+                    aria-pressed={figureMode === id}
+                    onClick={() => setFigureMode(id)}
+                    className="tab-button !min-h-[34px] flex-1 whitespace-nowrap !rounded-[9px] !px-3 !py-1 text-xs pointer-coarse:!min-h-10"
+                  >
+                    {label}
+                  </button>
+                ))}
               </div>
             )}
             {threeD ? (
@@ -671,10 +680,7 @@ export function BodyMapExplorer({
                 title={activeRegion.name}
                 onNavigate={(id) => {
                   const region = ANATOMY_REGIONS.find((r) => r.id === id);
-                  if (region) {
-                    setSelectedId(region.id);
-                    if (groupFilter !== "all" && groupFilter !== region.group) setGroupFilter("all");
-                  }
+                  if (region) setSelectedId(region.id);
                 }}
               />
             ) : (<>
@@ -699,30 +705,12 @@ export function BodyMapExplorer({
                 <span className="text-xs font-semibold text-slate">
                   Chế độ xem hình:
                 </span>
-                <div className="inline-flex flex-wrap rounded-md border border-rule bg-canvas p-0.5 text-[11px]">
-                  {(
-                    [
-                      { id: "both", label: "2 Mặt" },
-                      { id: "anterior", label: "Mặt Trước" },
-                      { id: "posterior", label: "Mặt Sau" },
-                      { id: "openstax", label: "Cơ Nông/Sâu" },
-                    ] as const
-                  ).map((v) => (
-                    <button
-                      key={v.id}
-                      type="button"
-                      onClick={() => setBodySide(v.id)}
-                      aria-pressed={bodySide === v.id}
-                      className={`rounded px-2 py-0.5 font-medium ${
-                        bodySide === v.id
-                          ? "bg-sheet text-ink shadow-2xs"
-                          : "text-slate"
-                      }`}
-                    >
-                      {v.label}
-                    </button>
-                  ))}
-                </div>
+                {viewSwitcher([
+                  { id: "both", label: "Hai mặt" },
+                  { id: "anterior", label: "Trước" },
+                  { id: "posterior", label: "Sau" },
+                  { id: "openstax", label: "Nông/sâu" },
+                ])}
               </div>
             )}
 
@@ -754,8 +742,8 @@ export function BodyMapExplorer({
               {bodySide === "openstax" ? (
                 <div className="space-y-2">
                   <div className="flex items-center justify-between text-[11px] text-slate">
-                    <span className="font-mono font-bold text-cobalt">
-                      OPENSTAX — HÌNH CƠ TOÀN THÂN, CÓ LỚP NÔNG VÀ SÂU
+                    <span className="font-semibold text-ink">
+                      OpenStax: hình cơ toàn thân, có lớp nông và sâu
                     </span>
                     <a
                       href="/anatomy/full-body-muscles-openstax.jpg"
@@ -785,7 +773,7 @@ export function BodyMapExplorer({
                     renderAnatomicalFigure(
                       "anterior",
                       ANTERIOR_ZONES,
-                      "MẶT TRƯỚC (ANTERIOR)",
+                      "Mặt trước (anterior)",
                       "/anatomy/muscles-anterior.png",
                     )}
 
@@ -793,7 +781,7 @@ export function BodyMapExplorer({
                     renderAnatomicalFigure(
                       "posterior",
                       POSTERIOR_ZONES,
-                      "MẶT SAU (POSTERIOR)",
+                      "Mặt sau (posterior)",
                       "/anatomy/muscles-posterior.png",
                     )}
                 </div>
@@ -828,7 +816,7 @@ export function BodyMapExplorer({
         </div>
 
         {/* Right column: Deep Anatomical & Biomechanical Card */}
-        <div className="space-y-4 rounded-lg border border-rule bg-sheet p-5 shadow-xs">
+        <div ref={resultRef} className="@container space-y-4 rounded-lg border border-rule bg-sheet p-4 shadow-xs sm:p-5">
           <ClinicalEvidencePanel evidence={ANATOMY_REGION_EVIDENCE[activeRegion.id]} />
           {/* Header */}
           <div className="flex flex-wrap items-start justify-between gap-3 border-b border-rule pb-4">
@@ -843,10 +831,10 @@ export function BodyMapExplorer({
                   </span>
                 )}
               </div>
-              <h2 className="mt-1.5 font-display text-2xl font-bold tracking-tight text-ink">
+              <h2 tabIndex={-1} className="mt-1.5 font-display text-xl font-bold tracking-tight text-ink outline-none sm:text-2xl">
                 {activeRegion.name}
               </h2>
-              <p className="mt-1 text-sm leading-relaxed text-slate">
+              <p className="mt-1 max-w-[60ch] text-sm leading-relaxed text-slate">
                 {activeRegion.summary}
               </p>
             </div>
@@ -862,6 +850,14 @@ export function BodyMapExplorer({
             ) : null}
           </div>
 
+          <SectionNav label="Các phần của trang vùng" sections={REGION_SECTIONS} />
+
+          <UrgentSignsBlock
+            id="jr-stop"
+            title="Dừng tập và tìm trợ giúp y tế khi có"
+            signs={activeRegion.redFlags.map((signs) => ({ signs }))}
+          />
+
           {/* Client Specific Injury Overlay if present */}
           {activeAlert && (
             <div className="rounded-md border border-crimson/30 bg-crimson-soft/50 p-3.5 text-xs">
@@ -875,13 +871,13 @@ export function BodyMapExplorer({
                 </p>
               )}
               {activeAlert.matchedIssues.map((iss, idx) => (
-                <div key={`${iss.region}-${idx}`} className="mt-1.5 grid gap-2 sm:grid-cols-2">
+                <div key={`${iss.region}-${idx}`} className="mt-1.5 grid gap-2 @lg:grid-cols-2">
                   <div className="rounded border border-crimson/20 bg-sheet p-2">
                     <span className="font-semibold text-crimson">Cử động gây đau:</span>
                     <p className="mt-0.5 text-ink">{iss.painTriggers || "Chưa ghi nhận"}</p>
                   </div>
-                  <div className="rounded border border-cleared/30 bg-sheet p-2">
-                    <span className="font-semibold text-cleared">Biên độ & bài tập đã ghi trong hồ sơ:</span>
+                  <div className="rounded border border-rule bg-sheet p-2">
+                    <span className="font-semibold text-slate">Biên độ & bài tập đã ghi trong hồ sơ:</span>
                     <p className="mt-0.5 text-ink">{iss.safeRom || "Chưa ghi nhận"}</p>
                   </div>
                 </div>
@@ -889,24 +885,21 @@ export function BodyMapExplorer({
             </div>
           )}
 
-          {/* 1. Authentic Medical Textbook & Atlas Illustration */}
-          <JointDiagramSvg key={activeRegion.id} regionId={activeRegion.id} />
-
-          {/* Biomechanics Key Callout */}
-          <div className="rounded-md border border-cobalt/25 bg-cobalt-soft/50 p-3.5 text-xs leading-6 text-ink">
-            <span className="font-display font-bold text-ink">
-              Cơ sinh học & hướng dẫn liên quan:{" "}
-            </span>
-            {activeRegion.biomechanicsKey}
+          <div id="jr-figure" className="scroll-mt-16">
+            <JointDiagramSvg key={activeRegion.id} regionId={activeRegion.id} />
           </div>
 
-          {/* Kiến thức nền giải phẫu, diễn đạt lại từ nguồn trong hồ sơ vùng */}
-          <div className="space-y-2">
-            <h3 className="font-display text-sm font-bold text-ink">Kiến thức nền</h3>
-            <ul className="space-y-1.5 rounded-md border border-rule bg-canvas/60 p-3.5 text-xs leading-6 text-slate">
+          <p className="max-w-[60ch] text-sm leading-6 text-slate">
+            <strong className="font-display text-ink">Cơ sinh học & hướng dẫn liên quan: </strong>
+            {activeRegion.biomechanicsKey}
+          </p>
+
+          <section id="jr-basics" className="scroll-mt-16 space-y-2">
+            <h3 className="font-display text-base font-bold text-ink">Kiến thức nền</h3>
+            <ul className="max-w-[60ch] list-disc space-y-1.5 pl-5 text-sm leading-6 text-slate">
               {REGION_FOUNDATIONS[activeRegion.id].map((item) => (
                 <li key={item.text}>
-                  • {item.text}{" "}
+                  {item.text}{" "}
                   {item.sourceRefs.map((number) => {
                     const source =
                       ANATOMY_REGION_EVIDENCE[activeRegion.id].sources[number - 1];
@@ -927,19 +920,15 @@ export function BodyMapExplorer({
                 </li>
               ))}
             </ul>
-          </div>
+          </section>
 
-          {/* 2. Anatomical Structures (Origin - Insertion - Action) */}
-          <div className="space-y-2">
-            <h3 className="font-display text-sm font-bold text-ink">
-              1. Cấu trúc Giải phẫu: Nguyên ủy – Bám tận – Chức năng
+          <section id="jr-structures" className="scroll-mt-16 space-y-2">
+            <h3 className="font-display text-base font-bold text-ink">
+              Cấu trúc giải phẫu: nguyên ủy – bám tận – chức năng
             </h3>
-            <div className="grid gap-2.5 md:grid-cols-3">
+            <div className="grid gap-x-4 gap-y-3 @2xl:grid-cols-3">
               {activeRegion.structures.map((st) => (
-                <div
-                  key={st.name}
-                  className="rounded-md border border-rule bg-canvas/60 p-3 text-xs"
-                >
+                <div key={st.name} className="border-t border-rule pt-3 text-sm leading-6">
                   <p className="font-display font-bold text-ink">{st.name}</p>
                   <p className="font-mono text-xs text-slate">{st.latin}</p>
                   <p className="mt-1.5 text-slate">
@@ -951,98 +940,75 @@ export function BodyMapExplorer({
                 </div>
               ))}
             </div>
-          </div>
+          </section>
 
-          {/* Tình trạng thường gặp & hoạt động liên quan triệu chứng (dữ liệu đã có hồ sơ nguồn) */}
-          <div className="grid gap-4 md:grid-cols-2">
-            <div className="rounded-md border border-rule bg-canvas/50 p-3.5 text-xs">
-              <h3 className="font-display font-bold text-ink">Tình trạng thường gặp</h3>
-              <ul className="mt-2 space-y-1.5 text-slate">
+          <section id="jr-conditions" className="scroll-mt-16 grid gap-x-4 gap-y-3 @lg:grid-cols-2">
+            <div className="border-t border-rule pt-3 text-sm leading-6">
+              <h3 className="font-display text-base font-bold text-ink">Tình trạng thường gặp</h3>
+              <ul className="mt-1.5 list-disc space-y-1 pl-5 text-slate">
                 {activeRegion.commonPathologies.map((item) => (
-                  <li key={item} className="leading-5">• {item}</li>
+                  <li key={item}>{item}</li>
                 ))}
               </ul>
             </div>
-            <div className="rounded-md border border-rule bg-canvas/50 p-3.5 text-xs">
-              <h3 className="font-display font-bold text-ink">
+            <div className="border-t border-rule pt-3 text-sm leading-6">
+              <h3 className="font-display text-base font-bold text-ink">
                 Hoạt động thường liên quan triệu chứng
               </h3>
-              <ul className="mt-2 space-y-1.5 text-slate">
+              <ul className="mt-1.5 list-disc space-y-1 pl-5 text-slate">
                 {activeRegion.painTriggers.map((item) => (
-                  <li key={item} className="leading-5">• {item}</li>
+                  <li key={item}>{item}</li>
                 ))}
               </ul>
-              <p className="mt-2 leading-5 text-slate">
+              <p className="mt-2 text-slate">
                 Liên quan triệu chứng không tự cho biết mô tổn thương; đánh giá cần bệnh sử
                 và thăm khám phù hợp.
               </p>
             </div>
-          </div>
+          </section>
 
-          {/* 3. Screening Tests & Red Flags */}
-          <div className="grid gap-4 md:grid-cols-2">
-            <div className="rounded-md border border-rule bg-canvas/50 p-3.5 text-xs">
-              <h3 className="font-display font-bold text-ink">
-                2. Quan sát tại phòng tập & khi nào cần khám
-              </h3>
-              <ul className="mt-2 space-y-2">
-                {activeRegion.screeningTests.map((t) => (
-                  <li key={t.name}>
-                    <p className="font-semibold text-cobalt">• {t.name}</p>
-                    <p className="mt-0.5 text-slate">{t.purpose}</p>
-                  </li>
-                ))}
-              </ul>
-            </div>
-
-            <div className="rounded-md border border-crimson/30 bg-crimson-soft/40 p-3.5 text-xs">
-              <h3 className="font-display font-bold text-crimson">
-                3. Dấu hiệu Cờ Đỏ (Red Flags) — Dừng tập & tìm trợ giúp y tế
-              </h3>
-              <ul className="mt-2 space-y-1.5 text-ink">
-                {activeRegion.redFlags.map((rf) => (
-                  <li key={rf} className="leading-5">
-                    • {rf}
-                  </li>
-                ))}
-              </ul>
-            </div>
-          </div>
-
-          {/* 4. Exercise Modification Matrix (Avoid vs Rehab Alternative) */}
-          <div className="space-y-2">
-            <h3 className="font-display text-sm font-bold text-ink">
-              4. Điều chỉnh hoạt động: điều cần thận trọng & hướng thay thế
+          <section id="jr-observe" className="scroll-mt-16 space-y-2">
+            <h3 className="font-display text-base font-bold text-ink">
+              Quan sát tại phòng tập & khi nào cần khám
             </h3>
-            <div className="grid gap-3">
+            <ul className="grid gap-x-4 gap-y-3 text-sm leading-6 @lg:grid-cols-2">
+              {activeRegion.screeningTests.map((t) => (
+                <li key={t.name} className="border-t border-rule pt-3">
+                  <p className="font-semibold text-ink">{t.name}</p>
+                  <p className="mt-0.5 text-slate">{t.purpose}</p>
+                </li>
+              ))}
+            </ul>
+          </section>
+
+          <section id="jr-modify" className="scroll-mt-16 space-y-2">
+            <h3 className="font-display text-base font-bold text-ink">
+              Điều chỉnh hoạt động: điều cần thận trọng & hướng thay thế
+            </h3>
+            <div className="grid gap-4">
               {activeRegion.protocols.map((p) => (
                 <div
                   key={p.avoid}
-                  className="grid gap-3 rounded-md border border-rule bg-canvas/40 p-3.5 text-xs md:grid-cols-2"
+                  className="grid gap-x-4 gap-y-3 border-t border-rule pt-3 text-sm leading-6 @lg:grid-cols-2"
                 >
-                  <div className="rounded border border-crimson/25 bg-crimson-soft/40 p-2.5">
-                    <span className="inline-block rounded bg-crimson px-1.5 py-0.5 text-xs font-bold text-on-crimson">
-                      CẦN THẬN TRỌNG
-                    </span>
-                    <p className="mt-1.5 font-display font-bold text-ink">{p.avoid}</p>
+                  <div>
+                    <span className="text-xs font-semibold text-caution">Cần thận trọng</span>
+                    <p className="mt-0.5 font-display font-bold text-ink">{p.avoid}</p>
                     <p className="mt-1 text-slate">{p.whyAvoid}</p>
                   </div>
-
-                  <div className="rounded border border-cleared/30 bg-cleared-soft/40 p-2.5">
-                    <span className="inline-block rounded bg-cleared px-1.5 py-1 text-xs font-bold text-on-cleared">
-                      HƯỚNG THAY THẾ · TRAO ĐỔI VỚI CHUYÊN VIÊN
+                  <div>
+                    <span className="text-xs font-semibold text-slate">
+                      Hướng thay thế · trao đổi với chuyên viên
                     </span>
-                    <p className="mt-1.5 font-display font-bold text-ink">
+                    <p className="mt-0.5 font-display font-bold text-ink">
                       {p.rehabAlternative}
                     </p>
-                    <p className="mt-1 font-mono text-xs text-ink">
-                      {p.cuesAndTempo}
-                    </p>
+                    <p className="mt-1 text-slate">{p.cuesAndTempo}</p>
                   </div>
                 </div>
               ))}
             </div>
-          </div>
+          </section>
         </div>
       </div>
     </div>

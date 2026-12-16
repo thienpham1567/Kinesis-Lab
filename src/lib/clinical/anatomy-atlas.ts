@@ -46,7 +46,7 @@ export interface AnatomyRegion {
 export const ANATOMY_REGIONS: AnatomyRegion[] = [
   {
     "id": "cervical",
-    "name": "Cột sống Cổ & Đai vai trên",
+    "name": "Cột sống cổ & đai vai trên",
     "latinName": "Columna Cervicalis (C1–C7) & Cingulum Pectorale",
     "group": "spine_core",
     "views": [
@@ -113,7 +113,7 @@ export const ANATOMY_REGIONS: AnatomyRegion[] = [
   },
   {
     "id": "shoulder",
-    "name": "Khớp Vai, Xương bả vai & Chóp xoay",
+    "name": "Khớp vai, xương bả vai & chóp xoay",
     "latinName": "Articulatio Humeri & Scapula",
     "group": "upper_limb",
     "views": [
@@ -181,7 +181,7 @@ export const ANATOMY_REGIONS: AnatomyRegion[] = [
   },
   {
     "id": "thoracic_core",
-    "name": "Cột sống Ngực, Lồng ngực & Cơ thân mình",
+    "name": "Cột sống ngực, lồng ngực & cơ thân mình",
     "latinName": "Columna Thoracica (T1–T12) & Musculi Abdominis",
     "group": "spine_core",
     "views": [
@@ -248,7 +248,7 @@ export const ANATOMY_REGIONS: AnatomyRegion[] = [
   },
   {
     "id": "lumbar",
-    "name": "Cột sống Thắt lưng – Cùng (L1–S1)",
+    "name": "Cột sống thắt lưng – cùng (L1–S1)",
     "latinName": "Columna Lumbalis (L1–L5) & Discus Intervertebralis",
     "group": "spine_core",
     "views": [
@@ -316,7 +316,7 @@ export const ANATOMY_REGIONS: AnatomyRegion[] = [
   },
   {
     "id": "hip_pelvis",
-    "name": "Khớp Háng, Khung chậu & Cơ Mông",
+    "name": "Khớp háng, khung chậu & cơ mông",
     "latinName": "Articulatio Coxae, Pelvis & Regio Glutealis",
     "group": "lower_limb",
     "views": [
@@ -384,7 +384,7 @@ export const ANATOMY_REGIONS: AnatomyRegion[] = [
   },
   {
     "id": "thigh_hamstring",
-    "name": "Cơ Đùi trước, Gân kheo & Cơ Khép",
+    "name": "Cơ đùi trước, gân kheo & cơ khép",
     "latinName": "Regio Femoralis Anterior, Posterior & Medialis",
     "group": "lower_limb",
     "views": [
@@ -452,7 +452,7 @@ export const ANATOMY_REGIONS: AnatomyRegion[] = [
   },
   {
     "id": "knee",
-    "name": "Khớp Gối, Khớp Chè–Đùi & Dây chằng",
+    "name": "Khớp gối, khớp chè–đùi & dây chằng",
     "latinName": "Articulatio Genus & Articulatio Patellofemoralis",
     "group": "lower_limb",
     "views": [
@@ -520,7 +520,7 @@ export const ANATOMY_REGIONS: AnatomyRegion[] = [
   },
   {
     "id": "ankle_foot",
-    "name": "Cổ chân, Gân Achilles & Bàn chân",
+    "name": "Cổ chân, gân Achilles & bàn chân",
     "latinName": "Articulatio Talocruralis, Tendo Calcaneus & Pes",
     "group": "lower_limb",
     "views": [

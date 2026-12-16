@@ -286,7 +286,7 @@ export const PALPATION_FUNDAMENTALS = {
     },
     {
       "action": "Đi khám sớm",
-      "signs": "Yếu tiến triển, sốt hoặc chấn thương đáng kể. Không chờ hết một đợt SMR. [NHS Back pain]",
+      "signs": "Yếu tiến triển, sốt hoặc chấn thương đáng kể. Không chờ hết một đợt tự lăn hoặc massage (SMR). [NHS Back pain]",
       "emergency": false
     }
   ],
