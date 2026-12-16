@@ -356,6 +356,14 @@ export default function Atlas3DExplorer({
     sendCommand("focus");
   }
 
+  function clearSelection(reframe: boolean) {
+    clearSearchTargets();
+    setSelectedId(null);
+    setThicknessId(null);
+    setIsolatedId(null);
+    if (reframe) sendCommand("reset");
+  }
+
   function changeArea(nextArea: AtlasArea) {
     clearSearchTargets();
     appliedRoute.current = JSON.stringify([nextArea, null, null, retry]);
@@ -1010,66 +1018,69 @@ export default function Atlas3DExplorer({
                 showStructureLabels={learning.labels}
                 command={command}
                 onSelect={selectStructure}
-              />
-              <div
-                role="toolbar"
-                aria-label="Thu phóng mô hình"
-                className="absolute right-3 top-3 z-10 flex flex-col overflow-hidden rounded-lg border border-rule bg-sheet/95 shadow-sm [&>button]:!min-h-10 [&>button]:!min-w-10 [&>button]:!rounded-none [&>button]:!border-0 pointer-coarse:[&>button]:!min-h-11 pointer-coarse:[&>button]:!min-w-11"
-              >
-                <button
-                  type="button"
-                  className="icon-button"
-                  aria-label="Phóng to"
-                  title="Phóng to (+)"
-                  onClick={() => sendCommand("zoom-in")}
+                onClear={clearSelection}
+                controls={
+                <div
+                  role="toolbar"
+                  aria-label="Thu phóng mô hình"
+                  className="absolute right-3 top-3 z-10 flex flex-col overflow-hidden rounded-lg border border-rule bg-sheet/95 shadow-sm [&>button]:!min-h-10 [&>button]:!min-w-10 [&>button]:!rounded-none [&>button]:!border-0 pointer-coarse:[&>button]:!min-h-11 pointer-coarse:[&>button]:!min-w-11"
                 >
-                  <Icon name="plus" className="size-4" />
-                </button>
-                <button
-                  type="button"
-                  className="icon-button border-t !border-t-rule"
-                  aria-label="Thu nhỏ"
-                  title="Thu nhỏ (−)"
-                  onClick={() => sendCommand("zoom-out")}
-                >
-                  <span aria-hidden="true" className="text-lg leading-none">
-                    −
-                  </span>
-                </button>
-                <button
-                  type="button"
-                  className="icon-button border-t !border-t-rule"
-                  aria-label={
-                    selectedId ? "Khung lại cấu trúc đang chọn" : "Xem toàn cảnh"
-                  }
-                  title={
-                    selectedId ? "Khung lại cấu trúc đang chọn" : "Xem toàn cảnh"
-                  }
-                  onClick={() => sendCommand(selectedId ? "focus" : "reset")}
-                >
-                  <Icon name="target" className="size-4" />
-                </button>
-                {fullscreen !== null && (
+                  <button
+                    type="button"
+                    className="icon-button"
+                    aria-label="Phóng to"
+                    title="Phóng to (+)"
+                    onClick={() => sendCommand("zoom-in")}
+                  >
+                    <Icon name="plus" className="size-4" />
+                  </button>
                   <button
                     type="button"
                     className="icon-button border-t !border-t-rule"
-                    aria-pressed={fullscreen}
-                    aria-label="Toàn màn hình"
-                    title={fullscreen ? "Thoát toàn màn hình (Esc)" : "Toàn màn hình"}
-                    onClick={() =>
-                      // Refusal (no user activation, embedded frame) leaves the stage as it is.
-                      (fullscreen
-                        ? document.exitFullscreen()
-                        : document
-                            .getElementById("atlas-3d-stage")
-                            ?.requestFullscreen()
-                      )?.catch(() => {})
+                    aria-label="Thu nhỏ"
+                    title="Thu nhỏ (−)"
+                    onClick={() => sendCommand("zoom-out")}
+                  >
+                    <span aria-hidden="true" className="text-lg leading-none">
+                      −
+                    </span>
+                  </button>
+                    onClick={() => sendCommand(selectedId ? "focus" : "reset")}
+                  <button
+                    type="button"
+                    className="icon-button border-t !border-t-rule"
+                    aria-label={
+                      selectedId ? "Khung lại cấu trúc đang chọn" : "Xem toàn cảnh"
+                    }
+                    title={
+                      selectedId ? "Khung lại cấu trúc đang chọn" : "Xem toàn cảnh"
                     }
                   >
-                    <Icon name="expand" className="size-4" />
+                    <Icon name="target" className="size-4" />
                   </button>
-                )}
-              </div>
+                  {fullscreen !== null && (
+                    <button
+                      type="button"
+                      className="icon-button border-t !border-t-rule"
+                      aria-pressed={fullscreen}
+                      aria-label="Toàn màn hình"
+                      title={fullscreen ? "Thoát toàn màn hình (Esc)" : "Toàn màn hình"}
+                      onClick={() =>
+                        // Refusal (no user activation, embedded frame) leaves the stage as it is.
+                        (fullscreen
+                          ? document.exitFullscreen()
+                          : document
+                              .getElementById("atlas-3d-stage")
+                              ?.requestFullscreen()
+                        )?.catch(() => {})
+                      }
+                    >
+                      <Icon name="expand" className="size-4" />
+                    </button>
+                  )}
+                </div>
+                }
+              />
               {searchTargetIds.size > 0 && (
                 <div className="pointer-events-none absolute inset-x-3 top-3 z-10 flex justify-start">
                   <p className="max-w-full rounded-md border border-rule bg-sheet/95 px-2 py-1 text-[11px] leading-5 text-ink">
@@ -1116,9 +1127,9 @@ export default function Atlas3DExplorer({
             </div>
             <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-rule px-4 py-3 text-xs leading-5 text-slate">
               <p className="pointer-coarse:hidden">
-                Nhấp để chọn và phóng tới · Kéo để xoay · Nhấp vào mô hình rồi
-                cuộn để thu phóng (hoặc Ctrl/⌘ + cuộn, phím +/−) · Nhấp đúp để
-                xem sát bề mặt
+                Nhấp để chọn và phóng tới · Nhấp nền trống để bỏ chọn · Esc về
+                toàn cảnh · Kéo để xoay · Nhấp vào mô hình rồi cuộn để thu phóng
+                (hoặc Ctrl/⌘ + cuộn, phím +/−) · Nhấp đúp để xem sát bề mặt
               </p>
               <p className="hidden pointer-coarse:block">
                 {freeRotate

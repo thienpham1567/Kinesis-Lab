@@ -42,4 +42,6 @@ export type AtlasCanvasProps = {
   showStructureLabels?: boolean;
   command: CameraCommand;
   onSelect: (id: string) => void;
+  /** Click on empty space (reframe false) or Esc on the canvas (reframe true). */
+  onClear?: (reframe: boolean) => void;
 };

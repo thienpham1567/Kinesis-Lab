@@ -1,13 +1,17 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Icon } from "@/components/WorkspaceUI";
 import type { AtlasStage } from "./atlas-stage";
 import type { AtlasCanvasProps } from "./types";
 import { withLoadDeadline } from "./load-deadline";
 import { LoadingIndicator } from "@/components/LoadingIndicator";
 
-export default function Atlas3DCanvas(props: AtlasCanvasProps) {
+/** `controls` (e.g. a zoom toolbar) render only once the model is shown: before that they would act on nothing. */
+export default function Atlas3DCanvas({
+  controls,
+  ...props
+}: AtlasCanvasProps & { controls?: ReactNode }) {
   const host = useRef<HTMLDivElement>(null);
   const stage = useRef<AtlasStage | null>(null);
   const latest = useRef(props);
@@ -70,6 +74,7 @@ export default function Atlas3DCanvas(props: AtlasCanvasProps) {
   return (
     <div className="absolute inset-0 overflow-hidden rounded-[inherit]">
       <div ref={host} className="absolute inset-0" />
+      {!loading && !error && controls}
       {(loading || error) && (
         <div className="absolute inset-0 z-10 flex items-center justify-center bg-surface/95 p-6 text-center">
           {error ? (

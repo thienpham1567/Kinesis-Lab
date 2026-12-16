@@ -104,7 +104,7 @@ export class AtlasStage {
     canvas.tabIndex = 0;
     canvas.setAttribute(
       "aria-label",
-      "Mô hình giải phẫu 3D. Nhấp để chọn và phóng tới cấu trúc; kéo để xoay; nhấp vào mô hình rồi cuộn, Ctrl hoặc ⌘ cùng con lăn, hoặc chụm hai ngón, để thu phóng. Phím + và − để thu phóng; dùng danh sách cấu trúc và nút góc nhìn để điều khiển bằng bàn phím.",
+      "Mô hình giải phẫu 3D. Nhấp để chọn và phóng tới cấu trúc; kéo để xoay; nhấp vào mô hình rồi cuộn, Ctrl hoặc ⌘ cùng con lăn, hoặc chụm hai ngón, để thu phóng. Phím + và − để thu phóng, Esc để bỏ chọn và về toàn cảnh; dùng danh sách cấu trúc và nút góc nhìn để điều khiển bằng bàn phím.",
     );
     this.host.appendChild(canvas);
     this.hoverLabel.className =
@@ -367,7 +367,8 @@ export class AtlasStage {
   };
   private zoomKey = (event: KeyboardEvent) => {
     if (event.ctrlKey || event.metaKey || event.altKey) return;
-    if (event.key === "+" || event.key === "=") this.zoom(0.8);
+    if (event.key === "Escape" && this.props.onClear) this.props.onClear(true);
+    else if (event.key === "+" || event.key === "=") this.zoom(0.8);
     else if (event.key === "-" || event.key === "_") this.zoom(1.25);
     else return;
     event.preventDefault();
@@ -430,6 +431,7 @@ export class AtlasStage {
     if (!start || start.id !== event.pointerId || this.dragged) return;
     const hit = this.hitAt(event.clientX, event.clientY);
     if (hit) this.props.onSelect(hit.object.userData.structureId);
+    else this.props.onClear?.(false);
   };
   private hitAt(clientX: number, clientY: number) {
     const bounds = this.renderer.domElement.getBoundingClientRect();
