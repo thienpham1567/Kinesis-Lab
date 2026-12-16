@@ -79,14 +79,14 @@ export function regionLearningSteps(
   _area: AtlasArea,
   _structures: AtlasStructure[],
 ): LearningStep[] {
-  const layers = { bone: true, muscle: true, joint: false };
   return [
     {
       id: "overview",
       title: "Nhìn toàn cảnh",
       short: "Toàn cảnh",
-      instruction: "Xoay mô hình rồi chọn một cấu trúc để đọc tên Việt / Anh.",
-      layers,
+      instruction:
+        "Xương cùng cơ–gân. Xoay mô hình rồi chọn một cấu trúc để đọc tên Việt / Anh.",
+      layers: { bone: true, muscle: true, joint: false },
       camera: "front-oblique",
     },
     {
@@ -96,14 +96,6 @@ export function regionLearningSteps(
       instruction: "Chỉ hiện nhóm xương của nguồn, không kết luận loại mô.",
       layers: { bone: true, muscle: false, joint: false },
       camera: "front-oblique",
-    },
-    {
-      id: "muscles",
-      title: "Thêm hệ cơ–gân",
-      short: "Hệ cơ–gân",
-      instruction: "Hiện nhóm cơ–gân của nguồn cùng xương.",
-      layers,
-      camera: "back-oblique",
     },
   ];
 }

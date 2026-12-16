@@ -122,14 +122,11 @@ test("the original muscular-layer inventory retains paired display names and bot
   assert.equal(names.atlasStructureName(unknown), unknown.english);
 });
 
-test("three viewing steps reset layer presets without isolating a sample structure", () => {
+test("two viewing steps reset layer presets without isolating a sample structure", () => {
   for (const { id: area } of atlas.ATLAS_AREAS) {
     const steps = learning.regionLearningSteps(area, manifest.structures);
-    assert.equal(steps.length, 3);
-    assert.equal(
-      steps.map((s) => s.id).join(","),
-      "overview,bones,muscles",
-    );
+    assert.equal(steps.length, 2);
+    assert.equal(steps.map((s) => s.id).join(","), "overview,bones");
     const target = manifest.structures.find(
       (s) =>
         s.english === learning.LEARNING_REGIONS[area].example &&
@@ -139,11 +136,11 @@ test("three viewing steps reset layer presets without isolating a sample structu
     assert.ok(target, area);
     assert.equal(steps[1].layers.bone, true);
     assert.equal(steps[1].layers.muscle, false);
-    assert.equal(steps[2].layers.muscle, true);
-    assert.equal(steps[2].layers.bone, true);
+    assert.equal(steps[0].layers.muscle, true);
+    assert.equal(steps[0].layers.bone, true);
     assert.ok(steps.every((s) => !s.structureId));
     const empty = learning.regionLearningSteps(area, []);
-    assert.equal(empty.length, 3);
+    assert.equal(empty.length, 2);
   }
 });
 

@@ -894,15 +894,6 @@ export default function Atlas3DExplorer({
                       </option>
                     ))}
                   </select>
-                  <button
-                    type="button"
-                    className="icon-button !min-h-10 !min-w-10 shrink-0 pointer-coarse:!min-h-11 pointer-coarse:!min-w-11"
-                    aria-label="Đặt lại góc nhìn"
-                    title="Đặt lại góc nhìn"
-                    onClick={() => sendCommand("reset")}
-                  >
-                    <Icon name="refresh" className="size-4" />
-                  </button>
                 </div>
               </div>
               <details className="border-t border-rule bg-canvas/55">
@@ -1045,7 +1036,6 @@ export default function Atlas3DExplorer({
                       −
                     </span>
                   </button>
-                    onClick={() => sendCommand(selectedId ? "focus" : "reset")}
                   <button
                     type="button"
                     className="icon-button border-t !border-t-rule"
@@ -1055,6 +1045,7 @@ export default function Atlas3DExplorer({
                     title={
                       selectedId ? "Khung lại cấu trúc đang chọn" : "Xem toàn cảnh"
                     }
+                    onClick={() => sendCommand(selectedId ? "focus" : "reset")}
                   >
                     <Icon name="target" className="size-4" />
                   </button>
