@@ -1,4 +1,3 @@
-import Link from "next/link";
 import {
   GOAL_LABELS,
   WEEKDAY_LABELS,
@@ -45,18 +44,6 @@ export function ProgramPreview({ program }: { program: ProgramDraft }) {
               {session.exercises.map((exercise) => (
                 <li key={exercise.id} className="min-w-0 py-3">
                   <p className="font-semibold">{exercise.name}</p>
-                  {exercise.exerciseId ? (
-                    <Link
-                      href={`/atlas?tab=hypertrophy&exercise=${encodeURIComponent(exercise.exerciseId)}`}
-                      className="inline-flex min-h-11 items-center break-all text-xs text-cobalt underline underline-offset-4"
-                    >
-                      Tham chiếu Atlas · {exercise.exerciseId}
-                    </Link>
-                  ) : (
-                    <p className="mt-1 text-xs text-slate">
-                      Chưa liên kết Atlas
-                    </p>
-                  )}
                   <dl className="mt-2 grid grid-cols-2 gap-x-4 gap-y-3 text-xs sm:grid-cols-3">
                     <div>
                       <dt className="text-slate">Hiệp × số lần</dt>

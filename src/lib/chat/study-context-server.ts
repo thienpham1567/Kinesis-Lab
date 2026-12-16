@@ -6,7 +6,7 @@ import { ANATOMY_REGIONS } from "@/lib/clinical/anatomy-atlas";
 import { HYPERTROPHY_EXERCISES, MUSCLE_GROUP_ATLAS } from "@/lib/clinical/muscle-hypertrophy-atlas";
 import { EVIDENCE_INDEX, formatCuratedEvidence, normalizeEvidenceQuery, selectCuratedEvidence, type EvidenceIndexEntry } from "@/lib/clinical/evidence-registry";
 import { getStructureAnatomyEvidence } from "@/lib/clinical/structure-anatomy-evidence";
-import { trainingGroupForStructure } from "@/lib/clinical/training-atlas";
+import { atlasGroupHref, trainingGroupForStructure } from "@/lib/clinical/training-atlas";
 import type { PubMedPaper, RagHit } from "@/lib/types";
 import { studyLiteratureTopic } from "./study-retrieval";
 import type { StudyAnswerMeta, StudyContext } from "./study-types";
@@ -132,7 +132,7 @@ function studyContextActions(context: StudyContext) {
     href: `/atlas?tab=3d&area=${encodeURIComponent(context.area)}&structure=${encodeURIComponent(context.structureId)}#atlas-3d-stage`,
   }];
   const group = MUSCLE_GROUP_ATLAS.find(item => item.id === context.groupId);
-  if (group) actions.push({ label: `Bài tập nhóm ${group.name}`, href: `/atlas?tab=hypertrophy&muscle=${encodeURIComponent(group.id)}` });
+  if (group) actions.push({ label: `Xem nhóm ${group.name} trong Atlas`, href: atlasGroupHref(group.id) });
   return actions;
 }
 
@@ -236,8 +236,7 @@ function mentionedStudyActions(question: string) {
   if (left !== right) matches = matches.filter(item => item.side === (left ? "left" : "right"));
   return [
     ...matches.flatMap(item => studyContextActions(resolveStudyContext(item.id)!)),
-    ...mentionedMuscleGroups(normalized).map(group => ({ label: `Bài tập nhóm ${group.name}`, href: `/atlas?tab=hypertrophy&muscle=${encodeURIComponent(group.id)}` })),
-    ...mentionedExercises(normalized).map(exercise => ({ label: `Xem bài tập ${exercise.name}`, href: `/atlas?tab=hypertrophy&exercise=${encodeURIComponent(exercise.id)}` })),
+    ...mentionedMuscleGroups(normalized).map(group => ({ label: `Xem nhóm ${group.name} trong Atlas`, href: atlasGroupHref(group.id) })),
   ];
 }
 

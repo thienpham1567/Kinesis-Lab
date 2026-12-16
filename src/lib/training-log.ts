@@ -80,6 +80,3 @@ export function trainingExerciseName(exerciseId: string): string {
   return exercise ? `${exercise.name} · ${exercise.vietnameseName}` : exerciseId;
 }
 
-export function trainingAtlasHref(exerciseId: string): string {
-  return `/atlas?tab=hypertrophy&exercise=${encodeURIComponent(exerciseId)}`;
-}

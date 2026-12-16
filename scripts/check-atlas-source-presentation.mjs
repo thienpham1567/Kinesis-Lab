@@ -21,7 +21,7 @@ for(const [status,label] of Object.entries(labels)) {
   for(const text of ['Claim with bounded scope','Specific measurement is not supported.','https://example.org/source','2026-10-22','Abstract only'])assert.ok(html.includes(text),`Preserve source/claim scope: ${text}`);
 }
 assert.equal(renderToStaticMarkup(createElement(ClinicalEvidencePanel,{evidence:undefined})), '');
-for (const file of ['BodyMapExplorer.tsx','JointDiagramSvg.tsx','TriggerPointExplorer.tsx','atlas3d/AnatomyEvidenceCard.tsx','atlas3d/HipMaterialStudyControls.tsx','training/TrainingAtlasExplorer.tsx','training/MuscleStudyCard.tsx','training/TrainingAnatomyViewer.tsx','training/curl/CableCurlStudy.tsx']) {
+for (const file of ['BodyMapExplorer.tsx','JointDiagramSvg.tsx','TriggerPointExplorer.tsx','atlas3d/AnatomyEvidenceCard.tsx','atlas3d/HipMaterialStudyControls.tsx','training/MuscleStudyCard.tsx']) {
   const content=readFileSync(new URL(`../src/components/${file}`,import.meta.url),'utf8');
   assert.ok(!/Chờ chuyên gia duyệt|chờ chuyên gia|cần chuyên gia.*duyệt|Chưa có đánh giá chuyên gia/.test(content),`${file}: do not use absence of an expert as a gate`);
 }

@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { HYPERTROPHY_EXERCISES } from "@/lib/clinical/muscle-hypertrophy-atlas";
 import {
   createExercisePrescription,
@@ -265,14 +264,6 @@ function PrescriptionEditor({
         </ProgramField>
       </div>
       <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-        {exercise.exerciseId && (
-          <Link
-            href={`/atlas?tab=hypertrophy&exercise=${encodeURIComponent(exercise.exerciseId)}`}
-            className="inline-flex min-h-11 items-center text-xs font-semibold text-cobalt underline underline-offset-4"
-          >
-            Đọc bài và nguồn trong Atlas
-          </Link>
-        )}
         <button
           type="button"
           className="button-secondary ml-auto"

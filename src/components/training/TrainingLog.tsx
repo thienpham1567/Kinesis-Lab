@@ -1,10 +1,9 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useId, useState, type FormEvent } from "react";
 import { fetchTrainingLogHistory } from "@/lib/training/log-history";
 import { HYPERTROPHY_EXERCISES } from "@/lib/clinical/muscle-hypertrophy-atlas";
-import { trainingAtlasHref, trainingExerciseName, type TrainingLoadUnit, type TrainingRecord } from "@/lib/training-log";
+import { trainingExerciseName, type TrainingLoadUnit, type TrainingRecord } from "@/lib/training-log";
 
 type TrainingLogProps = { clientId: string; initialExerciseId?: string | null };
 
@@ -126,7 +125,6 @@ function TrainingLogWorkspace({ clientId, initialExerciseId }: TrainingLogProps)
               </select>
             </label>
           </div>
-          <Link href={trainingAtlasHref(exerciseId)} className="inline-flex min-h-11 items-center text-sm font-semibold text-cobalt hover:underline">Xem bài này trong Atlas →</Link>
           <div className="grid min-w-0 grid-cols-2 gap-4">
             <label htmlFor={`${fieldId}-sets`} className="min-w-0 text-sm font-medium text-ink">Số hiệp
               <input id={`${fieldId}-sets`} type="number" min={1} max={100} step={1} inputMode="numeric" required value={sets} onChange={(event) => setSets(event.target.value)} className={inputClass} />
@@ -173,7 +171,7 @@ function TrainingLogWorkspace({ clientId, initialExerciseId }: TrainingLogProps)
             <div className="flex min-w-0 flex-wrap items-start justify-between gap-3">
               <div className="min-w-0 flex-1 basis-48">
                 <time dateTime={record.recorded_at} className="text-xs font-medium text-slate">{record.recorded_at.split("-").reverse().join("/")}</time>
-                <Link href={trainingAtlasHref(record.exercise_id)} className="mt-1 block break-words text-sm font-semibold text-cobalt hover:underline">{trainingExerciseName(record.exercise_id)}</Link>
+                <p className="mt-1 break-words text-sm font-semibold text-ink">{trainingExerciseName(record.exercise_id)}</p>
               </div>
               <button type="button" aria-label={`Xóa nhật ký ${trainingExerciseName(record.exercise_id)} ngày ${record.recorded_at}`} className="min-h-11 rounded-lg px-3 text-sm font-medium text-crimson hover:bg-crimson-soft" onClick={() => setPendingDelete(record.id)} disabled={saving || Boolean(deleting)}>Xóa</button>
             </div>

@@ -11,10 +11,6 @@ const BodyMapExplorer = dynamic(
   () => import("@/components/BodyMapExplorer").then((module) => module.BodyMapExplorer),
   { loading: () => <LoadingState className="panel">Đang mở không gian khớp…</LoadingState> },
 );
-const TrainingAtlasExplorer = dynamic(
-  () => import("@/components/training/TrainingAtlasExplorer").then((module) => module.TrainingAtlasExplorer),
-  { loading: () => <LoadingState className="panel">Đang mở Atlas huấn luyện…</LoadingState> },
-);
 const TriggerPointExplorer = dynamic(
   () => import("@/components/TriggerPointExplorer").then((module) => module.TriggerPointExplorer),
   { loading: () => <LoadingState className="panel">Đang mở tra cứu Trigger Point…</LoadingState> },
@@ -31,15 +27,10 @@ const Atlas3DExplorer = dynamic(
   },
 );
 
-type AtlasTab = "3d" | "hypertrophy" | "trigger_points" | "clinical_rehab";
+type AtlasTab = "3d" | "trigger_points" | "clinical_rehab";
 
 function parseAtlasTab(value: string | null): AtlasTab {
-  if (
-    value === "hypertrophy" ||
-    value === "trigger_points" ||
-    value === "clinical_rehab"
-  )
-    return value;
+  if (value === "trigger_points" || value === "clinical_rehab") return value;
   return "3d";
 }
 
@@ -47,12 +38,7 @@ const TAB_COPY: Record<AtlasTab, { title: string; subtitle: string }> = {
   "3d": {
     title: "Atlas 3D",
     subtitle:
-      "Khám phá từng cấu trúc cơ–xương–khớp, quan sát theo lớp và kết nối với bài tập.",
-  },
-  hypertrophy: {
-    title: "Atlas Cơ – Khớp",
-    subtitle:
-      "Liên kết bài tập, cơ–khớp và nhật ký huấn luyện; tra cứu nguồn ngay trong từng nội dung.",
+      "Khám phá từng cấu trúc cơ–xương–khớp và quan sát theo lớp.",
   },
   trigger_points: {
     title: "Trigger Point & Cơ mạc",
@@ -83,11 +69,10 @@ function AtlasFallback() {
         title="Atlas giải phẫu"
         description={TAB_COPY["3d"].subtitle}
       />
-      <div className="tab-bar grid grid-cols-2 sm:grid-cols-4" aria-hidden="true">
+      <div className="tab-bar grid grid-cols-3" aria-hidden="true">
         {(
           [
             { id: "3d", label: "Giải phẫu 3D", icon: "atlas" },
-            { id: "hypertrophy", label: "Huấn luyện PT", icon: "activity" },
             { id: "trigger_points", label: "Trigger Point", icon: "target" },
             { id: "clinical_rehab", label: "Phục hồi khớp", icon: "shield" },
           ] as const
@@ -152,13 +137,12 @@ function AtlasPageInner() {
         description={TAB_COPY[atlasTab].subtitle}
       />
       <nav
-        className="tab-bar grid grid-cols-2 sm:grid-cols-4"
+        className="tab-bar grid grid-cols-3"
         aria-label="Nội dung Atlas"
       >
         {(
           [
             { id: "3d", label: "Giải phẫu 3D", icon: "atlas" },
-            { id: "hypertrophy", label: "Huấn luyện PT", icon: "activity" },
             { id: "trigger_points", label: "Trigger Point", icon: "target" },
             { id: "clinical_rehab", label: "Phục hồi khớp", icon: "shield" },
           ] as const
@@ -183,11 +167,6 @@ function AtlasPageInner() {
           initialArea={searchParams.get("area")}
           initialStructure={searchParams.get("structure")}
           initialGroup={searchParams.get("group")}
-        />
-      ) : atlasTab === "hypertrophy" ? (
-        <TrainingAtlasExplorer
-          initialMuscleId={searchParams.get("muscle")}
-          initialExerciseId={searchParams.get("exercise")}
         />
       ) : atlasTab === "trigger_points" ? (
         <TriggerPointExplorer

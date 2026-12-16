@@ -1,17 +1,7 @@
 import assert from 'node:assert/strict';
 import { HYPERTROPHY_EXERCISES as exercises, MUSCLE_GROUP_ATLAS as muscles } from '../src/lib/clinical/muscle-hypertrophy-atlas.ts';
-import { filterTrainingExercises, exercisesForMuscle, resolveTrainingSelection, atlasGroupHref, trainingHref, matchingGroupStructures } from '../src/lib/clinical/training-atlas.ts';
-assert(filterTrainingExercises(exercises,'nguc','all').some(e=>e.id==='incline-db-press'));
-assert(filterTrainingExercises(exercises,'nguc','all').some(e=>e.id==='cable-chest-fly'));
-assert.equal(filterTrainingExercises(exercises,'zzzzzz','all').length,0);
-assert(filterTrainingExercises(exercises,'','Pull').every(e=>e.pattern==='Pull'));
-assert(exercisesForMuscle(exercises,'glutes').every(e=>e.targets.some(t=>t.muscleId==='glutes')));
-assert.equal(resolveTrainingSelection(exercises,muscles,{exerciseId:'missing',muscleId:'bad',mode:'nonsense'}).exercise.id,exercises[0].id);
-assert.equal(resolveTrainingSelection(exercises,muscles,{exerciseId:'barbell-hip-thrust'}).muscle.id,'glutes');
-assert.equal(resolveTrainingSelection(exercises,muscles,{muscleId:'calves'}).mode,'muscle');
+import { atlasGroupHref, matchingGroupStructures } from '../src/lib/clinical/training-atlas.ts';
 assert.equal(atlasGroupHref('glutes'),'/atlas?area=hip&group=glutes');
-assert.equal(trainingHref('exercise','barbell-hip-thrust'),'/atlas?tab=hypertrophy&exercise=barbell-hip-thrust');
-assert.equal(trainingHref('muscle','chest'),'/atlas?tab=hypertrophy&muscle=chest');
 assert.deepEqual(matchingGroupStructures([{id:'a',english:'Gluteus maximus muscle',group:'glutes',layer:'muscle'},{id:'b',english:'Gluteus maximus muscle',group:'glutes',layer:'bone'}],'glutes').map(s=>s.id),['a']);
 const {readFileSync}=await import('node:fs');
 const manifest=JSON.parse(readFileSync(new URL('../public/anatomy/3d/manifest.json',import.meta.url)));

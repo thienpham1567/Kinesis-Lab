@@ -50,7 +50,7 @@ const tick = async () => { for (let i = 0; i < 12; i++) await Promise.resolve();
 
 test("Atlas learning modes do not request client records", async () => {
   const ui = setup();
-  for (const mode of [null, "hypertrophy", "trigger_points"]) {
+  for (const mode of [null, "trigger_points"]) {
     ui.setTab(mode); ui.render(); await tick();
   }
   assert.equal(ui.requests.length, 0);

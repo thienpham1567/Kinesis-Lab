@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useId, useRef, useState } from "react";
 import { Icon } from "@/components/WorkspaceUI";
 import { getExerciseInstruction } from "@/lib/clinical/exercise-instructions";
@@ -77,14 +76,6 @@ export function WorkoutExercise({
             <Icon name="clock" className="size-4" />
             Nghỉ {exercise.restSeconds} giây
           </button>
-        )}
-        {!compact && exercise.exerciseId && (
-          <Link
-            href={`/atlas?tab=hypertrophy&exercise=${encodeURIComponent(exercise.exerciseId)}`}
-            className="inline-flex min-h-11 items-center text-xs text-cobalt underline underline-offset-4"
-          >
-            Mở tham chiếu Atlas
-          </Link>
         )}
         {instruction ? (
           <button

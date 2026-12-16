@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { Icon } from "@/components/WorkspaceUI";
 import type { AtlasStage } from "./atlas-stage";
@@ -79,7 +78,6 @@ export default function Atlas3DCanvas(props: AtlasCanvasProps) {
               <p className="font-semibold text-ink">Không mở được mô hình 3D</p>
               <p className="text-sm text-slate">
                 Kiểm tra kết nối và khả năng WebGL của trình duyệt, rồi thử lại.
-                Bạn vẫn có thể tra cứu ở bản đồ cơ và bài tập.
               </p>
               <div className="flex flex-wrap justify-center gap-2">
                 <button
@@ -89,12 +87,6 @@ export default function Atlas3DCanvas(props: AtlasCanvasProps) {
                 >
                   Thử lại
                 </button>
-                <Link
-                  className="button-secondary"
-                  href="/atlas?tab=hypertrophy"
-                >
-                  Mở bản đồ cơ
-                </Link>
               </div>
             </div>
           ) : (

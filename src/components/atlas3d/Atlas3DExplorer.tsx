@@ -4,7 +4,6 @@ import { publishStudyContext } from "@/lib/chat/study-context";
 import { atlasDisplayNames } from "@/lib/clinical/atlas-names";
 import dynamic from "next/dynamic";
 import { resolveAtlasManifest } from "@/lib/clinical/atlas-catalog";
-import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AtlasLearningInspector } from "./AtlasLearningInspector";
 import {
@@ -35,7 +34,6 @@ import { MuscleStudyCard } from "@/components/training/MuscleStudyCard";
 import {
   matchingGroupStructures,
   trainingGroupForStructure,
-  trainingHref,
 } from "@/lib/clinical/training-atlas";
 import HipMaterialStudyControls from "./HipMaterialStudyControls";
 import { HIP_STUDY_SAMPLES, type HipStudySample } from "./hip-material-policy";
@@ -110,6 +108,8 @@ export default function Atlas3DExplorer({
   const [materialStudy, setMaterialStudy] = useState(false);
   const [studyStatus, setStudyStatus] = useState<StudyStatus>("idle");
   const [studyRetry, setStudyRetry] = useState(0);
+  const [muscleOpacity, setMuscleOpacity] = useState(1);
+  const [freeRotate, setFreeRotate] = useState(false);
   // null: element fullscreen unsupported (iPhone Safari), so the button stays hidden.
   const [fullscreen, setFullscreen] = useState<boolean | null>(null);
   useEffect(() => {
@@ -120,8 +120,6 @@ export default function Atlas3DExplorer({
     document.addEventListener("fullscreenchange", sync);
     return () => document.removeEventListener("fullscreenchange", sync);
   }, []);
-  const [muscleOpacity, setMuscleOpacity] = useState(1);
-  const [freeRotate, setFreeRotate] = useState(false);
   const [query, setQuery] = useState("");
   const [searchTargetIds, setSearchTargetIds] = useState<ReadonlySet<string>>(new Set());
   const searchTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -596,12 +594,6 @@ export default function Atlas3DExplorer({
                 không thể hiện điểm bám hay hướng sợi đo trên từng người.
               </p>
               <MuscleStudyCard muscle={muscleGroup} compact />
-              <Link
-                href={trainingHref("muscle", muscleGroup.id)}
-                className="button-secondary w-full"
-              >
-                Giải phẫu nhóm & bài tập liên quan →
-              </Link>
             </section>
           )}
           {selected.thickness && (
@@ -1011,6 +1003,14 @@ export default function Atlas3DExplorer({
                 studyRetry={studyRetry}
                 onStudyStatus={setStudyStatus}
                 muscleOpacity={muscleOpacity}
+                quality="detailed"
+                presentation={colorMode}
+                learningMode
+                projection={learning.projection}
+                showStructureLabels={learning.labels}
+                command={command}
+                onSelect={selectStructure}
+              />
               <div
                 role="toolbar"
                 aria-label="Thu phóng mô hình"
@@ -1070,14 +1070,6 @@ export default function Atlas3DExplorer({
                   </button>
                 )}
               </div>
-                quality="detailed"
-                presentation={colorMode}
-                learningMode
-                projection={learning.projection}
-                showStructureLabels={learning.labels}
-                command={command}
-                onSelect={selectStructure}
-              />
               {searchTargetIds.size > 0 && (
                 <div className="pointer-events-none absolute inset-x-3 top-3 z-10 flex justify-start">
                   <p className="max-w-full rounded-md border border-rule bg-sheet/95 px-2 py-1 text-[11px] leading-5 text-ink">
