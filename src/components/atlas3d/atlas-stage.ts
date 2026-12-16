@@ -20,6 +20,7 @@ import {
 import {
   createTissueMaterial,
   setTissueSelection,
+  setTissueHover,
   setTissueOpacity,
   surfaceKind,
   setThicknessView,
@@ -30,6 +31,7 @@ import { TissueStudyResources } from "./tissue-study-resources";
 import { findSurfaceFocus, surfaceFocusPose } from "./surface-focus.mjs";
 import { resolveRenderQuality, shouldUseOcclusion } from "./render-policy";
 import { atlasSearchAppearance, isStructureVisible } from "@/lib/clinical/atlas-3d";
+import { atlasStructureName } from "@/lib/clinical/atlas-names";
 import type { AtlasCanvasProps, CameraCommand } from "./types";
 
 type Mesh = THREE.Mesh<THREE.BufferGeometry, THREE.MeshPhysicalMaterial>;
@@ -80,6 +82,8 @@ export class AtlasStage {
   private dragged = false;
   private hoverLabel = document.createElement("div");
   private hoverFrame: number | null = null;
+  private hoverPoint = { x: 0, y: 0 };
+  private hoveredId: string | null = null;
   private studyRetry = 0;
   private frameTimings: number[] = [];
   private renderCount = 0;
@@ -387,13 +391,28 @@ export class AtlasStage {
   private hideHover = () => {
     this.hoverLabel.classList.add("hidden");
     this.renderer.domElement.style.cursor = "";
+    this.setHovered(null);
   };
+  /** Glow the whole structure under the pointer; re-renders only when it changes. */
+  private setHovered(id: string | null) {
+    if (id === this.hoveredId) return;
+    for (const [previous, on] of [
+      [this.hoveredId, false],
+      [id, true],
+    ] as const)
+      for (const mesh of this.meshes.get(previous ?? "") ?? [])
+        if (!mesh.userData.highlighted) setTissueHover(mesh.material, on);
+    this.hoveredId = id;
+    this.render();
+  }
   private hover(clientX: number, clientY: number) {
+    this.hoverPoint = { x: clientX, y: clientY };
     if (this.hoverFrame !== null) return;
     // One raycast per frame at most; BVH keeps each one cheap.
     this.hoverFrame = requestAnimationFrame(() => {
       this.hoverFrame = null;
       if (this.disposed) return;
+      const { x: clientX, y: clientY } = this.hoverPoint;
       const hit = this.hitAt(clientX, clientY);
       const structure =
         hit &&
@@ -401,12 +420,17 @@ export class AtlasStage {
           (entry) => entry.id === hit.object.userData.structureId,
         );
       if (!structure) return this.hideHover();
+      this.setHovered(structure.id);
       const bounds = this.host.getBoundingClientRect();
       this.renderer.domElement.style.cursor = "pointer";
-      this.hoverLabel.textContent = structure.label;
+      this.hoverLabel.textContent = atlasStructureName(structure);
       this.hoverLabel.style.left = `${Math.max(8, Math.min(clientX - bounds.left + 14, bounds.width - 230))}px`;
       this.hoverLabel.style.top = `${Math.max(clientY - bounds.top - 34, 8)}px`;
-      this.hoverLabel.classList.remove("hidden");
+      // The selected structure already carries a callout with the same name.
+      this.hoverLabel.classList.toggle(
+        "hidden",
+        structure.id === this.props.selectedId,
+      );
     });
   }
   private pointerMove = (event: PointerEvent) => {
@@ -561,6 +585,9 @@ export class AtlasStage {
             appearance.highlighted,
             props.searchTargetIds?.size ? 1 : 0.65,
           );
+        mesh.userData.highlighted = appearance.highlighted;
+        if (id === this.hoveredId && !appearance.highlighted)
+          setTissueHover(mesh.material, true);
         setThicknessView(mesh.material, id === props.thicknessId);
       }
     }
@@ -592,6 +619,7 @@ export class AtlasStage {
       this.root = null;
     }
     this.meshes.clear();
+    this.hoveredId = null;
     this.render();
     const gltf = await this.loader.loadAsync(url, (event) => {
       if (!this.disposed && generation === this.generation)

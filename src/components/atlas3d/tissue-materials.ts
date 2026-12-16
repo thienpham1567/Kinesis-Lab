@@ -209,6 +209,16 @@ export function setTissueSelection(
   material.emissiveIntensity = selected ? 0.3 : 0;
 }
 
+/** Pointer preview: a faint selection-coloured glow, without the selection's colour shift.
+ * Callers skip meshes that are already highlighted, whose emissive belongs to the selection. */
+export function setTissueHover(
+  material: THREE.MeshPhysicalMaterial,
+  hovered: boolean,
+) {
+  material.emissive.set(hovered ? SELECTION_COLOR : 0);
+  material.emissiveIntensity = hovered ? 0.16 : 0;
+}
+
 export function setTissueOpacity(
   material: THREE.MeshPhysicalMaterial,
   opacity: number,
