@@ -301,7 +301,6 @@ function ClientDetailPageInner({ id }: { id: string }) {
             <p className="mt-1 text-sm text-slate">
               {clientMeta(client)} · {client.training_level || NO_TRAINING_LEVEL}
             </p>
-            <p className="mt-2 max-w-3xl text-sm leading-6 text-ink"><span className="font-semibold">Mục tiêu: </span>{client.goals || "Chưa ghi mục tiêu"}</p>
           </div>
           <div
             className="flex flex-wrap items-center gap-2 text-xs"
@@ -365,7 +364,10 @@ function ClientDetailPageInner({ id }: { id: string }) {
               </details>
             </div>
           ) : (
-            <p className="mt-2 text-xs leading-5 text-slate">{autoWarnings[0]}</p>
+            // Only on Tổng quan: on other tabs it would repeat above every form.
+            tab === "overview" && (
+              <p className="mt-2 text-xs leading-5 text-slate">{autoWarnings[0]}</p>
+            )
           )}
         </div>
       </div>

@@ -48,9 +48,11 @@ function SavedSessionTeaching({ plan, dirty, disabled }: {
 export function ProgramEditor({
   model,
   state,
+  clientGoal,
 }: {
   model: TrainingWorkspaceModel;
   state: TrainingWorkspaceState;
+  clientGoal: string | null;
 }) {
   const [replacement, setReplacement] = useState<string | null>(null);
   const [applyConfirm, setApplyConfirm] = useState(false);
@@ -186,6 +188,11 @@ export function ProgramEditor({
                   </option>
                 ))}
               </select>
+              {clientGoal && (
+                <span className="mt-1.5 block text-xs font-normal leading-5 text-slate">
+                  Hồ sơ ghi: {clientGoal}
+                </span>
+              )}
             </ProgramField>
             <ProgramField label="Ngày xem lại">
               <input

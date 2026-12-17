@@ -223,7 +223,7 @@ export function ClientTrainingWorkspace({
             hidden={destination !== "program"}
             inert={destination !== "program"}
           >
-            <ProgramEditor model={model} state={state} />
+            <ProgramEditor model={model} state={state} clientGoal={clientGoal} />
           </div>
           <div
             data-training-destination="workouts"
@@ -240,7 +240,11 @@ export function ClientTrainingWorkspace({
                 Quay lại tiến triển
               </button>
             )}
-            <WorkoutRunner model={model} state={state} />
+            <WorkoutRunner
+              model={model}
+              state={state}
+              onOpenProgram={() => navigate("program")}
+            />
           </div>
           <div
             data-training-destination="progress"

@@ -294,7 +294,8 @@ body {
 
 h1,
 h2,
-h3 {
+h3,
+h4 {
   text-wrap: balance;
 }
 
@@ -980,7 +981,7 @@ header.workspace-toolbar .theme-picker-trigger:focus-visible {
 .movement-article :where(p.text-sm, ul.text-sm) {
   font-size: 16px;
   line-height: 1.8;
-  max-width: 54ch;
+  max-width: 68ch;
 }
 @media (max-width: 639px), (max-width: 1023px) and (pointer: coarse) {
   input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]),
@@ -1246,7 +1247,7 @@ header.workspace-toolbar .theme-picker-trigger:focus-visible {
     overflow: visible;
   }
   .ncsf-chapter-nav,
-  .ncsf-lesson-list {
+  .ncsf-lesson-panel {
     display: none;
   }
   .ncsf-chapter-select,

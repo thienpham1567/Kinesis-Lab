@@ -1,7 +1,8 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useRef, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import {
   NcsfMockExams,
   type NcsfMockExamsHandle,
@@ -9,7 +10,8 @@ import {
 import { NcsfQuiz } from "@/components/NcsfQuiz";
 import { NcsfPageCorrections } from "@/components/NcsfCorrections";
 import { useLearningProgress } from "@/components/learning/useLearningProgress";
-import { Icon, PageHeading } from "@/components/WorkspaceUI";
+import { replaceQuery } from "@/components/ClinicalPageParts";
+import { Icon, LoadingState, PageHeading } from "@/components/WorkspaceUI";
 import { NCSF_CPT, NCSF_LESSONS, NCSF_SOURCE, lessonOf } from "@/lib/ncsf-cpt";
 import type { PdfReaderHandle } from "@/components/PdfReader";
 
@@ -18,10 +20,14 @@ const PdfReader = dynamic(() => import("@/components/PdfReader"), {
   ssr: false,
 });
 
+type View = "read" | "quiz" | "mock";
+const VIEWS: readonly View[] = ["read", "quiz", "mock"];
+// The first 8 entries are the chapters; the rest are source PDFs.
+const CHAPTERS = NCSF_CPT.slice(0, 8);
+const SOURCE_FILES = NCSF_CPT.slice(8);
+
 export default function NcsfLibraryPage() {
-  return (
-    <NcsfContent
-      heading={
+  const heading = (
         <PageHeading
           title="Giáo trình NCSF CPT tiếng Việt"
           description="Tài liệu học viên từ NCSF Việt Nam: đọc giáo trình, ôn theo đề cương và làm đề thi thử."
@@ -36,20 +42,37 @@ export default function NcsfLibraryPage() {
             <Icon name="external" className="size-4" />
           </a>
         </PageHeading>
+  );
+  return (
+    <Suspense
+      fallback={
+        <div className="space-y-7">
+          {heading}
+          <LoadingState className="panel">Đang mở giáo trình…</LoadingState>
+        </div>
       }
-    />
+    >
+      <NcsfContent heading={heading} />
+    </Suspense>
   );
 }
 
 function NcsfContent({ heading }: { heading: React.ReactNode }) {
-  const [view, setView] = useState<"read" | "quiz" | "mock">("read");
-  const [quizOpened, setQuizOpened] = useState(false);
+  const searchParams = useSearchParams();
+  const [view, setView] = useState<View>(() => {
+    const v = searchParams.get("view") as View;
+    return VIEWS.includes(v) ? v : "read";
+  });
+  const [quizOpened, setQuizOpened] = useState(view === "quiz");
   const [fromQuizCitation, setFromQuizCitation] = useState(false);
-  const [mockOpened, setMockOpened] = useState(false);
+  const [mockOpened, setMockOpened] = useState(view === "mock");
 
   const progress = useLearningProgress();
   const mockRef = useRef<NcsfMockExamsHandle | null>(null);
-  const [slug, setSlug] = useState<string>(NCSF_CPT[0].slug);
+  const [slug, setSlug] = useState<string>(() => {
+    const ch = searchParams.get("ch");
+    return NCSF_CPT.some((c) => c.slug === ch) ? ch! : NCSF_CPT[0].slug;
+  });
   const [startPage, setStartPage] = useState(1);
   const [currentPage, setCurrentPage] = useState(1);
   const readerRef = useRef<PdfReaderHandle | null>(null);
@@ -68,6 +91,14 @@ function NcsfContent({ heading }: { heading: React.ReactNode }) {
     setView("read");
   };
   const jumpToPage = (p: number) => readerRef.current?.jumpTo(p);
+
+  // Reload or a shared link lands on the same mode and chapter.
+  useEffect(() => {
+    replaceQuery({
+      view: view === "read" ? null : view,
+      ch: slug === NCSF_CPT[0].slug ? null : slug,
+    });
+  }, [view, slug]);
   const openCitation = (s: string, p = 1) => {
     setSlug(s);
     setStartPage(p);
@@ -80,7 +111,8 @@ function NcsfContent({ heading }: { heading: React.ReactNode }) {
     <div className="ncsf-study-page space-y-7 [&_.page-description]:max-sm:hidden">
       {heading}
       <div
-        className="tab-bar flex-nowrap overflow-x-auto sm:flex-wrap [&_.tab-button]:shrink-0 [&_.tab-button]:whitespace-nowrap [&_.tab-button]:px-3.5"
+        className="tab-bar grid grid-cols-3 [&_.tab-button]:flex-col [&_.tab-button]:gap-1.5 [&_.tab-button]:px-1.5 [&_.tab-button]:text-center [&_.tab-button]:leading-tight sm:[&_.tab-button]:flex-row sm:[&_.tab-button]:gap-2 sm:[&_.tab-button]:px-3.5"
+        role="group"
         aria-label="Chế độ học"
       >
         <button
@@ -114,7 +146,7 @@ function NcsfContent({ heading }: { heading: React.ReactNode }) {
             setView("mock");
           }}
         >
-          <Icon name="clock" className="size-4" />
+          <Icon name="file" className="size-4" />
           Đề thi thử
         </button>
       </div>
@@ -167,58 +199,78 @@ function NcsfContent({ heading }: { heading: React.ReactNode }) {
                   onChange={(e) => openChapter(e.target.value)}
                   className="min-h-11 w-full px-3 text-sm"
                 >
-                  {NCSF_CPT.map((c) => (
-                    <option key={c.slug} value={c.slug}>
-                      {c.title}
-                    </option>
-                  ))}
+                  <optgroup label="Giáo trình">
+                    {CHAPTERS.map((c) => (
+                      <option key={c.slug} value={c.slug}>
+                        {c.title}
+                      </option>
+                    ))}
+                  </optgroup>
+                  <optgroup label="Tài liệu gốc (PDF)">
+                    {SOURCE_FILES.map((c) => (
+                      <option key={c.slug} value={c.slug}>
+                        {c.title}
+                      </option>
+                    ))}
+                  </optgroup>
                 </select>
               </label>
+              {lessons && (
+                <label className="ncsf-lesson-select block lg:hidden">
+                  <span className="field-label">Bài trong chương</span>
+                  <select
+                    value={activeLesson}
+                    onChange={(e) => {
+                      const lesson = lessons[Number(e.target.value)];
+                      if (lesson) jumpToPage(lesson.from);
+                    }}
+                    className="min-h-11 w-full px-3 text-sm"
+                  >
+                    {lessons.map((l, i) => (
+                      <option key={l.title} value={i}>
+                        Bài {i + 1} · {l.title} (trang {l.from})
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
               <nav
                 className="ncsf-chapter-nav panel hidden p-2 lg:block"
                 aria-label="Chương"
               >
-                <ul className="space-y-1">
-                  {NCSF_CPT.map((c) => (
-                    <li key={c.slug}>
-                      <button
-                        onClick={() => openChapter(c.slug)}
-                        aria-current={c.slug === slug ? "page" : undefined}
-                        className={`w-full rounded-lg px-3 py-2 text-left text-sm leading-5 ${
-                          c.slug === slug
-                            ? "bg-cobalt-soft font-semibold text-cobalt"
-                            : "text-ink hover:bg-surface"
-                        }`}
-                      >
-                        {c.title}
-                      </button>
-                    </li>
-                  ))}
-                </ul>
+                {[CHAPTERS, SOURCE_FILES].map((group, gi) => (
+                  <div key={gi} className={gi ? "mt-2 border-t border-rule pt-2" : undefined}>
+                    {gi > 0 && (
+                      <h2 className="px-3 pb-1 pt-1 text-xs font-semibold text-slate">
+                        Tài liệu gốc (PDF)
+                      </h2>
+                    )}
+                    <ul className="space-y-1">
+                      {group.map((c) => (
+                        <li key={c.slug}>
+                          <button
+                            onClick={() => openChapter(c.slug)}
+                            aria-current={c.slug === slug ? "page" : undefined}
+                            className={`w-full rounded-lg px-3 py-2 text-left text-sm leading-5 ${
+                              c.slug === slug
+                                ? "bg-cobalt-soft font-semibold text-ink"
+                                : "text-ink hover:bg-surface"
+                            }`}
+                          >
+                            {c.title}
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                ))}
               </nav>
               {lessons && (
-                <section className="panel p-3" aria-label="Bài trong chương">
+                <section className="ncsf-lesson-panel panel hidden p-3 lg:block" aria-label="Bài trong chương">
                   <h2 className="px-1 text-sm font-semibold text-ink">
                     Bài trong chương
                   </h2>
-                  <label className="ncsf-lesson-select mt-2 block lg:hidden">
-                    <span className="sr-only">Chọn bài</span>
-                    <select
-                      value={activeLesson}
-                      onChange={(e) => {
-                        const lesson = lessons[Number(e.target.value)];
-                        if (lesson) jumpToPage(lesson.from);
-                      }}
-                      className="min-h-11 w-full px-3 text-sm"
-                    >
-                      {lessons.map((l, i) => (
-                        <option key={l.title} value={i}>
-                          Bài {i + 1} · {l.title} (trang {l.from})
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                  <ul className="ncsf-lesson-list mt-2 hidden space-y-1 lg:block">
+                  <ul className="mt-2 space-y-1">
                     {lessons.map((l, i) => (
                       <li key={l.title}>
                         <button
@@ -228,7 +280,7 @@ function NcsfContent({ heading }: { heading: React.ReactNode }) {
                           }
                           className={`w-full rounded-lg px-3 py-2 text-left text-sm leading-5 ${
                             i === activeLesson
-                              ? "bg-cobalt-soft font-semibold text-cobalt"
+                              ? "bg-cobalt-soft font-semibold text-ink"
                               : "text-ink hover:bg-surface"
                           }`}
                         >

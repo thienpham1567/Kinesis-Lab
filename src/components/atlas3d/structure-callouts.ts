@@ -85,6 +85,10 @@ export class StructureCallouts {
     // With nothing picked, labels are browsing hints: dashed and grey so they don't read as a selection.
     const browsing = !selectedId && !targetIds?.size;
     const accent = browsing ? "var(--slate)" : "var(--cobalt)";
+    // A phone-width stage has no margin beside the body: browsing hints shrink to
+    // one short line so they cover less of the model.
+    const compact = browsing && width < 480;
+    const labelStyle = compact ? LABEL_STYLE.replace("65%", "45%") : LABEL_STYLE;
     this.root.setAttribute(
       "aria-label",
       browsing
@@ -169,7 +173,7 @@ export class StructureCallouts {
       item.primary.lang = names.vietnamese ? "vi" : "en";
       if (item.english.textContent !== names.english)
         item.english.textContent = names.english;
-      item.english.hidden = !names.vietnamese;
+      item.english.hidden = !names.vietnamese || compact;
       item.button.title = `${atlasSourceName(structure)}${side} — tên cấu trúc từ danh mục mô hình nguồn. Điểm nối chỉ dùng đặt nhãn; không phải mốc bám giải phẫu đã đo.`;
       item.button.setAttribute(
         "aria-label",
@@ -183,7 +187,7 @@ export class StructureCallouts {
       item.button.dataset.structureId = structure.id;
       // A reused absolute slot must measure at a stable origin. Otherwise its
       // previous left position changes shrink-to-fit width before placement.
-      item.button.style.cssText = `${LABEL_STYLE}left:0;top:0;`;
+      item.button.style.cssText = `${labelStyle}left:0;top:0;`;
       item.button.hidden = false;
       const w = item.button.offsetWidth;
       // Lock rounded pixel width before reading height: a fractional natural
@@ -221,7 +225,7 @@ export class StructureCallouts {
       const { x, y } = rect;
       bounds.push(rect);
       seenPrimary.add(primary);
-      item.button.style.cssText = `${LABEL_STYLE}width:${w}px;left:${x}px;top:${y}px;border-color:${structure.id === selectedId ? "var(--cobalt)" : "var(--rule)"};border-style:${browsing ? "dashed" : "solid"};`;
+      item.button.style.cssText = `${labelStyle}width:${w}px;left:${x}px;top:${y}px;border-color:${structure.id === selectedId ? "var(--cobalt)" : "var(--rule)"};border-style:${browsing ? "dashed" : "solid"};`;
       const endX = THREE.MathUtils.clamp(point.x, x, x + w);
       const endY = THREE.MathUtils.clamp(point.y, y, y + h);
       item.line.hidden = false;

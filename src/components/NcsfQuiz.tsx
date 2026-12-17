@@ -35,6 +35,11 @@ const questionLessonIndex = (chNum: number, q: Question) =>
   typeof q.lesson === "number" && q.lesson >= 1
     ? q.lesson - 1
     : lessonOf(chNum, q.page);
+// A chapter opens on its first lesson with questions (about 50), not all ~260 at once.
+const firstLesson = (c: Chapter) =>
+  (NCSF_LESSONS[c.ch - 1] ?? []).findIndex((_, i) =>
+    c.questions.some((q) => questionLessonIndex(c.ch, q) === i),
+  );
 
 
 type CustomQuizItem = {
@@ -189,6 +194,7 @@ export function NcsfQuiz({
         const bankIndex = identifyQuizBank(d);
         setChapters(d.chapters);
         setIdentifiedBank(bankIndex);
+        setLesson(firstLesson(firstChapter));
         setOrders(shuffled(firstChapter.questions));
         setQuestionOrder(
           shuffleNcsfQuestionIndices(firstChapter.questions.length),
@@ -395,6 +401,13 @@ export function NcsfQuiz({
   };
 
   const handleSubmit = () => {
+    if (
+      counts.unanswered > 0 &&
+      !window.confirm(
+        `Còn ${counts.unanswered} câu chưa trả lời. Vẫn nộp bài? Câu bỏ trống sẽ tính là chưa làm.`,
+      )
+    )
+      return;
     setReviewFilter("all");
     setSubmitted(true);
     const currentAttemptId = attemptIdRef.current;
@@ -473,7 +486,7 @@ export function NcsfQuiz({
               <button
                 type="button"
                 className="button-secondary"
-                onClick={() => start(ch, -1, null)}
+                onClick={() => start(ch, firstLesson(chapter), null)}
               >
                 Quay về chọn chương
               </button>
@@ -520,7 +533,7 @@ export function NcsfQuiz({
         {chapters.map((c) => (
           <button
             key={c.ch}
-            onClick={() => start(c.ch, -1, null)}
+            onClick={() => start(c.ch, firstLesson(c), null)}
             aria-pressed={!customSession && c.ch === ch}
             className={
               !customSession && c.ch === ch
@@ -635,7 +648,7 @@ export function NcsfQuiz({
               <button
                 type="button"
                 className="button-primary shrink-0 tabular-nums"
-                disabled={activeItems.length === 0}
+                disabled={answeredCount === 0}
                 onClick={handleSubmit}
               >
                 Nộp bài ({answeredCount}/{activeItems.length})

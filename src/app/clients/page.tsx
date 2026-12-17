@@ -179,8 +179,8 @@ export default function ClientsPage() {
           aria-controls="new-client-form"
           onClick={() => (formOpen ? closeForm() : openForm())}
         >
-          <Icon name="plus" className="size-4" />
-          Thêm học viên
+          <Icon name={formOpen ? "close" : "plus"} className="size-4" />
+          {formOpen ? "Đóng biểu mẫu" : "Thêm học viên"}
         </button>
       </PageHeading>
 
@@ -193,12 +193,7 @@ export default function ClientsPage() {
             className="panel min-w-0 p-5 sm:p-6 xl:sticky xl:top-24 xl:col-start-2 xl:row-start-1"
             aria-label="Tạo hồ sơ học viên"
           >
-            <SectionHeading title="Học viên mới">
-              <button type="button" className="inline-flex min-h-11 items-center gap-1.5 text-xs font-semibold text-slate hover:text-cobalt" onClick={closeForm}>
-                <Icon name="close" className="size-4" />
-                Đóng biểu mẫu
-              </button>
-            </SectionHeading>
+            <SectionHeading title="Học viên mới" />
             <p className="mt-3 text-sm leading-6 text-slate">
               Bắt đầu với thông tin cơ bản. Bổ sung chi tiết lâm sàng sau khi tạo
               hồ sơ.
@@ -290,8 +285,8 @@ export default function ClientsPage() {
               </button>
             </form>
             <p className="mt-5 border-t border-rule pt-4 text-xs leading-5 text-slate">
-              Phân tầng nguy cơ dựa trên thông tin đã nhập. Luôn hoàn tất sàng lọc
-              trước khi soạn giáo án.
+              Sau khi tạo, hoàn tất bảng kiểm trước tập trong hồ sơ để phân tầng
+              nguy cơ, rồi mới soạn giáo án.
             </p>
           </section>
         )}

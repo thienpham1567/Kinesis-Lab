@@ -136,6 +136,11 @@ export function ClientRecordCard({ client }: { client: Client }) {
       <div className="mt-auto flex flex-wrap items-center justify-between gap-3 border-t border-rule pt-4 text-xs mt-5">
         <span className="min-w-0 wrap-anywhere text-slate">
           {client.training_level || NO_TRAINING_LEVEL}
+          {client.updated_at && (
+            <span className="block tabular-nums">
+              Cập nhật {new Date(client.updated_at).toLocaleDateString("vi-VN")}
+            </span>
+          )}
         </span>
         <span className="inline-flex items-center gap-1.5 rounded-lg bg-surface/75 px-2.5 py-1.5 font-semibold text-ink transition-colors group-hover:bg-cobalt-soft group-hover:text-cobalt">
           Mở hồ sơ

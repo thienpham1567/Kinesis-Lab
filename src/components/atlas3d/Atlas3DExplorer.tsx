@@ -726,8 +726,9 @@ export default function Atlas3DExplorer({
         <div className="min-w-0 space-y-3">
           <div id="atlas-3d-model" tabIndex={-1} className="panel min-w-0 scroll-mt-5">
             <div className="rounded-t-[inherit] border-b border-rule bg-sheet">
-              <div className="flex flex-wrap items-start gap-3 px-4 pt-3 pb-2">
-                <div className="w-full sm:w-52">
+              {/* One wrapping row: wide stages keep every control on a single line. */}
+              <div className="flex flex-wrap items-start gap-x-3 gap-y-2 px-4 py-3">
+                <div className="w-full sm:w-44">
                   <label htmlFor="atlas-learning-area" className="sr-only">
                     Vùng học giải phẫu
                   </label>
@@ -748,7 +749,7 @@ export default function Atlas3DExplorer({
                   ref={searchContainer}
                   role="search"
                   aria-label="Tìm cấu trúc trên mô hình 3D"
-                  className="relative z-20 min-w-0 flex-1 basis-64"
+                  className="relative z-20 min-w-0 flex-1 basis-48"
                   onBlur={(event) => {
                     if (!event.currentTarget.contains(event.relatedTarget))
                       setSuggestionsOpen(false);
@@ -770,7 +771,8 @@ export default function Atlas3DExplorer({
                       id="atlas-structure-search"
                       type="search"
                       className={`min-h-11 w-full border-rule-strong text-sm ${query ? "pr-11" : ""}`}
-                      placeholder="Tìm cơ (Việt, Anh, Latin)"
+                      placeholder="Tìm tên cơ"
+                      title="Tìm theo tên Việt, Anh hoặc Latin"
                       aria-describedby="atlas-search-status"
                       value={query}
                       onFocus={() => setSuggestionsOpen(true)}
@@ -839,10 +841,8 @@ export default function Atlas3DExplorer({
                     </div>
                   )}
                 </div>
-              </div>
-              <div className="flex flex-wrap items-center gap-2 px-4 pb-3">
                 <div
-                  className="tab-bar !flex-nowrap !gap-0.5 !rounded-xl !p-0.5 max-sm:w-full"
+                  className="tab-bar !flex-nowrap !gap-0.5 !rounded-xl !p-0.5 self-center max-sm:w-full"
                   role="group"
                   aria-label={`Lớp quan sát · ${areaLabel}`}
                 >
@@ -859,7 +859,7 @@ export default function Atlas3DExplorer({
                     </button>
                   ))}
                 </div>
-                <div className="ml-auto flex items-center gap-2 max-sm:ml-0 max-sm:w-full">
+                <div className="ml-auto flex items-center gap-2 self-center max-sm:ml-0 max-sm:w-full">
                   <label htmlFor="atlas-camera-view" className="sr-only">
                     Góc nhìn mô hình
                   </label>

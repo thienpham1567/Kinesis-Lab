@@ -415,7 +415,7 @@ export function ClientProgressReport({
         )}
       </section>
       <section
-        className="panel min-w-0 p-4 sm:p-6"
+        className={showLegacy ? "panel min-w-0 p-4 sm:p-6" : "min-w-0"}
         aria-label="Nhật ký tập luyện trước đây"
       >
         <h3>

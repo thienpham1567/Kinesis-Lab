@@ -559,6 +559,7 @@ export function NcsfMockExams({
               type="submit"
               form={`ncsf-mock-${active}`}
               className="button-primary"
+              disabled={counts.unanswered === order.questions.length}
             >
               Hoàn thành bài
             </button>
@@ -568,6 +569,13 @@ export function NcsfMockExams({
           id={`ncsf-mock-${active}`}
           onSubmit={(e) => {
             e.preventDefault();
+            if (
+              counts.unanswered > 0 &&
+              !window.confirm(
+                `Còn ${counts.unanswered} câu chưa trả lời. Vẫn nộp bài? Câu bỏ trống sẽ tính là chưa làm.`,
+              )
+            )
+              return;
             handleCompleteExam();
           }}
           className="space-y-5"

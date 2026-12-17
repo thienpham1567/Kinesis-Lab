@@ -7,6 +7,7 @@ import {
   type ExercisePrescription,
   type ProgramSession,
 } from "@/lib/training/program";
+import { Icon } from "@/components/WorkspaceUI";
 import { NumberField, ProgramField, UnitField } from "./ProgramFields";
 
 export function ProgramSessionEditor({
@@ -63,7 +64,15 @@ export function ProgramSessionEditor({
           type="button"
           className="button-secondary"
           disabled={!canRemove}
-          onClick={onRemove}
+          onClick={() => {
+            const named = session.exercises.filter((e) => e.name.trim()).length;
+            if (
+              named > 0 &&
+              !window.confirm(`Xóa ${context} cùng ${named} bài đã điền?`)
+            )
+              return;
+            onRemove();
+          }}
           aria-label={`${context} · Xóa buổi`}
         >
           Xóa buổi
@@ -124,12 +133,38 @@ function PrescriptionEditor({
 }) {
   const change = (patch: Partial<ExercisePrescription>) =>
     onChange({ ...exercise, ...patch });
+  // What the closed "Tùy chọn thêm" row still shows, so filled values never hide.
+  const extras = [
+    exercise.rir !== null && `RIR ${exercise.rir}`,
+    exercise.tempo && `Tempo ${exercise.tempo}`,
+    exercise.method === "superset" &&
+      `Superset${exercise.supersetGroup ? ` ${exercise.supersetGroup}` : ""}`,
+    exercise.notes && "có ghi chú",
+  ].filter(Boolean);
   return (
     <div className="min-w-0 rounded-lg bg-canvas/70 p-3 sm:p-4">
-      <h4 className="mb-2 text-xs font-semibold text-slate">
-        Bài {number}
-        {exercise.name && <span className="text-ink"> · {exercise.name}</span>}
-      </h4>
+      <div className="mb-2 flex items-center justify-between gap-2">
+        <h4 className="min-w-0 text-xs font-semibold text-slate">
+          Bài {number}
+          {exercise.name && <span className="text-ink"> · {exercise.name}</span>}
+        </h4>
+        <button
+          type="button"
+          className="button-secondary shrink-0"
+          disabled={!canRemove}
+          onClick={() => {
+            if (
+              exercise.name.trim() &&
+              !window.confirm(`Xóa bài "${exercise.name}"?`)
+            )
+              return;
+            onRemove();
+          }}
+          aria-label={`${context} · Xóa bài`}
+        >
+          Xóa bài
+        </button>
+      </div>
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         <ProgramField label="Bài Atlas (tùy chọn)" context={context}>
           <select
@@ -168,7 +203,7 @@ function PrescriptionEditor({
           onChange={(loadUnit) => change({ loadUnit, load: null })}
         />
       </div>
-      <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+      <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
         <NumberField
           label="Số hiệp"
           context={context}
@@ -213,8 +248,18 @@ function PrescriptionEditor({
           max={3600}
           onChange={(n) => change({ restSeconds: n ?? 0 })}
         />
+      </div>
+      <details className="group mt-3">
+        <summary className="inline-flex min-h-11 cursor-pointer list-none items-center gap-1.5 text-xs font-semibold text-cobalt [&::-webkit-details-marker]:hidden">
+          <Icon name="chevron-down" className="size-4 transition-transform group-open:rotate-180" />
+          Tùy chọn thêm
+          {extras.length > 0 && (
+            <span className="font-normal text-slate">· {extras.join(" · ")}</span>
+          )}
+        </summary>
+      <div className="mt-2 grid grid-cols-2 gap-3 sm:grid-cols-4">
         <NumberField
-          label="RIR (tùy chọn)"
+          label="RIR"
           context={context}
           value={exercise.rir}
           nullable
@@ -222,8 +267,6 @@ function PrescriptionEditor({
           step={0.5}
           onChange={(rir) => change({ rir })}
         />
-      </div>
-      <div className="mt-3 grid gap-3 sm:grid-cols-3">
         <ProgramField label="Tempo" context={context}>
           <input
             value={exercise.tempo}
@@ -245,14 +288,15 @@ function PrescriptionEditor({
             <option value="superset">Superset</option>
           </select>
         </ProgramField>
-        <ProgramField label="Nhóm superset" context={context}>
-          <input
-            disabled={exercise.method !== "superset"}
-            value={exercise.supersetGroup}
-            maxLength={50}
-            onChange={(e) => change({ supersetGroup: e.target.value })}
-          />
-        </ProgramField>
+        {exercise.method === "superset" && (
+          <ProgramField label="Nhóm superset" context={context}>
+            <input
+              value={exercise.supersetGroup}
+              maxLength={50}
+              onChange={(e) => change({ supersetGroup: e.target.value })}
+            />
+          </ProgramField>
+        )}
       </div>
       <div className="mt-3">
         <ProgramField label="Ghi chú kỹ thuật / điều chỉnh" context={context}>
@@ -263,17 +307,7 @@ function PrescriptionEditor({
           />
         </ProgramField>
       </div>
-      <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-        <button
-          type="button"
-          className="button-secondary ml-auto"
-          disabled={!canRemove}
-          onClick={onRemove}
-          aria-label={`${context} · Xóa bài`}
-        >
-          Xóa bài
-        </button>
-      </div>
+      </details>
     </div>
   );
 }

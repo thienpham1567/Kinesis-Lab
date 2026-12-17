@@ -15,6 +15,7 @@ function fixture({ quizResponses = [] } = {}) {
   let random = () => 0;
   const requests = [];
   const reviewRequests = [];
+  const confirms = [];
   const element = (type, props, key = null) => ({ type, props: props ?? {}, key });
   const stub = () => null;
     const hooks = {
@@ -45,7 +46,9 @@ function fixture({ quizResponses = [] } = {}) {
     "@/components/NcsfCorrections": { NcsfPageCorrections: stub },
     "./NcsfCorrections": { NcsfSourceLinks: stub },
     "./NcsfQuestionFigure": { NcsfQuestionFigure: stub },
-    "@/components/WorkspaceUI": { Icon: stub, PageHeading: stub },
+    "@/components/WorkspaceUI": { Icon: stub, PageHeading: stub, LoadingState: stub },
+    "next/navigation": { useSearchParams: () => new URLSearchParams() },
+    "@/components/ClinicalPageParts": { replaceQuery: () => {} },
     "@/components/LoadingIndicator": { LoadingIndicator: ({ children }) => children },
   };
   const cache = new Map();
@@ -65,6 +68,8 @@ function fixture({ quizResponses = [] } = {}) {
     const math = Object.create(Math);
     math.random = () => random();
     vm.runInNewContext(output.outputText, { exports, Math: math, AbortController, console,
+      // Submitting with blanks asks first; record the question and accept it.
+      window: { confirm: (message) => { confirms.push(message); return true; }, addEventListener() {}, removeEventListener() {} },
       fetch: async (url, options) => {
         // Expanded answer feedback loads after grading; no review is published in this fixture.
         if (url.startsWith("/api/ncsf/review?")) { reviewRequests.push(url); return { ok: false, status: 404 }; }
@@ -93,7 +98,7 @@ function fixture({ quizResponses = [] } = {}) {
     };
   }
   return { page: load("src/app/knowledge/page.tsx"), quiz: load("src/components/NcsfQuiz.tsx").NcsfQuiz,
-    mount, requests, reviewRequests, setRandom: value => { random = () => value; } };
+    mount, requests, reviewRequests, confirms, setRandom: value => { random = () => value; } };
 }
 const bank = () => ({ chapters: Array.from({ length: 8 }, (_, i) => ({ ch: i + 1,
   questions: [16, 18, 22].map((page, n) => ({ q: `Synthetic ${i + 1}.${n}`, options: ["One", "Two", "Three", "Four"],
@@ -202,6 +207,7 @@ test("post-submit review filters wrong and blank answers without renumbering que
   const legends = () => nodes(tree, node => node.type === "legend").map(({ node }) => text(node));
   const original = legends();
   button(tree, "Nộp bài (2/3)").props.onClick();
+  assert.match(f.confirms.join("\n"), /Còn 1 câu chưa trả lời/, "submitting with a blank asks first");
   tree = quiz.render();
 
   const filter = (label) => {

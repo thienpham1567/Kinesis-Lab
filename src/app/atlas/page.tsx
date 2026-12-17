@@ -63,7 +63,7 @@ export default function AtlasPage() {
 /* Khi tải, giữ nguyên tiêu đề và hàng tab để trang không nhảy hình. */
 function AtlasFallback() {
   return (
-    <div className="atlas-workspace space-y-5" aria-busy="true">
+    <div className="atlas-workspace space-y-5 [&_.page-description]:hidden" aria-busy="true">
       <PageHeading
 
         title="Atlas giải phẫu"
@@ -132,7 +132,12 @@ function AtlasPageInner() {
   const activeClient = clients.find((c) => c.id === selectedClientId) ?? null;
 
   return (
-    <div className="atlas-workspace space-y-5">
+    // The 3D stage needs the height more than the intro line; phones drop it on every tab.
+    <div
+      className={`atlas-workspace space-y-5 [&_.page-description]:max-sm:hidden ${
+        atlasTab === "3d" ? "[&_.page-description]:hidden" : ""
+      }`}
+    >
       <PageHeading
 
         title="Atlas giải phẫu"

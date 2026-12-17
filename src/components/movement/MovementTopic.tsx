@@ -110,12 +110,8 @@ export function MovementTopic({ topic }: { topic: HandbookTopic }) {
       aria-labelledby={`movement-${topic.id}-title`}
       className="movement-article space-y-7"
     >
-      <header className="panel space-y-3 p-5 sm:p-6">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="text-xs text-slate">
-            Đối chiếu đến {checkedAt.split("-").reverse().join("/")} · {topic.sources.length} nguồn
-          </span>
-        </div>
+      <header className="panel p-5 sm:p-6 lg:grid lg:grid-cols-[minmax(0,1fr)_15rem] lg:gap-x-8">
+        <div className="space-y-3">
         <h2
           id={`movement-${topic.id}-title`}
           className="font-display text-xl font-bold tracking-tight text-balance text-ink sm:text-2xl"
@@ -126,7 +122,12 @@ export function MovementTopic({ topic }: { topic: HandbookTopic }) {
           {topic.gist}
           {!isPosture && <Attribution block={topic} topic={topic} />}
         </p>
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+        </div>
+        {/* Wide screens: provenance and actions sit beside the gist instead of leaving the card's right half empty. */}
+        <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 lg:mt-0 lg:flex-col lg:items-start lg:justify-center lg:border-l lg:border-rule lg:pl-6">
+          <span className="text-xs text-slate lg:mb-1">
+            Đối chiếu đến {checkedAt.split("-").reverse().join("/")} · {topic.sources.length} nguồn
+          </span>
           {isPosture && (
             <a href={`#movement-${topic.id}-regions`} className="button-secondary inline-flex min-h-11 items-center">
               Chọn vùng cần đánh giá
@@ -151,7 +152,7 @@ export function MovementTopic({ topic }: { topic: HandbookTopic }) {
         }
       >
         <section id={`movement-${topic.id}-key`} aria-label="Kiến thức trọng tâm" className="movement-anchor min-w-0 space-y-3">
-          <p className="meta-label">Nắm chắc trước khi áp dụng</p>
+          <h3 className="meta-label">Nắm chắc trước khi áp dụng</h3>
           <div className="divide-y divide-rule rounded-xl border border-rule bg-sheet px-4 sm:px-5">
             {topic.keyPoints.map((point, index) => (
               <div key={point.title} className="flex gap-3 py-4">
@@ -159,9 +160,9 @@ export function MovementTopic({ topic }: { topic: HandbookTopic }) {
                   {String(index + 1).padStart(2, "0")}
                 </span>
                 <div className={`min-w-0 ${isPosture ? "max-w-[58ch]" : "max-w-[72ch]"}`}>
-                  <h3 className="text-sm font-semibold text-ink">
+                  <h4 className="text-sm font-semibold text-ink">
                     {point.title}
-                  </h3>
+                  </h4>
                   <p className="mt-1 text-sm leading-6 text-slate">
                     {point.text}
                     <Attribution block={point} topic={topic} />

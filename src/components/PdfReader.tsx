@@ -40,7 +40,11 @@ export default function PdfReader({
   const [ratio, setRatio] = useState(1 / 1.4142); // bề ngang / bề cao, A4 tạm thời
   const [current, setCurrent] = useState(1);
   const [draft, setDraft] = useState<string | null>(null);
-  const [zoom, setZoom] = useState<Zoom>("fit");
+  // Client-only (loaded with ssr: false), so storage is readable here.
+  const [zoom, setZoom] = useState<Zoom>(() => {
+    const z = Number(localStorage.getItem("ncsf-zoom"));
+    return ZOOMS.includes(z) ? z : "fit";
+  });
   const [scrollPct, setScrollPct] = useState(0);
   const pendingJump = useRef<number | null>(null);
   const pendingRestore = useRef<number | null>(null);
@@ -260,6 +264,8 @@ export default function PdfReader({
                 value={String(zoom)}
                 onChange={(e) => {
                   zoomAnchor.current = scrollTarget.current ?? currentRef.current;
+                  // Remembered, so a phone reader sets a readable zoom once.
+                  localStorage.setItem("ncsf-zoom", e.target.value);
                   setZoom(
                     e.target.value === "fit" ? "fit" : Number(e.target.value),
                   );

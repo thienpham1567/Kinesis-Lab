@@ -5,6 +5,7 @@ import {
   nextScheduledSession,
 } from "@/lib/training/schedule";
 import { useState } from "react";
+import { Icon } from "@/components/WorkspaceUI";
 import { WorkoutEntry } from "./WorkoutEntry";
 import {
   PLAN_STATUS_LABELS,
@@ -21,9 +22,11 @@ import { ProgramField } from "./ProgramFields";
 export function WorkoutRunner({
   model,
   state,
+  onOpenProgram,
 }: {
   model: TrainingWorkspaceModel;
   state: TrainingWorkspaceState;
+  onOpenProgram: () => void;
 }) {
   const [planId, setPlanId] = useState("");
   const [sessionId, setSessionId] = useState("");
@@ -148,9 +151,19 @@ export function WorkoutRunner({
             </button>
           </form>
         ) : (
-          <p className="mt-5 text-sm text-ink">
-            Lưu một phiên bản trong Giáo án trước khi ghi buổi tập.
-          </p>
+          <div className="mt-5 flex flex-wrap items-center gap-3">
+            <p className="text-sm text-ink">
+              Lưu một phiên bản trong Giáo án trước khi ghi buổi tập.
+            </p>
+            <button
+              type="button"
+              className="button-primary"
+              onClick={onOpenProgram}
+            >
+              Mở Giáo án
+              <Icon name="arrow-right" className="size-4" />
+            </button>
+          </div>
         )}
         {replaceAction && (
           <div
@@ -229,7 +242,7 @@ export function WorkoutRunner({
           </ul>
         ) : (
           <p className="mt-4 text-sm text-slate">
-            Chưa có buổi tập được lưu. Mở buổi từ giáo án để bắt đầu ghi nhận.
+            Chưa có buổi tập được lưu. Mở một buổi ở phần trên để bắt đầu ghi nhận.
           </p>
         )}
       </section>
