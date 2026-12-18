@@ -32,7 +32,8 @@ export type IconName =
   | "sun"
   | "moon"
   | "monitor"
-  | "trash";
+  | "trash"
+  | "captions";
 
 const paths: Record<IconName, ReactNode> = {
   trash: (
@@ -143,6 +144,12 @@ const paths: Record<IconName, ReactNode> = {
     </>
   ),
   moon: <path d="M20.5 14.2A8.5 8.5 0 1 1 9.8 3.5a6.8 6.8 0 0 0 10.7 10.7Z" />,
+  captions: (
+    <>
+      <rect x="3" y="5" width="18" height="14" rx="2" />
+      <path d="M7 11h4M13 11h4M7 15h7M16 15h1" />
+    </>
+  ),
   monitor: (
     <>
       <rect x="3" y="4" width="18" height="12" rx="2" />

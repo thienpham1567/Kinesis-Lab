@@ -1,0 +1,233 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { createAppLoader } from './lib/load-app-module.mjs';
+
+const XML = (lines) => `<transcript>${lines.map(([s, t]) => `<text start="${s}" dur="2">${t}</text>`).join('')}</transcript>`;
+
+/** Stubs only the network edges: YouTube and the Gemini API, both over fetch. */
+function fixture({ language = 'en', xml = XML([[1, 'Hello there.'], [4, 'Second line.']]), translate, tracklist, geminiKey = 'test-key' }) {
+  const calls = { model: 0, captionUrls: [] };
+  const youtube = async (url, init) => {
+    if (String(url).startsWith('https://generativelanguage.googleapis.com/')) {
+      calls.model++;
+      const body = JSON.parse(init.body);
+      try {
+        return Response.json({ choices: [{ message: { content: await translate(JSON.parse(body.messages[1].content), body) } }] });
+      } catch (error) {
+        return new Response(error.message, { status: error.status ?? 500 });
+      }
+    }
+    if (String(url).includes('/player')) return Response.json({ playabilityStatus: { status: 'OK' }, videoDetails: { title: 'Test video' },
+      captions: { playerCaptionsTracklistRenderer: tracklist ?? { captionTracks: [{ baseUrl: 'https://yt.test/tt?x=1&fmt=srv3', languageCode: language }] } } });
+    calls.captionUrls.push(String(url));
+    return new Response(xml);
+  };
+  const load = createAppLoader({
+    globals: { fetch: youtube, process: { env: geminiKey ? { GEMINI_API_KEY: geminiKey } : {} } },
+  });
+  const route = load('src/app/api/youtube-subs/route.ts');
+  const post = async (url) => {
+    const res = await route.POST({ json: async () => ({ url }), signal: new AbortController().signal });
+    if (!res.headers.get('content-type')?.includes('ndjson')) return { status: res.status, body: await res.json() };
+    const events = (await res.text()).trim().split('\n').map((line) => JSON.parse(line));
+    // Rebuild what the page shows: captions first, then each translated block in place.
+    const captions = events.find((e) => e.type === 'captions');
+    const lines = captions.lines.map((l) => ({ ...l, vi: undefined }));
+    for (const e of events.filter((e) => e.type === 'batch')) e.vi.forEach((vi, i) => { lines[e.from + i].vi = vi; });
+    return { status: res.status, events, lines, done: events.at(-1) };
+  };
+  return { calls, post, lib: load('src/lib/youtube-subs.ts') };
+}
+
+test('captions arrive before any translation, so the video can start at once', async () => {
+  const f = fixture({ translate: ({ lines }) => JSON.stringify({ t: lines.map((l) => `VI ${l}`) }) });
+  const res = await f.post('https://youtu.be/dQw4w9WgXcQ');
+  assert.equal(res.events[0].type, 'captions');
+  assert.equal(res.events[0].lines[0].text, 'Hello there.');
+  assert.equal(res.lines[1].vi, 'VI Second line.');
+  assert.equal(res.done.type, 'done');
+  assert.equal(res.done.failed, 0);
+});
+
+test('a failed translation is reported, not shown as if it were translated', async () => {
+  const f = fixture({ translate: () => { throw new Error('server error'); } });
+  const res = await f.post('https://youtu.be/dQw4w9WgXcQ');
+  assert.equal(res.done.failed, res.done.batches);
+  assert.ok(res.lines.every((l) => l.vi === null));
+});
+
+test('a partly failed translation keeps the good lines and counts the failed block', async () => {
+  const many = XML(Array.from({ length: 45 }, (_, i) => [i * 3, `Line ${i}.`]));
+  const f = fixture({ xml: many, translate: ({ lines }) => {
+    if (lines[0] === 'Line 0.') throw new Error('flaky');
+    return JSON.stringify({ t: lines.map((l) => `VI ${l}`) });
+  } });
+  const res = await f.post('https://www.youtube.com/watch?v=dQw4w9WgXcQ');
+  assert.deepEqual([res.done.failed, res.done.batches], [1, 2]);
+  assert.equal(res.lines[0].vi, null);
+  assert.equal(res.lines[44].vi, 'VI Line 44.');
+});
+
+test('a line naming a muscle carries the atlas Vietnamese name and the lines before it', async () => {
+  const many = XML(Array.from({ length: 60 }, (_, i) => [i * 3, i === 51 ? 'Now load the gluteus medius.' : `Line ${i}.`]));
+  const sent = [];
+  const f = fixture({ xml: many, translate: (input) => { sent.push(input); return JSON.stringify({ t: input.lines }); } });
+  await f.post('dQw4w9WgXcQ');
+  const withMuscle = sent.find((s) => s.lines.includes('Now load the gluteus medius.'));
+  assert.equal(withMuscle.terms['gluteus medius'], 'cơ mông nhỡ');
+  const first = Number(withMuscle.lines[0].match(/\d+/)[0]);
+  assert.deepEqual(withMuscle.context_before, [first - 3, first - 2, first - 1].map((n) => `Line ${n}.`));
+  assert.deepEqual(Object.keys(sent.find((s) => s.lines[0] === 'Line 0.').terms), []);
+});
+
+test('long unpunctuated speech is split into blocks small enough to translate whole', async () => {
+  const long = 'word '.repeat(50).trim();
+  const many = XML(Array.from({ length: 40 }, (_, i) => [i * 15, long]));
+  const sizes = [];
+  const f = fixture({ xml: many, translate: ({ lines }) => { sizes.push(lines.join(' ').length); return JSON.stringify({ t: lines }); } });
+  const res = await f.post('dQw4w9WgXcQ');
+  assert.ok(sizes.length > 1 && sizes.every((n) => n <= 4000), String(sizes));
+  assert.ok(res.lines.every((l) => l.vi === long));
+});
+
+test('a block that fails once is retried before it is reported', async () => {
+  let attempts = 0;
+  const f = fixture({ translate: ({ lines }) => (++attempts === 1 ? '{"t": ["cut of' : JSON.stringify({ t: lines })) });
+  const res = await f.post('dQw4w9WgXcQ');
+  assert.equal(res.done.failed, 0);
+  assert.equal(res.lines[0].vi, 'Hello there.');
+});
+
+test('a used-up free quota is named as the reason, without retrying', async () => {
+  let attempts = 0;
+  const f = fixture({ translate: () => { attempts++; throw Object.assign(new Error('RESOURCE_EXHAUSTED'), { status: 429 }); } });
+  const res = await f.post('dQw4w9WgXcQ');
+  assert.equal(res.done.reason, 'quota');
+  assert.equal(attempts, 1);
+});
+
+test('auto-dubbed videos translate from the original speech track, not the first listed one', async () => {
+  const track = (languageCode) => ({ baseUrl: `https://yt.test/${languageCode}`, languageCode, kind: 'asr' });
+  const f = fixture({
+    tracklist: { captionTracks: [track('ar'), track('bn'), track('en')], defaultTranslationSourceTrackIndices: [2] },
+    translate: ({ lines }) => JSON.stringify({ t: lines }),
+  });
+  const res = await f.post('https://www.youtube.com/watch?v=lxCoCAcPmZM&t=804s');
+  assert.equal(res.events[0].language, 'en');
+  assert.deepEqual(f.calls.captionUrls, ['https://yt.test/en']);
+});
+
+test('a human-made track in the original language beats its auto-generated twin', async () => {
+  const f = fixture({
+    tracklist: { captionTracks: [{ baseUrl: 'https://yt.test/asr', languageCode: 'en', kind: 'asr' }, { baseUrl: 'https://yt.test/manual', languageCode: 'en-GB' }],
+      defaultTranslationSourceTrackIndices: [0] },
+    translate: ({ lines }) => JSON.stringify({ t: lines }),
+  });
+  const res = await f.post('dQw4w9WgXcQ');
+  assert.equal(res.events[0].generated, false);
+  assert.deepEqual(f.calls.captionUrls, ['https://yt.test/manual']);
+});
+
+test('Vietnamese captions are shown as they are, with no model call', async () => {
+  const f = fixture({ language: 'vi', xml: XML([[1, 'Xin chào.']]), translate: () => assert.fail('should not translate') });
+  const res = await f.post('dQw4w9WgXcQ');
+  assert.equal(res.lines[0].vi, 'Xin chào.');
+  assert.equal(f.calls.model, 0);
+});
+
+test('links that are not YouTube videos are refused before any network call', async () => {
+  const f = fixture({ translate: () => assert.fail('should not translate') });
+  for (const url of ['https://evil.test/watch?v=dQw4w9WgXcQ', 'https://youtube.com/watch?v=short', '', 42]) {
+    assert.equal((await f.post(url)).status, 400, String(url));
+  }
+});
+
+test('a video without captions says so', async () => {
+  const f = fixture({ translate: () => assert.fail('should not translate') });
+  const load = createAppLoader({
+    globals: { fetch: async () => Response.json({ playabilityStatus: { status: 'OK' } }) },
+  });
+  const res = await load('src/app/api/youtube-subs/route.ts').POST({ json: async () => ({ url: 'dQw4w9WgXcQ' }), signal: new AbortController().signal });
+  assert.equal(res.status, 404);
+  assert.match((await res.json()).error, /không có phụ đề/);
+  assert.equal(f.calls.model, 0);
+});
+
+test('each translation request caps its output tokens', async () => {
+  let seen;
+  const f = fixture({ translate: (input, body) => { seen = body.max_tokens; return JSON.stringify({ t: input.lines }); } });
+  await f.post('dQw4w9WgXcQ');
+  assert.ok(seen > 0 && seen <= 8192, `max_tokens ${seen}`);
+});
+
+test('without a Gemini key the captions still arrive and the browser is asked to translate', async () => {
+  const f = fixture({ geminiKey: '', translate: () => assert.fail('no server translation without a key') });
+  const res = await f.post('dQw4w9WgXcQ');
+  assert.equal(res.events[0].translator, 'browser');
+  assert.equal(res.events[0].lines.length, 2);
+  assert.equal(f.calls.model, 0);
+});
+
+test('watch, short, Shorts and embed links all open the same video', () => {
+  const { parseVideoId } = fixture({ translate: () => '' }).lib;
+  for (const link of ['https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=30s', 'youtu.be/dQw4w9WgXcQ?si=x',
+    'https://m.youtube.com/shorts/dQw4w9WgXcQ', 'https://www.youtube.com/embed/dQw4w9WgXcQ', ' dQw4w9WgXcQ ']) {
+    assert.equal(parseVideoId(link), 'dQw4w9WgXcQ', link);
+  }
+});
+
+test('caption fragments become whole sentences, with doubly escaped quotes decoded', () => {
+  const { parseTimedText, mergeCues } = fixture({ translate: () => '' }).lib;
+  const cues = parseTimedText('<transcript><text start="1" dur="2">that&amp;#39;s the\nfirst</text><text start="3" dur="2">sentence.</text><text start="5.5" dur="1">Next one</text><text start="20" dur="1">after a gap</text></transcript>');
+  assert.deepEqual(JSON.parse(JSON.stringify(mergeCues(cues).map((c) => [c.start, c.text]))), [[1, "that's the first sentence."], [5.5, 'Next one'], [20, 'after a gap']]);
+  // Auto captions have no punctuation: lines still break at about 15 seconds.
+  const unpunctuated = mergeCues(Array.from({ length: 10 }, (_, i) => ({ start: i * 4, dur: 4, text: 'w' })));
+  assert.ok(unpunctuated.every((c) => c.dur <= 15));
+});
+
+test('a time in the link opens the video at that moment', () => {
+  const { parseStartTime } = fixture({ translate: () => '' }).lib;
+  for (const [link, seconds] of [['https://www.youtube.com/watch?v=lxCoCAcPmZM&t=804s', 804], ['youtu.be/lxCoCAcPmZM?t=13m24s', 804],
+    ['https://www.youtube.com/watch?v=lxCoCAcPmZM&t=1h2m3s', 3723], ['https://www.youtube.com/embed/lxCoCAcPmZM?start=90', 90],
+    ['https://youtu.be/lxCoCAcPmZM?t=45', 45], ['https://www.youtube.com/watch?v=lxCoCAcPmZM', 0], ['lxCoCAcPmZM', 0]]) {
+    assert.equal(parseStartTime(link), seconds, link);
+  }
+});
+
+test('YouTube refusing the caption download is reported, not shown as an empty video', async () => {
+  const load = createAppLoader({
+    globals: { process: { env: {} }, fetch: async (url) => String(url).includes('/player')
+      ? Response.json({ playabilityStatus: { status: 'OK' }, captions: { playerCaptionsTracklistRenderer: { captionTracks: [{ baseUrl: 'https://yt.test/tt', languageCode: 'en' }] } } })
+      : new Response('<html>Sorry...</html>', { status: 429 }) },
+  });
+  const res = await load('src/app/api/youtube-subs/route.ts').POST({ json: async () => ({ url: 'dQw4w9WgXcQ' }), signal: new AbortController().signal });
+  assert.equal(res.status, 503);
+  assert.match((await res.json()).error, /YouTube/);
+});
+
+test('anatomy and rehab terms survive an on-device translator as their Vietnamese terms', async () => {
+  const { protectTerms } = createAppLoader()('src/lib/msk-terms.ts');
+  const { text, restore } = protectTerms('Keep the rotator cuff active during external rotation at 90 degrees of abduction, then the Serratus anterior.');
+  assert.doesNotMatch(text, /rotator|abduction|serratus/i);
+  // A translator that only reorders words keeps the placeholders, as Chrome's does.
+  const vi = restore(text.replace('Keep the', 'Giữ').replace('active during', 'hoạt động khi').replace('at 90 degrees of', 'ở 90 độ').replace(', then the', ', rồi'));
+  assert.equal(vi, 'Giữ nhóm cơ chóp xoay hoạt động khi xoay ngoài ở 90 độ dạng, rồi cơ răng trước.');
+  assert.equal(protectTerms('ACL tears').restore(protectTerms('ACL tears').text), 'dây chằng chéo trước (ACL) tears');
+  assert.equal(protectTerms('Nothing technical here.').text, 'Nothing technical here.');
+  // Chrome sometimes lowercases a placeholder at the end of a line.
+  const tail = protectTerms('not many people can do that latissimus dorsi so');
+  assert.equal(tail.restore(tail.text.replace('ZQ0', 'zq0')), 'not many people can do that cơ lưng rộng so');
+});
+
+test('every library video opens in the translator and says where it comes from', () => {
+  const { VIDEO_LIBRARY, VIDEO_LIBRARY_REVIEWED_BY } = createAppLoader()('src/lib/video-library.ts');
+  const { parseVideoId } = createAppLoader()('src/lib/youtube-subs.ts');
+  const videos = VIDEO_LIBRARY.flatMap((g) => g.videos);
+  assert.ok(VIDEO_LIBRARY.every((g) => g.videos.length > 0));
+  assert.equal(new Set(videos.map((v) => v.id)).size, videos.length, 'duplicate id');
+  for (const v of videos) {
+    assert.equal(parseVideoId(`https://www.youtube.com/watch?v=${v.id}`), v.id, v.id);
+    assert.ok(v.titleVi && v.summary && v.source && v.channel && v.minutes > 0, v.id);
+  }
+  assert.equal(VIDEO_LIBRARY_REVIEWED_BY, null, 'no professional review has happened');
+});

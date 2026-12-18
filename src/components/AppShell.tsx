@@ -37,6 +37,12 @@ const NAV: {
     short: "NCSF",
     icon: "book",
   },
+  {
+    href: "/subtitles",
+    label: "Dịch phụ đề",
+    short: "Phụ đề",
+    icon: "captions",
+  },
 ];
 
 export function AppShell({ children }: { children: React.ReactNode }) {
