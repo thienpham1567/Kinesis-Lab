@@ -388,3 +388,36 @@ test('the cervical spine is the neck, and an action keeps the joint it moves', (
   assert.equal(vi('extends from the pelvis'), 'extends from the pelvis');
   assert.equal(protectTerms('innervated by').restore('Đó là ZQ0 là thần kinh nách'), 'Nó được chi phối bởi thần kinh nách');
 });
+
+test('library search respects Vietnamese marks when they are typed and ignores them when not', () => {
+  const { searchLibrary, VIDEO_LIBRARY } = createAppLoader({})('src/lib/video-library.ts');
+  const titles = (q) => Array.from(searchLibrary(q)).flatMap((g) => Array.from(g.videos, (v) => v.titleVi));
+  assert.equal(titles('  ').length, VIDEO_LIBRARY.flatMap((g) => g.videos).length);
+  assert.ok(titles('co mong').includes('Cơ vùng mông — phần 1'));
+  assert.deepEqual(titles('mông cơ'), titles('CƠ MÔNG'));
+  assert.ok(titles('đau cổ').some((t) => t.startsWith('Hướng dẫn đau cổ')));
+  assert.ok(titles('physiotutors red flag').length === 1);
+  assert.deepEqual(titles('xyzkhongco'), []);
+});
+
+test('a half-watched video keeps its place, a finished one is taken off', () => {
+  const { withProgress } = createAppLoader({})('src/lib/video-library.ts');
+  const plain = (v) => JSON.parse(JSON.stringify(v));
+  const left = plain(withProgress({}, 'a', 754.6, 1620, 1));
+  assert.deepEqual(left, { a: { at: 754, when: 1 } });
+  assert.deepEqual(plain(withProgress(left, 'a', 3, 1620, 2)), left, 'a glance at the opening does not lose the place');
+  assert.deepEqual(plain(withProgress(left, 'a', 1610, 1620, 3)), {});
+  assert.deepEqual(plain(withProgress(left, 'b', 60, 0, 4)), { ...left, b: { at: 60, when: 4 } });
+});
+
+test('everyday words keep their clinical meaning, and only where that meaning applies', () => {
+  const { protectTerms } = createAppLoader({})('src/lib/msk-terms.ts');
+  const vi = (en) => { const locked = protectTerms(en); return locked.restore(locked.text); };
+  assert.equal(vi('During inspiration, it contracts'), 'Trong thì hít vào, it co');
+  assert.equal(vi('During expiration, the diaphragm'), 'Trong thì thở ra, the cơ hoành');
+  assert.equal(vi('you can see this little depression'), 'you can see this chỗ lõm nhỏ');
+  assert.equal(vi('anxiety and depression'), 'anxiety and depression');
+  assert.equal(vi('three sets of 10'), 'three hiệp 10');
+  assert.equal(vi('he sets the timer'), 'he sets the timer');
+  assert.equal(vi('in the history of the University'), 'trong lịch sử của trường đại học');
+});

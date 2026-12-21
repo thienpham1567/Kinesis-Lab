@@ -224,3 +224,33 @@ export const VIDEO_LIBRARY: readonly LibraryGroup[] = [
     ],
   },
 ];
+
+const MARKS = /[\u0300-\u036f]/g;
+const lower = (text: string) => text.toLowerCase().normalize("NFC");
+const plain = (text: string) => lower(text).normalize("NFD").replace(MARKS, "").replace(/đ/g, "d");
+/**
+ * Groups holding only the videos that have every word of the query at the start of a word. A word typed with
+ * Vietnamese marks must match them ("cơ" is not "cổ"); a word typed without marks matches either way.
+ */
+export function searchLibrary(query: string): readonly LibraryGroup[] {
+  const words = lower(query).split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+  if (!words.length) return VIDEO_LIBRARY;
+  return VIDEO_LIBRARY.map((group) => ({
+    ...group,
+    videos: group.videos.filter((v) => {
+      const text = lower(`${v.titleVi} ${v.title} ${v.summary} ${v.channel}`).split(/[^\p{L}\p{N}]+/u);
+      const bare = text.map(plain);
+      return words.every((word) => (plain(word) === word ? bare : text).some((t) => t.startsWith(word)));
+    }),
+  })).filter((group) => group.videos.length);
+}
+
+/** Where each video was left, in seconds, and when (ms). */
+export type WatchProgress = Record<string, { at: number; when: number }>;
+/** Records a position. The first seconds are not worth resuming, and a video watched to its end is taken off. */
+export function withProgress(all: WatchProgress, id: string, at: number, length: number, when: number): WatchProgress {
+  if (at < 15) return all;
+  const next = { ...all, [id]: { at: Math.floor(at), when } };
+  if (length && length - at < Math.max(15, length * 0.03)) delete next[id];
+  return next;
+}

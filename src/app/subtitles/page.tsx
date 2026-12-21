@@ -1,11 +1,12 @@
 "use client";
 
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { Suspense, useEffect, useEffectEvent, useRef, useState, useSyncExternalStore } from "react";
+import { useSearchParams } from "next/navigation";
 import { Icon, PageHeading } from "@/components/WorkspaceUI";
 import { LoadingIndicator } from "@/components/LoadingIndicator";
 import { readNdjson } from "@/lib/ai/stream-events";
 import { keepTermsWhole, protectTerms } from "@/lib/msk-terms";
-import { VIDEO_LIBRARY } from "@/lib/video-library";
+import { searchLibrary, VIDEO_LIBRARY, withProgress, type LibraryVideo, type WatchProgress } from "@/lib/video-library";
 import { endAtSentence, mergeCues, parseStartTime, parseTranscript, type Cue } from "@/lib/youtube-subs";
 
 /** vi: undefined while its block is being translated, null when that block failed. */
@@ -44,7 +45,7 @@ type TranslatorApi = {
   }): Promise<OnDeviceTranslator>;
 };
 
-type YTPlayer = { getCurrentTime(): number; seekTo(seconds: number, allowSeekAhead: boolean): void; playVideo(): void; destroy(): void };
+type YTPlayer = { getCurrentTime(): number; getDuration(): number; seekTo(seconds: number, allowSeekAhead: boolean): void; playVideo(): void; destroy(): void };
 type YTApi = { Player: new (el: HTMLElement, opts: object) => YTPlayer };
 
 declare global {
@@ -161,6 +162,22 @@ const subscribeCache = (onChange: () => void) => {
 };
 /** Library ids already translated on this device, as one string so the snapshot compares by value. */
 const cachedLibraryIds = () => LIBRARY.filter((v) => localStorage.getItem(cacheKey(v.id))).map((v) => v.id).join(" ");
+const PROGRESS_KEY = "vietsub-progress";
+const readProgress = (): WatchProgress => {
+  try {
+    return (JSON.parse(localStorage.getItem(PROGRESS_KEY) ?? "null") as WatchProgress | null) ?? {};
+  } catch {
+    return {};
+  }
+};
+const saveProgress = (id: string, at: number, length: number) => {
+  try {
+    localStorage.setItem(PROGRESS_KEY, JSON.stringify(withProgress(readProgress(), id, at, length, Date.now())));
+  } catch {
+    // storage full: the video plays on, only its position is not kept
+  }
+};
+const progressSnapshot = () => localStorage.getItem(PROGRESS_KEY) ?? "";
 /** The owner's code for the private store that carries translations between their devices. */
 const CODE_KEY = "vietsub-code";
 async function vault(code: string, path = "", body?: Session): Promise<Response> {
@@ -239,8 +256,89 @@ const REASONS: Record<NonNullable<Session["reason"]>, string> = {
 };
 const SCROLL_KEYS = new Set(["ArrowUp", "ArrowDown", "PageUp", "PageDown", "Home", "End", " "]);
 
+/** Tells the page which video the address names, after a click, Back/Forward or a menu link alike. */
+function AddressWatcher({ onChange }: { onChange: (id: string | null) => void }) {
+  const id = useSearchParams().get("v");
+  const changed = useEffectEvent(onChange);
+  useEffect(() => {
+    // Start on the next task so arrival does not cascade a render inside this effect.
+    const timer = window.setTimeout(() => changed(id));
+    return () => window.clearTimeout(timer);
+  }, [id]);
+  return null;
+}
+
+/** `compact`: the short form used to pick up a video where it was left. */
+function VideoRow({ video, at, compact, badge, onOpen }: { video: LibraryVideo; at?: number; compact?: boolean; badge?: string; onOpen: () => void }) {
+  return (
+    <li className="border-b border-rule">
+      <button
+        type="button"
+        data-video={video.id}
+        onClick={onOpen}
+        className="grid w-full grid-cols-[112px_minmax(0,1fr)] items-start gap-3 rounded-md px-1 py-3 text-left transition-colors hover:bg-surface sm:grid-cols-[160px_minmax(0,1fr)] sm:gap-4"
+      >
+        <span className="relative block overflow-hidden rounded-md">
+          {/* eslint-disable-next-line @next/next/no-img-element -- YouTube's own thumbnail; next/image would proxy it for no gain */}
+          <img
+            src={`https://i.ytimg.com/vi/${video.id}/mqdefault.jpg`}
+            alt=""
+            width={320}
+            height={180}
+            loading="lazy"
+            className="aspect-video w-full bg-surface object-cover"
+          />
+          {at !== undefined && (
+            <span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-1 bg-black/60">
+              <span className="block h-full bg-cobalt" style={{ width: `${Math.min(100, (at / (video.minutes * 60)) * 100)}%` }} />
+            </span>
+          )}
+        </span>
+        <span className="min-w-0">
+          <span className="block text-sm leading-6 font-semibold text-pretty text-ink">{video.titleVi}</span>
+          {compact ? (
+            <span className="mt-0.5 block text-xs leading-5 text-slate">
+              Đang ở {clock(at ?? 0)} / {video.minutes} phút
+            </span>
+          ) : (
+            <>
+              <span className="block text-xs leading-5 text-slate">{video.title}</span>
+              <span className="mt-1.5 block text-sm leading-6 text-pretty text-ink max-sm:hidden">{video.summary}</span>
+              <span className="mt-1 block text-xs leading-5 text-slate max-sm:hidden">{video.source}</span>
+              <span className="mt-1.5 flex flex-wrap items-center gap-x-2 text-xs text-slate">
+                <span className="font-semibold text-ink">{video.kind === "anatomy" ? "Giải phẫu" : "Đau và phục hồi"}</span>
+                <span aria-hidden="true">·</span>
+                <span>{video.channel}</span>
+                <span aria-hidden="true">·</span>
+                <span>{video.minutes} phút</span>
+                <span aria-hidden="true">·</span>
+                <span>{video.captions === "manual" ? "phụ đề gốc" : "phụ đề tự động"}</span>
+                {badge && (
+                  <span className="inline-flex items-center gap-1 font-semibold text-cleared">
+                    <Icon name="check" className="size-3.5" />
+                    {badge}
+                  </span>
+                )}
+              </span>
+            </>
+          )}
+        </span>
+      </button>
+    </li>
+  );
+}
+
 export default function SubtitlesPage() {
   const [loading, setLoading] = useState(false);
+  /** The library video being opened or watched. */
+  const [watching, setWatching] = useState<LibraryVideo | null>(null);
+  /** Seconds the player was moved ahead to, when it picked up where the viewer left off. */
+  const [resumedAt, setResumedAt] = useState(0);
+  const [query, setQuery] = useState("");
+  const searchInput = useRef<HTMLInputElement>(null);
+  /** The row to come back to when the viewer returns to the library. */
+  const cameFrom = useRef<{ id: string; compact: boolean } | null>(null);
+  const comeBack = useRef(false);
   const [error, setError] = useState("");
   /** Library video whose captions could not be fetched; the viewer can paste its transcript instead. */
   const [pasteFor, setPasteFor] = useState<string | null>(null);
@@ -254,10 +352,20 @@ export default function SubtitlesPage() {
   const [prep, setPrep] = useState<{ done: number; total: number; title: string; error?: string } | null>(null);
   const prepRequest = useRef<AbortController | null>(null);
   const readyIds = useSyncExternalStore(subscribeCache, cachedLibraryIds, () => "");
-  /** null: this device has no working code. */
+  /** null until the page runs in the browser. */
+  const hasCode = useSyncExternalStore(subscribeCache, () => localStorage.getItem(CODE_KEY) !== null, () => null);
+  const progress = useSyncExternalStore(subscribeCache, progressSnapshot, () => "") ? readProgress() : {};
+  /** null: not connected to the private store. */
   const [stored, setStored] = useState<string[] | null>(null);
   const [sync, setSync] = useState<{ busy?: boolean; note?: string; error?: string }>({});
-  const ready = new Set([...readyIds.split(" ").filter(Boolean), ...(stored ?? [])]);
+  const onDevice = readyIds.split(" ").filter(Boolean);
+  const ready = new Set([...onDevice, ...(stored ?? [])]);
+
+  const groups = searchLibrary(query);
+  const found = groups.reduce((sum, group) => sum + group.videos.length, 0);
+  const unfinished = LIBRARY.filter((v) => progress[v.id])
+    .sort((a, b) => progress[b.id].when - progress[a.id].when)
+    .slice(0, 4);
 
   const videoId = session?.videoId;
   const start = session?.start ?? 0;
@@ -265,13 +373,44 @@ export default function SubtitlesPage() {
   const active = lines.findLastIndex((line) => line.start <= now + 0.15);
   const current = lines[active];
 
-  async function open(id: string, { fresh = false, at = 0 } = {}) {
+  /** A click in the library: the address changes, and AddressWatcher opens the video. */
+  function choose(id: string, compact = false) {
+    cameFrom.current = { id, compact };
+    // The address already names this video when its captions failed: try again.
+    if (new URLSearchParams(window.location.search).get("v") === id) return void open(id);
+    window.history.pushState({ fromLibrary: true }, "", `?v=${id}`);
+  }
+
+  function showLibrary() {
+    request.current?.abort();
+    comeBack.current = cameFrom.current !== null && (session !== null || loading);
+    setSession(null);
+    setWatching(null);
+    setLoading(false);
+    setError("");
+    setPasteFor(null);
+  }
+
+  function closeVideo() {
+    if ((window.history.state as { fromLibrary?: boolean } | null)?.fromLibrary) window.history.back();
+    else window.history.pushState(null, "", window.location.pathname);
+  }
+
+  async function open(id: string, { fresh = false } = {}) {
+    request.current?.abort();
+    // A time in the address wins over the place the viewer left off.
+    const asked = parseStartTime(window.location.href);
+    const at = asked || (readProgress()[id]?.at ?? 0);
+    setResumedAt(asked ? 0 : at);
+    // Highlight the right line at once, before the player has loaded.
+    setNow(at);
+    setWatching(LIBRARY.find((v) => v.id === id) ?? null);
+    if (cameFrom.current?.id !== id) cameFrom.current = { id, compact: false };
     // Opened from deep in the library: bring the player (or the error) into view.
     document.querySelector("[data-workspace-scroll]")?.scrollTo({ top: 0 });
     setError("");
     setPasteFor(null);
     setFollow(true);
-    window.history.replaceState(null, "", `?v=${id}${at ? `&t=${at}` : ""}`);
 
     const cached = fresh ? null : localStorage.getItem(cacheKey(id));
     if (cached) {
@@ -282,7 +421,6 @@ export default function SubtitlesPage() {
       }
     }
 
-    request.current?.abort();
     const controller = (request.current = new AbortController());
     let latest = null as Session | null;
     const update = (next: Session) => {
@@ -306,28 +444,29 @@ export default function SubtitlesPage() {
       else {
         setError(err instanceof Error && !(err instanceof TypeError) ? err.message : "Mất kết nối tới máy chủ. Kiểm tra mạng rồi thử lại.");
         setPasteFor(id);
+        setWatching(null);
       }
     } finally {
       if (request.current === controller) setLoading(false);
     }
   }
 
-  // Open the library video named in the address (?v=…&t=…) so a reload or a shared link lands on it.
+  useEffect(() => () => request.current?.abort(), []);
+
+  // Back in the library: return to the row the viewer opened.
   useEffect(() => {
-    const v = new URLSearchParams(window.location.search).get("v");
-    if (!v || !LIBRARY.some((video) => video.id === v)) return;
-    const at = parseStartTime(window.location.href);
-    // Start on the next task so arrival does not cascade a render inside this effect.
-    const timer = window.setTimeout(() => void open(v, { at }));
-    return () => {
-      window.clearTimeout(timer);
-      request.current?.abort();
-    };
-  }, []);
+    if (videoId || loading || !comeBack.current || !cameFrom.current) return;
+    comeBack.current = false;
+    const { id, compact } = cameFrom.current;
+    const rows = document.querySelectorAll<HTMLElement>(`[data-video="${id}"]`);
+    const row = compact ? rows[0] : rows[rows.length - 1];
+    row?.scrollIntoView({ block: "center" });
+    row?.focus({ preventScroll: true });
+  }, [videoId, loading]);
 
   /** Checks the code, then sends the translations only this device has. */
   async function connect(code: string) {
-    setSync({ busy: true, note: "Đang kết nối…" });
+    setSync({ busy: true, note: "Đang nối kho riêng…" });
     try {
       const res = await vault(code);
       if (!res.ok) {
@@ -364,6 +503,7 @@ export default function SubtitlesPage() {
     if (!videoId || !host) return;
     let cancelled = false;
     let timer = 0;
+    let last = 0;
     const target = document.createElement("div");
     host.replaceChildren(target);
     loadYouTubeApi().then((YT) => {
@@ -377,12 +517,19 @@ export default function SubtitlesPage() {
       });
       timer = window.setInterval(() => {
         const t = player.current?.getCurrentTime?.();
-        if (typeof t === "number") setNow(t);
+        // Before it plays, the player reports 0 even when it is set to start later.
+        if (!t) return;
+        setNow(t);
+        if (Math.abs(t - (last || start)) < 5) return;
+        last = t;
+        saveProgress(videoId, t, player.current?.getDuration?.() ?? 0);
       }, 250);
     });
     return () => {
       cancelled = true;
       window.clearInterval(timer);
+      const t = player.current?.getCurrentTime?.();
+      if (t && last) saveProgress(videoId, t, player.current?.getDuration?.() ?? 0);
       player.current?.destroy();
       player.current = null;
     };
@@ -392,8 +539,11 @@ export default function SubtitlesPage() {
     const list = pane.current;
     const item = list?.children[active] as HTMLElement | undefined;
     if (!follow || !list || !item) return;
-    const smooth = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    list.scrollTo({ top: item.offsetTop - list.clientHeight / 3, behavior: smooth ? "smooth" : "auto" });
+    const top = item.offsetTop - list.clientHeight / 3;
+    // Glide to the next line; jump when picking up a video or seeking far.
+    const near = Math.abs(top - list.scrollTop) < list.clientHeight;
+    const smooth = near && !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    list.scrollTo({ top, behavior: smooth ? "smooth" : "auto" });
   }, [active, follow]);
 
   async function translateHere(from: Session) {
@@ -420,6 +570,7 @@ export default function SubtitlesPage() {
     const video = LIBRARY.find((v) => v.id === id);
     setError("");
     setPasteFor(null);
+    setWatching(video ?? null);
     void translateHere({
       videoId: id,
       title: video?.title ?? "",
@@ -434,15 +585,6 @@ export default function SubtitlesPage() {
       finished: false,
       translator: "browser",
     });
-  }
-
-  function closeVideo() {
-    request.current?.abort();
-    setSession(null);
-    setLoading(false);
-    setError("");
-    setPasteFor(null);
-    window.history.replaceState(null, "", window.location.pathname);
   }
 
   /** Translates every library video not yet on this device, one at a time, and keeps each. */
@@ -472,6 +614,7 @@ export default function SubtitlesPage() {
   }
 
   const seek = (seconds: number) => {
+    setResumedAt(0);
     player.current?.seekTo(seconds, true);
     player.current?.playVideo();
     setNow(seconds);
@@ -482,18 +625,26 @@ export default function SubtitlesPage() {
   const allFailed = session?.finished && session.failed > 0 && session.failed === session.batches;
 
   return (
-    <div className="space-y-6">
-      <PageHeading
-        title="Video Vietsub"
-        description="Chọn một video để xem kèm phụ đề tiếng Việt chạy theo từng câu."
-      >
-        {(session || loading) && (
-          <button type="button" className="button-secondary" onClick={closeVideo}>
+    <div className={watching ? "space-y-3 lg:space-y-5" : "space-y-6"}>
+      <Suspense fallback={null}>
+        <AddressWatcher onChange={(id) => (LIBRARY.some((v) => v.id === id) ? void open(id!) : showLibrary())} />
+      </Suspense>
+      {watching ? (
+        <header className="flex items-center gap-3 border-b border-rule pb-3">
+          <button type="button" autoFocus className="button-secondary shrink-0 max-sm:min-w-11 max-sm:px-0" onClick={closeVideo}>
             <Icon name="arrow-left" className="size-4" />
-            Thư viện video
+            <span className="max-sm:sr-only">Thư viện video</span>
           </button>
-        )}
-      </PageHeading>
+          <div className="min-w-0">
+            <h1 className="line-clamp-2 text-base leading-snug font-bold text-pretty text-ink sm:text-xl">{watching.titleVi}</h1>
+            <p className="mt-0.5 truncate text-xs leading-5 text-slate max-sm:hidden">
+              {watching.title} · {watching.channel}
+            </p>
+          </div>
+        </header>
+      ) : (
+        <PageHeading title="Video Vietsub" description="Chọn một video để xem kèm phụ đề tiếng Việt chạy theo từng câu." />
+      )}
 
       {error && (
         <p role="alert" className="flex items-start gap-2 text-sm leading-6 text-crimson">
@@ -533,9 +684,10 @@ export default function SubtitlesPage() {
       )}
 
       {session ? (
-        <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(340px,420px)]">
-          <div className="min-w-0 space-y-4">
-            {/* Phones keep the video in view while the list scrolls; the highlighted line stands in for the caption panel. */}
+        <div className="items-start lg:grid lg:gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(340px,420px)]">
+          {/* Phones keep the video in view while the list scrolls; the highlighted line stands in for the caption panel.
+              `contents` lets it stay put for the whole height of the page, not just of this box. */}
+          <div className="min-w-0 max-lg:contents lg:space-y-4">
             <div className="max-lg:sticky max-lg:top-0 max-lg:z-10 max-lg:-mx-1 max-lg:bg-canvas max-lg:px-1 max-lg:py-2">
               <div ref={playerHost} className="aspect-video w-full overflow-hidden rounded-lg bg-black [&>*]:size-full" />
             </div>
@@ -554,12 +706,11 @@ export default function SubtitlesPage() {
                 <p className="text-sm leading-6 text-slate">Phát video: bản dịch của đoạn đang nói hiện ở đây, câu gốc ngay bên dưới.</p>
               )}
             </section>
-            {session.title && <h2 className="text-base font-semibold text-pretty text-ink max-lg:hidden">{session.title}</h2>}
           </div>
 
           <section
             aria-label="Bản dịch theo thời gian"
-            className="panel flex h-[calc(100dvh-56vw-9.5rem)] min-h-72 flex-col overflow-hidden lg:sticky lg:top-4 lg:h-[min(calc(100dvh-9rem),780px)]"
+            className="panel flex max-lg:mt-2 h-[calc(100dvh-56vw-15rem)] min-h-72 flex-col overflow-hidden lg:sticky lg:top-4 lg:h-[min(calc(100dvh-9rem),780px)]"
           >
             <div className="flex min-h-12 flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-rule px-4 py-2 text-xs text-slate">
               <span role="status" className="flex items-center gap-2">
@@ -586,6 +737,12 @@ export default function SubtitlesPage() {
                 {session.truncated && " · chỉ 3 giờ đầu"}
               </span>
               <span className="flex items-center gap-1">
+                {resumedAt > 0 && now < resumedAt + 60 && (
+                  <button type="button" className="button-secondary min-h-9 px-3 text-xs" onClick={() => seek(0)}>
+                    <Icon name="refresh" className="size-3.5" />
+                    Xem từ đầu
+                  </button>
+                )}
                 {session.finished && session.failed > 0 && session.reason !== "unsupported" && (
                   <button type="button" className="button-secondary min-h-9 px-3 text-xs" onClick={() => void retranslate()}>
                     <Icon name={session.reason === "needs-click" ? "upload" : "refresh"} className="size-3.5" />
@@ -640,7 +797,8 @@ export default function SubtitlesPage() {
                 );
               })}
             </ol>
-            <p className="border-t border-rule px-4 py-2 text-[11px] leading-5 text-slate">
+            <p className="border-t border-rule px-4 py-1.5 text-[11px] leading-5 text-slate lg:hidden">Bản dịch máy, hãy đối chiếu với câu gốc.</p>
+            <p className="border-t border-rule px-4 py-2 text-[11px] leading-5 text-slate max-lg:hidden">
               {session.translator === "browser"
                 ? "Bản dịch máy chạy trên thiết bị; thuật ngữ cơ–xương–khớp lấy từ bảng thuật ngữ và tên cơ của Atlas. Câu gốc nằm dưới mỗi đoạn để đối chiếu."
                 : "Bản dịch máy theo thuật ngữ cơ–xương–khớp và phục hồi chức năng; câu gốc nằm dưới mỗi đoạn để đối chiếu."}
@@ -659,7 +817,7 @@ export default function SubtitlesPage() {
                 Thư viện video chọn lọc
               </h2>
               <p className="mt-1 max-w-[68ch] text-sm leading-6 text-slate">
-                {LIBRARY.length} video tiếng Anh từ giảng viên giải phẫu, nhà nghiên cứu và nhà vật lý trị liệu. Bấm một video để xem kèm bản dịch; video đã dịch sẵn mở ngay.
+                {LIBRARY.length} video tiếng Anh từ giảng viên giải phẫu, nhà nghiên cứu và nhà vật lý trị liệu. Bấm một video để xem kèm bản dịch; video đã có bản dịch mở ngay.
               </p>
             </div>
             <div className="flex flex-col items-end gap-1">
@@ -671,7 +829,7 @@ export default function SubtitlesPage() {
               >
                 <Icon name={prep && !prep.error ? "spinner" : "check"} className={`size-4 ${prep && !prep.error ? "animate-spin" : ""}`} />
                 {ready.size === LIBRARY.length
-                  ? "Đã dịch sẵn cả thư viện"
+                  ? stored ? "Đã có đủ bản dịch" : "Máy này đã có đủ bản dịch"
                   : prep && !prep.error
                     ? `Dừng · ${prep.done}/${prep.total}`
                     : `Dịch sẵn tất cả (${ready.size}/${LIBRARY.length})`}
@@ -685,15 +843,30 @@ export default function SubtitlesPage() {
               </p>
             </div>
           </div>
-          {stored ? (
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-slate">
+          {hasCode === null ? (
+            <div aria-hidden="true" className="min-h-9" />
+          ) : hasCode ? (
+            <div className="flex min-h-9 flex-wrap items-center gap-x-3 gap-y-1 text-sm text-slate">
               <p role="status">
                 {sync.error ? (
-                  <span className="text-caution">Đồng bộ bị dừng: {sync.error}</span>
+                  <span className="text-caution">Chưa nối được kho riêng: {sync.error}</span>
                 ) : (
-                  (sync.note ?? `Kho riêng của bạn có ${stored.length}/${LIBRARY.length} bản dịch, mở được trên mọi máy đã nhập mã.`)
+                  (sync.note ??
+                  (stored
+                    ? `Kho riêng của bạn có ${stored.length}/${LIBRARY.length} bản dịch, mở được trên mọi máy đã nhập mã.`
+                    : "Đang nối kho riêng…"))
                 )}
               </p>
+              {sync.error && (
+                <button
+                  type="button"
+                  className="button-secondary min-h-9 px-3 text-xs"
+                  onClick={() => void connect(localStorage.getItem(CODE_KEY) ?? "")}
+                >
+                  <Icon name="refresh" className="size-3.5" />
+                  Thử lại
+                </button>
+              )}
               <button
                 type="button"
                 className="button-secondary min-h-9 px-3 text-xs"
@@ -709,7 +882,11 @@ export default function SubtitlesPage() {
             </div>
           ) : (
             <details className="text-sm text-slate">
-              <summary className="w-fit cursor-pointer py-1 font-semibold text-ink">Có mã riêng? Mở bản dịch đã lưu</summary>
+              <summary className="w-fit cursor-pointer py-1 font-semibold text-ink">
+                {onDevice.length
+                  ? `Máy này có ${onDevice.length} bản dịch, chưa nối kho riêng. Nhập mã để xem trên máy khác`
+                  : "Có mã riêng? Nhập mã để xem bản dịch trong kho"}
+              </summary>
               <form
                 className="mt-2 flex flex-wrap items-end gap-2"
                 onSubmit={(event) => {
@@ -723,66 +900,80 @@ export default function SubtitlesPage() {
                   <input name="code" type="password" autoComplete="current-password" required />
                 </label>
                 <button type="submit" className="button-secondary" disabled={sync.busy}>
-                  {sync.busy ? "Đang kết nối…" : "Mở"}
+                  {sync.busy ? "Đang kết nối…" : "Nối kho"}
                 </button>
               </form>
-              {sync.error && (
-                <p role="alert" className="mt-2 text-crimson">
-                  {sync.error}
-                </p>
-              )}
             </details>
           )}
-          <nav aria-label="Nhóm video" className="flex flex-wrap gap-2">
-            {VIDEO_LIBRARY.map((group) => (
-              <a key={group.id} href={`#${group.id}`} className="rounded-full border border-rule px-3 py-1 text-xs text-slate transition-colors hover:bg-surface hover:text-ink">
-                {group.group} · {group.videos.length}
-              </a>
-            ))}
-          </nav>
-          {VIDEO_LIBRARY.map((group) => (
+          {hasCode === false && sync.error && (
+            <p role="alert" className="text-sm text-crimson">
+              {sync.error}
+            </p>
+          )}
+          <div className="relative max-w-xl">
+            <span className="input-with-icon block">
+              <Icon name="search" className="size-4 text-slate" />
+              <input
+                ref={searchInput}
+                type="search"
+                className={`min-h-11 w-full min-w-0 text-sm ${query ? "pr-13" : ""}`}
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+                placeholder="Tên cơ, vùng đau hoặc kênh"
+                aria-label="Tìm video theo tên cơ, vùng đau hoặc kênh"
+              />
+            </span>
+            {query && (
+              <button
+                type="button"
+                className="absolute top-0 right-0 flex min-h-11 min-w-11 items-center justify-center rounded-r-lg text-slate hover:text-cobalt"
+                aria-label="Xóa từ khóa tìm video"
+                onClick={() => {
+                  setQuery("");
+                  searchInput.current?.focus();
+                }}
+              >
+                <Icon name="close" className="size-4" />
+              </button>
+            )}
+          </div>
+          {query.trim() ? (
+            <p role="status" className="text-sm text-slate">
+              {found ? `Tìm thấy ${found} video.` : `Không có video nào khớp với “${query.trim()}”. Thử một từ ngắn hơn, ví dụ “vai” hoặc “gối”.`}
+            </p>
+          ) : (
+            <>
+              {unfinished.length > 0 && (
+                <div>
+                  <h3 className="text-sm font-semibold text-ink">Xem tiếp</h3>
+                  <ul className="mt-2 grid gap-x-8 border-t border-rule xl:grid-cols-2">
+                    {unfinished.map((video) => (
+                      <VideoRow key={video.id} video={video} at={progress[video.id].at} compact onOpen={() => choose(video.id, true)} />
+                    ))}
+                  </ul>
+                </div>
+              )}
+              <nav aria-label="Nhóm video" className="flex flex-wrap gap-2">
+                {VIDEO_LIBRARY.map((group) => (
+                  <a key={group.id} href={`#${group.id}`} className="rounded-full border border-rule px-3 py-1 text-xs text-slate transition-colors hover:bg-surface hover:text-ink">
+                    {group.group} · {group.videos.length}
+                  </a>
+                ))}
+              </nav>
+            </>
+          )}
+          {groups.map((group) => (
             <div key={group.id} id={group.id} className="scroll-mt-4">
               <h3 className="text-sm font-semibold text-ink">{group.group}</h3>
               <ul className="mt-2 grid gap-x-8 border-t border-rule xl:grid-cols-2">
                 {group.videos.map((video) => (
-                  <li key={video.id} className="border-b border-rule">
-                    <button
-                      type="button"
-                      onClick={() => void open(video.id)}
-                      className="grid w-full grid-cols-[112px_minmax(0,1fr)] items-start gap-3 rounded-md px-1 py-3 text-left transition-colors hover:bg-surface sm:grid-cols-[160px_minmax(0,1fr)] sm:gap-4"
-                    >
-                      {/* eslint-disable-next-line @next/next/no-img-element -- YouTube's own thumbnail; next/image would proxy it for no gain */}
-                      <img
-                        src={`https://i.ytimg.com/vi/${video.id}/mqdefault.jpg`}
-                        alt=""
-                        width={320}
-                        height={180}
-                        loading="lazy"
-                        className="aspect-video w-full rounded-md bg-surface object-cover"
-                      />
-                      <span className="min-w-0">
-                        <span className="block text-sm leading-6 font-semibold text-pretty text-ink">{video.titleVi}</span>
-                        <span className="block text-xs leading-5 text-slate">{video.title}</span>
-                        <span className="mt-1.5 block text-sm leading-6 text-pretty text-ink max-sm:hidden">{video.summary}</span>
-                        <span className="mt-1 block text-xs leading-5 text-slate max-sm:hidden">{video.source}</span>
-                        <span className="mt-1.5 flex flex-wrap items-center gap-x-2 text-xs text-slate">
-                          <span className="font-semibold text-ink">{video.kind === "anatomy" ? "Giải phẫu" : "Đau và phục hồi"}</span>
-                          <span aria-hidden="true">·</span>
-                          <span>{video.channel}</span>
-                          <span aria-hidden="true">·</span>
-                          <span>{video.minutes} phút</span>
-                          <span aria-hidden="true">·</span>
-                          <span>{video.captions === "manual" ? "phụ đề gốc" : "phụ đề tự động"}</span>
-                          {ready.has(video.id) && (
-                            <span className="inline-flex items-center gap-1 font-semibold text-cleared">
-                              <Icon name="check" className="size-3.5" />
-                              Đã dịch sẵn
-                            </span>
-                          )}
-                        </span>
-                      </span>
-                    </button>
-                  </li>
+                  <VideoRow
+                    key={video.id}
+                    video={video}
+                    at={progress[video.id]?.at}
+                    badge={stored?.includes(video.id) ? "Có trong kho riêng" : ready.has(video.id) ? "Đã dịch trên máy này" : undefined}
+                    onOpen={() => choose(video.id)}
+                  />
                 ))}
               </ul>
             </div>
