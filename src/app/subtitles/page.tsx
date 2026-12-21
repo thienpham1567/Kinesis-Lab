@@ -6,7 +6,7 @@ import { LoadingIndicator } from "@/components/LoadingIndicator";
 import { readNdjson } from "@/lib/ai/stream-events";
 import { keepTermsWhole, protectTerms } from "@/lib/msk-terms";
 import { VIDEO_LIBRARY } from "@/lib/video-library";
-import { mergeCues, parseStartTime, parseTranscript, type Cue } from "@/lib/youtube-subs";
+import { endAtSentence, mergeCues, parseStartTime, parseTranscript, type Cue } from "@/lib/youtube-subs";
 
 /** vi: undefined while its block is being translated, null when that block failed. */
 type Line = Cue & { vi?: string | null };
@@ -161,8 +161,18 @@ const subscribeCache = (onChange: () => void) => {
 };
 /** Library ids already translated on this device, as one string so the snapshot compares by value. */
 const cachedLibraryIds = () => LIBRARY.filter((v) => localStorage.getItem(cacheKey(v.id))).map((v) => v.id).join(" ");
-const keep = (s: Session) => {
-  if (!s.lines.length) return;
+/** The owner's code for the private store that carries translations between their devices. */
+const CODE_KEY = "vietsub-code";
+async function vault(code: string, path = "", body?: Session): Promise<Response> {
+  return fetch(`/api/vietsub${path}`, {
+    method: body ? "PUT" : "GET",
+    headers: { "x-vietsub-code": encodeURIComponent(code), ...(body && { "Content-Type": "application/json" }) },
+    body: body && JSON.stringify(body),
+  });
+}
+const vaultError = async (res: Response) =>
+  new Error(((await res.json().catch(() => ({}))) as { error?: string }).error ?? "Không kết nối được kho Vietsub.");
+const storeLocally = (s: Session) => {
   try {
     localStorage.setItem(cacheKey(s.videoId), JSON.stringify(s));
     window.dispatchEvent(new Event(CACHE_EVENT));
@@ -170,6 +180,26 @@ const keep = (s: Session) => {
     // storage full: the translation still shows, it just is not kept
   }
 };
+const keep = (s: Session) => {
+  if (!s.lines.length) return;
+  storeLocally(s);
+  const code = localStorage.getItem(CODE_KEY);
+  // A failed upload is retried on the next visit, when the page sends whatever the store lacks.
+  if (code) void vault(code, "", s).catch(() => {});
+};
+/** The stored translation, or null when there is no code, no copy or no connection. */
+async function fromVault(id: string, at: number): Promise<Session | null> {
+  const code = localStorage.getItem(CODE_KEY);
+  if (!code) return null;
+  try {
+    const res = await vault(code, `?id=${id}`);
+    if (!res.ok) return null;
+    const saved = (await res.json()) as Session;
+    return { ...saved, start: at, batches: saved.lines.length, received: saved.lines.length, failed: 0, finished: true };
+  } catch {
+    return null;
+  }
+}
 /** Captions from our API, then the translation: streamed from Gemini, or made on this device. */
 async function fetchSession(id: string, at: number, update: (s: Session) => void, signal: AbortSignal): Promise<Session> {
   const res = await fetch("/api/youtube-subs", {
@@ -224,7 +254,10 @@ export default function SubtitlesPage() {
   const [prep, setPrep] = useState<{ done: number; total: number; title: string; error?: string } | null>(null);
   const prepRequest = useRef<AbortController | null>(null);
   const readyIds = useSyncExternalStore(subscribeCache, cachedLibraryIds, () => "");
-  const ready = new Set(readyIds.split(" ").filter(Boolean));
+  /** null: this device has no working code. */
+  const [stored, setStored] = useState<string[] | null>(null);
+  const [sync, setSync] = useState<{ busy?: boolean; note?: string; error?: string }>({});
+  const ready = new Set([...readyIds.split(" ").filter(Boolean), ...(stored ?? [])]);
 
   const videoId = session?.videoId;
   const start = session?.start ?? 0;
@@ -259,6 +292,12 @@ export default function SubtitlesPage() {
     setSession(null);
     setLoading(true);
     try {
+      const saved = fresh ? null : await fromVault(id, at);
+      if (controller.signal.aborted) return;
+      if (saved) {
+        storeLocally(saved);
+        return update(saved);
+      }
       const final = await fetchSession(id, at, update, controller.signal);
       if (final.finished && !final.failed) keep(final);
     } catch (err) {
@@ -284,6 +323,39 @@ export default function SubtitlesPage() {
       window.clearTimeout(timer);
       request.current?.abort();
     };
+  }, []);
+
+  /** Checks the code, then sends the translations only this device has. */
+  async function connect(code: string) {
+    setSync({ busy: true, note: "Đang kết nối…" });
+    try {
+      const res = await vault(code);
+      if (!res.ok) {
+        if (res.status === 401) localStorage.removeItem(CODE_KEY);
+        throw await vaultError(res);
+      }
+      localStorage.setItem(CODE_KEY, code);
+      const ids = new Set(((await res.json()) as { ids: string[] }).ids);
+      setStored([...ids]);
+      const local = cachedLibraryIds().split(" ").filter((id) => id && !ids.has(id));
+      for (const [done, id] of local.entries()) {
+        setSync({ busy: true, note: `Đang lưu ${done + 1}/${local.length} bản dịch…` });
+        const put = await vault(code, "", JSON.parse(localStorage.getItem(cacheKey(id))!) as Session);
+        if (!put.ok) throw await vaultError(put);
+        ids.add(id);
+        setStored([...ids]);
+      }
+      setSync({});
+    } catch (err) {
+      setSync({ error: err instanceof Error && !(err instanceof TypeError) ? err.message : "Mất kết nối tới máy chủ." });
+    }
+  }
+
+  useEffect(() => {
+    const code = localStorage.getItem(CODE_KEY);
+    if (!code) return;
+    const timer = window.setTimeout(() => void connect(code));
+    return () => window.clearTimeout(timer);
   }, []);
 
   // The IFrame API swaps its target for an iframe, so give it a node React does not own.
@@ -343,7 +415,7 @@ export default function SubtitlesPage() {
   }
 
   function pasteTranscript(id: string, copied: string) {
-    const cues = keepTermsWhole(mergeCues(parseTranscript(copied)));
+    const cues = keepTermsWhole(endAtSentence(mergeCues(parseTranscript(copied))));
     if (!cues.length) return setError("Chưa thấy bản chép lời trong phần vừa dán. Mở bảng “Bản chép lời” trên YouTube rồi sao chép lại.");
     const video = LIBRARY.find((v) => v.id === id);
     setError("");
@@ -613,6 +685,54 @@ export default function SubtitlesPage() {
               </p>
             </div>
           </div>
+          {stored ? (
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-slate">
+              <p role="status">
+                {sync.error ? (
+                  <span className="text-caution">Đồng bộ bị dừng: {sync.error}</span>
+                ) : (
+                  (sync.note ?? `Kho riêng của bạn có ${stored.length}/${LIBRARY.length} bản dịch, mở được trên mọi máy đã nhập mã.`)
+                )}
+              </p>
+              <button
+                type="button"
+                className="button-secondary min-h-9 px-3 text-xs"
+                disabled={sync.busy}
+                onClick={() => {
+                  localStorage.removeItem(CODE_KEY);
+                  setStored(null);
+                  setSync({});
+                }}
+              >
+                Quên mã trên máy này
+              </button>
+            </div>
+          ) : (
+            <details className="text-sm text-slate">
+              <summary className="w-fit cursor-pointer py-1 font-semibold text-ink">Có mã riêng? Mở bản dịch đã lưu</summary>
+              <form
+                className="mt-2 flex flex-wrap items-end gap-2"
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  const code = String(new FormData(event.currentTarget).get("code") ?? "").trim();
+                  if (code) void connect(code);
+                }}
+              >
+                <label className="field-label w-full max-w-xs">
+                  Mã Vietsub
+                  <input name="code" type="password" autoComplete="current-password" required />
+                </label>
+                <button type="submit" className="button-secondary" disabled={sync.busy}>
+                  {sync.busy ? "Đang kết nối…" : "Mở"}
+                </button>
+              </form>
+              {sync.error && (
+                <p role="alert" className="mt-2 text-crimson">
+                  {sync.error}
+                </p>
+              )}
+            </details>
+          )}
           <nav aria-label="Nhóm video" className="flex flex-wrap gap-2">
             {VIDEO_LIBRARY.map((group) => (
               <a key={group.id} href={`#${group.id}`} className="rounded-full border border-rule px-3 py-1 text-xs text-slate transition-colors hover:bg-surface hover:text-ink">

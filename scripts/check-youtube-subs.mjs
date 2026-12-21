@@ -300,3 +300,91 @@ test('rehab is rehabilitation, a tear is an injury, and hesitations are left out
   assert.equal(vi('and um your rehab uh, with a tear'), 'and your phục hồi chức năng with a vết rách');
   assert.equal(vi('Um'), 'Um');
 });
+
+/** The private store with an in-memory bucket in place of Supabase. */
+function vaultFixture({ code = 'ma-rieng-cua-toi-Đ1' } = {}) {
+  const files = new Map();
+  const buckets = [];
+  const bucket = () => ({
+    list: async () => (buckets.length ? { data: [...files.keys()].map((name) => ({ name })), error: null } : { data: null, error: { message: 'Bucket not found' } }),
+    download: async (name) => (files.has(name) ? { data: files.get(name), error: null } : { data: null, error: { message: 'Object not found' } }),
+    upload: async (name, body) => {
+      if (!buckets.length) return { error: { message: 'Bucket not found' } };
+      files.set(name, body);
+      return { error: null };
+    },
+  });
+  const storage = { from: bucket, createBucket: async (name, options) => { buckets.push({ name, ...options }); return { error: null }; } };
+  const route = createAppLoader({
+    globals: { process: { env: { VIETSUB_CODE: code } }, setTimeout: (fn) => setTimeout(fn, 0) },
+    mocks: { '@/lib/supabase/server': { hasSupabase: () => true, supabase: () => ({ storage }) } },
+  })('src/app/api/vietsub/route.ts');
+  const request = (given, { path = '', body } = {}) => ({
+    url: `http://localhost/api/vietsub${path}`,
+    headers: new Headers(given === undefined ? {} : { 'x-vietsub-code': encodeURIComponent(given) }),
+    json: async () => body,
+  });
+  return { route, request, files, buckets, code };
+}
+const SAVED = { videoId: '6IK-YHK1ToM', title: 'Diaphragm', language: 'en', translator: 'browser', extra: 'x', lines: [{ start: 0, dur: 3, text: 'Hi.', vi: 'Chào.' }] };
+
+test('saved translations open on another device with the code, and only with the code', async () => {
+  const f = vaultFixture();
+  assert.deepEqual(await (await f.route.GET(f.request(f.code))).json(), { ids: [] });
+  assert.equal((await f.route.PUT(f.request(f.code, { body: SAVED }))).status, 200);
+  assert.equal(f.buckets[0].public, false);
+  assert.deepEqual(await (await f.route.GET(f.request(f.code))).json(), { ids: ['6IK-YHK1ToM'] });
+  const copy = await (await f.route.GET(f.request(f.code, { path: '?id=6IK-YHK1ToM' }))).json();
+  assert.equal(copy.lines[0].vi, 'Chào.');
+  assert.equal(copy.extra, undefined);
+
+  for (const wrong of [undefined, '', 'sai-ma-roi-nhe']) {
+    assert.equal((await f.route.GET(f.request(wrong))).status, 401);
+    assert.equal((await f.route.GET(f.request(wrong, { path: '?id=6IK-YHK1ToM' }))).status, 401);
+    assert.equal((await f.route.PUT(f.request(wrong, { body: SAVED }))).status, 401);
+  }
+});
+
+test('the store stays shut without a proper code, and refuses incomplete or foreign translations', async () => {
+  for (const code of ['', 'ngan']) {
+    const off = vaultFixture({ code });
+    assert.equal((await off.route.GET(off.request(code))).status, 503);
+  }
+  const f = vaultFixture();
+  const put = async (body) => (await f.route.PUT(f.request(f.code, { body }))).status;
+  assert.equal(await put({ ...SAVED, videoId: 'dQw4w9WgXcQ' }), 400);
+  assert.equal(await put({ ...SAVED, lines: [{ start: 0, dur: 3, text: 'Hi.', vi: null }] }), 400);
+  assert.equal(await put(null), 400);
+  assert.equal((await f.route.GET(f.request(f.code, { path: '?id=../secret' }))).status, 404);
+  assert.equal(f.files.size, 0);
+});
+
+test('a line the time cap cut short gives its unfinished sentence to the next line', () => {
+  const { lib } = fixture({});
+  const cues = [{ start: 0, dur: 10, text: 'It bends the knee. This muscle also' }, { start: 10, dur: 4, text: 'extends the hip.' }];
+  const out = Array.from(lib.endAtSentence(cues), (c) => ({ ...c }));
+  assert.deepEqual(out.map((c) => c.text), ['It bends the knee.', 'This muscle also extends the hip.']);
+  assert.ok(out[1].start > 4 && out[1].start < 7 && out[1].start + out[1].dur === 14, 'the moved words keep their time');
+  const speech = [{ start: 0, dur: 10, text: 'the tendon is painful in the morning but it' }, { start: 10, dur: 5, text: 'warms up after a while' }];
+  assert.deepEqual(Array.from(lib.endAtSentence(speech), (c) => c.text), ['the tendon is painful in the morning', 'but it warms up after a while']);
+  const apart = [{ start: 0, dur: 5, text: 'One. Two' }, { start: 60, dur: 5, text: 'three' }];
+  assert.deepEqual(Array.from(lib.endAtSentence(apart), (c) => c.text), ['One. Two', 'three']);
+});
+
+test('fillers and stutters are not translated, and terms are not doubled', () => {
+  const { plainSpeech, protectTerms } = createAppLoader({})('src/lib/msk-terms.ts');
+  assert.equal(plainSpeech("So you've got the, um, adductor. So it's it's big."), "There is the, adductor. It's big.");
+  assert.equal(plainSpeech('you know it hurts and you know what helps'), 'it hurts and you know what helps');
+  assert.equal(plainSpeech("you've got to rest so that it heals"), "you've got to rest so that it heals");
+  const { restore } = protectTerms('the adductor longus and the hip adductors');
+  assert.equal(restore('cơ ZQ0 và một ZQ1'), 'cơ khép dài và một cơ khép háng');
+});
+
+test('the cervical spine is the neck, and an action keeps the joint it moves', () => {
+  const { protectTerms } = createAppLoader({})('src/lib/msk-terms.ts');
+  const vi = (en) => { const locked = protectTerms(en); return locked.restore(locked.text); };
+  assert.equal(vi('deep cervical flexor muscles'), 'các cơ gấp cổ sâu');
+  assert.equal(vi('it extends the wrist, then flexes the big toe'), 'it duỗi cổ tay, then gập ngón chân cái');
+  assert.equal(vi('extends from the pelvis'), 'extends from the pelvis');
+  assert.equal(protectTerms('innervated by').restore('Đó là ZQ0 là thần kinh nách'), 'Nó được chi phối bởi thần kinh nách');
+});

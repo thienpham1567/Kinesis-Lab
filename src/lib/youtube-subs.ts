@@ -111,6 +111,32 @@ export function parseTranscript(copied: string): Cue[] {
   return cues.map(({ start, text }, i) => ({ start, dur: (cues[i + 1]?.start ?? start + 5) - start, text }));
 }
 
+/**
+ * A line cut by the time cap loses its sentence, and the translation of both halves suffers. Moves the unfinished
+ * end to the next line: from the last full stop, or where speech without punctuation starts a new clause.
+ */
+export function endAtSentence(cues: Cue[]): Cue[] {
+  const out = cues.map((cue) => ({ ...cue }));
+  for (let i = 0; i + 1 < out.length; i++) {
+    const [line, next] = [out[i], out[i + 1]];
+    if (next.start - (line.start + line.dur) > 2 || /[.?!…]["')\]]*$/.test(line.text)) continue;
+    const stop = [...line.text.matchAll(/[.?!…]["')\]]*\s+(?=\S)/g)].at(-1);
+    const clause = (words: string) => [...line.text.matchAll(new RegExp(`\\s+(?=(?:${words})\\b)`, "gi"))].filter((m) => m.index > line.text.length * 0.5).at(-1);
+    const cut =
+      stop ??
+      (/[.?!]/.test(next.text) && /,/.test(line.text) ? undefined : clause("but|so|because|which|when|if|while|now|okay|and (?:then|you|we|it|they|this|that|he|she|i|so|if|when)"));
+    if (!cut) continue;
+    const at = cut.index + cut[0].length;
+    const moved = line.dur * (1 - at / line.text.length);
+    next.text = `${line.text.slice(at)} ${next.text}`;
+    next.dur = next.start + next.dur - (line.start + line.dur - moved);
+    next.start = line.start + line.dur - moved;
+    line.text = line.text.slice(0, at).trim();
+    line.dur -= moved;
+  }
+  return out;
+}
+
 type Track = { baseUrl: string; languageCode: string; kind?: string };
 
 /** Fetches the video's own-language captions, preferring a human-made track over auto-generated. */
@@ -153,7 +179,7 @@ export async function fetchCaptions(videoId: string, signal?: AbortSignal) {
     tracks.find((t) => t.kind !== "asr");
   if (!track) return { error: "Video này không có phụ đề." } as const;
   const captionRes = await fetch(track.baseUrl.replace("&fmt=srv3", ""), { signal });
-  const cues = captionRes.ok ? mergeCues(parseTimedText(await captionRes.text())) : [];
+  const cues = captionRes.ok ? endAtSentence(mergeCues(parseTimedText(await captionRes.text()))) : [];
   // YouTube answers too many caption downloads from one address with 429 or an empty body.
   if (!cues.length) return { error: "YouTube đang tạm giới hạn tải phụ đề từ máy này. Thử lại sau ít phút.", retry: true } as const;
   return { title: data.videoDetails?.title ?? "", language: track.languageCode, generated: track.kind === "asr", cues } as const;

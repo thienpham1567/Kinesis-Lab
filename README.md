@@ -44,6 +44,10 @@ Model mặc định (đổi được trong `.env.local`):
 
 Không expose service role ra trình duyệt. Mọi truy vấn đi qua API routes.
 
+### Vietsub trên nhiều máy
+
+Đặt `VIETSUB_CODE` (từ 12 ký tự) trong `.env.local` và trên Vercel. Nhập mã đó ở trang Video Vietsub trên máy đã có bản dịch để đưa chúng lên bucket riêng tư `vietsub` (tự tạo lần đầu); máy khác nhập cùng mã là xem được. Đây là lời thoại đầy đủ của video bên thứ ba, nên không để bucket hoặc API này công khai.
+
 ## Việc nên làm trên app
 
 1. **Nguồn chat** — guideline, tổng quan hệ thống và nghiên cứu đã đăng ký; xem nguồn và phạm vi trong từng lượt. Thư viện NCSF là nội dung học tập riêng.
