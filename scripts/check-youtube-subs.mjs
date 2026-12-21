@@ -212,7 +212,7 @@ test('anatomy and rehab terms survive an on-device translator as their Vietnames
   // A translator that only reorders words keeps the placeholders, as Chrome's does.
   const vi = restore(text.replace('Keep the', 'Giữ').replace('active during', 'hoạt động khi').replace('at 90 degrees of', 'ở 90 độ').replace(', then the', ', rồi'));
   assert.equal(vi, 'Giữ nhóm cơ chóp xoay hoạt động khi xoay ngoài ở 90 độ dạng, rồi cơ răng trước.');
-  assert.equal(protectTerms('ACL tears').restore(protectTerms('ACL tears').text), 'Dây chằng chéo trước (ACL) tears');
+  assert.equal(protectTerms('ACL tears').restore(protectTerms('ACL tears').text), 'Dây chằng chéo trước (ACL) các vết rách');
   const twoSentences = protectTerms('The ACL is torn. Abduction hurts, abduction is limited');
   assert.equal(twoSentences.restore('ZQ0 bị rách. ZQ1 đau, ZQ1 hạn chế'), 'Dây chằng chéo trước (ACL) bị rách. Dạng đau, dạng hạn chế');
   assert.equal(protectTerms('abduction').restore('ZQ0'), 'dạng', 'a line that continues a sentence stays lowercase');
@@ -257,4 +257,46 @@ test('every library video opens in the translator and says where it comes from',
     assert.ok(v.titleVi && v.summary && v.source && v.channel && v.minutes > 0, v.id);
   }
   assert.equal(VIDEO_LIBRARY_REVIEWED_BY, null, 'no professional review has happened');
+});
+
+test('a transcript copied from YouTube keeps every sentence at its time', () => {
+  const { lib } = fixture({});
+  const text = (copied) => Array.from(lib.parseTranscript(copied), (c) => [c.start, c.text]);
+  const expected = [[0, 'First line.'], [66, '12 muscles here.'], [120, '30 seconds of rest.'], [3723, 'Last line.']];
+  // Chrome puts the time, its read-aloud form and the sentence on one line.
+  assert.deepEqual(text('Bản chép lời\nPhân cảnh 1: Intro\n0:000 giâyFirst line.\n1:061 phút, 6 giây12 muscles here.\nPhân cảnh 2: Rest\n2:002 phút30 seconds of rest.\n1:02:031 tiếng, 2 phút, 3 giâyLast line.'), expected);
+  assert.deepEqual(text('0:00\n0 seconds\nFirst line.\n1:06\n1 minute, 6 seconds\n12 muscles here.\n2:00\n2 minutes\n30 seconds of rest.\n1:02:03\n1 hour, 2 minutes, 3 seconds\nLast line.'), expected);
+  assert.deepEqual(text('0:00\nFirst line.\n1:06\n12 muscles here.\n2:00\n30 seconds of rest.\n1:02:03\nLast line.'), expected);
+  assert.equal(lib.parseTranscript('0:000 giâyA\n0:099 giâyB')[0].dur, 9);
+});
+
+test('copying the whole YouTube page brings in no comments, chapters or other videos', () => {
+  const { lib } = fixture({});
+  const page = 'Tìm kiếm\n0:00 Intro\n4:10 Hip\n0:000 giâyFirst line.\n0:099 giâySecond line.\n12:34\nAnother video\n0:45 great tip!\n3 bình luận';
+  assert.deepEqual(Array.from(lib.parseTranscript(page), (c) => c.text), ['First line.', 'Second line.']);
+  assert.equal(lib.parseTranscript('hello, no transcript here').length, 0);
+});
+
+test('the trunk is a body part and the adductors are muscles, not a tree and a kidnapping', () => {
+  const { protectTerms } = createAppLoader({})('src/lib/msk-terms.ts');
+  for (const [en, vi] of [['consider the trunk here', 'thân mình'], ['the hip adductors bring it in', 'các cơ khép háng'], ['adductor longus', 'cơ khép dài'], ['the xiphoid process anteriorly', 'mỏm mũi kiếm'],
+    ['the medial border of it', 'bờ trong'], ['just superior to the acetabulum', 'phía trên'], ['exercises were superior in terms of pain', 'vượt trội hơn'],
+    ['the superficial fibular nerve', 'thần kinh mác nông'], ['the vastus lateralis', 'cơ rộng ngoài']]) {
+    const locked = protectTerms(en);
+    assert.ok(locked.restore(locked.text).includes(vi), `${en} → ${locked.restore(locked.text)}`);
+  }
+});
+
+test('a term marker that loses its number still becomes the right term', () => {
+  const { protectTerms } = createAppLoader({})('src/lib/msk-terms.ts');
+  const locked = protectTerms('the femur and the viscera');
+  assert.equal(locked.text, 'the ZQ0 and the ZQ1');
+  assert.equal(locked.restore('ZQ0 và zq bụng'), 'xương đùi và tạng bụng');
+});
+
+test('rehab is rehabilitation, a tear is an injury, and hesitations are left out', () => {
+  const { protectTerms } = createAppLoader({})('src/lib/msk-terms.ts');
+  const vi = (en) => { const locked = protectTerms(en); return locked.restore(locked.text); };
+  assert.equal(vi('and um your rehab uh, with a tear'), 'and your phục hồi chức năng with a vết rách');
+  assert.equal(vi('Um'), 'Um');
 });

@@ -69,6 +69,48 @@ export function mergeCues(cues: Cue[], maxSpan = 15, maxGap = 2): Cue[] {
   return out;
 }
 
+/** The read-aloud time YouTube puts after each stamp ("1:06" + "1 phút, 6 giây"), Vietnamese or English. */
+function spokenTime(start: number): RegExp {
+  const units: [number, string, string][] = [
+    [Math.floor(start / 3600), "giờ|tiếng", "hour"],
+    [Math.floor((start % 3600) / 60), "phút", "minute"],
+    [start % 60, "giây", "second"],
+  ];
+  const part = ([n, vi, en]: (typeof units)[number]) => `${n}\\s*(?:${vi}|${en}${n === 1 ? "" : "s"}),?\\s*`;
+  return new RegExp(`^${units.map((u) => (u[0] ? part(u) : `(?:${part(u)})?`)).join("")}`, "i");
+}
+
+/**
+ * Reads a transcript copied from YouTube's own "Show transcript" panel. A copy of the whole page works too:
+ * transcript rows carry the read-aloud time, which video lengths, chapter lists and comments do not.
+ */
+export function parseTranscript(copied: string): Cue[] {
+  const input = copied.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
+  const stamp = /^((?:\d+:)?\d{1,2}:\d{2})(?!\d*:)(.*)$/;
+  const rows: { start: number; text: string; spoken: boolean }[] = [];
+  input.forEach((line, i) => {
+    const [, time, rest] = line.match(stamp) ?? [];
+    if (!time) return;
+    const start = time.split(":").reduce((total, part) => total * 60 + Number(part), 0);
+    const pattern = spokenTime(start);
+    let spoken = false;
+    let text = rest.trim();
+    // Time, read-aloud time and sentence arrive on one line or on up to three.
+    for (let next = i + 1; ; next++) {
+      const said = text.match(pattern)?.[0] ?? "";
+      if (said && !spoken) {
+        spoken = true;
+        text = text.slice(said.length).trim();
+      }
+      if (text || next > i + 2 || !input[next] || stamp.test(input[next])) break;
+      text = input[next];
+    }
+    if (text) rows.push({ start, text, spoken });
+  });
+  const cues = (rows.some((r) => r.spoken) ? rows.filter((r) => r.spoken) : rows).filter((r, i, all) => !i || r.start >= all[i - 1].start);
+  return cues.map(({ start, text }, i) => ({ start, dur: (cues[i + 1]?.start ?? start + 5) - start, text }));
+}
+
 type Track = { baseUrl: string; languageCode: string; kind?: string };
 
 /** Fetches the video's own-language captions, preferring a human-made track over auto-generated. */

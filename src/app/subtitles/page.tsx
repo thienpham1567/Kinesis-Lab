@@ -4,9 +4,9 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Icon, PageHeading } from "@/components/WorkspaceUI";
 import { LoadingIndicator } from "@/components/LoadingIndicator";
 import { readNdjson } from "@/lib/ai/stream-events";
-import { protectTerms } from "@/lib/msk-terms";
+import { keepTermsWhole, protectTerms } from "@/lib/msk-terms";
 import { VIDEO_LIBRARY } from "@/lib/video-library";
-import { parseStartTime, type Cue } from "@/lib/youtube-subs";
+import { mergeCues, parseStartTime, parseTranscript, type Cue } from "@/lib/youtube-subs";
 
 /** vi: undefined while its block is being translated, null when that block failed. */
 type Line = Cue & { vi?: string | null };
@@ -212,6 +212,8 @@ const SCROLL_KEYS = new Set(["ArrowUp", "ArrowDown", "PageUp", "PageDown", "Home
 export default function SubtitlesPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  /** Library video whose captions could not be fetched; the viewer can paste its transcript instead. */
+  const [pasteFor, setPasteFor] = useState<string | null>(null);
   const [session, setSession] = useState<Session | null>(null);
   const [now, setNow] = useState(0);
   const [follow, setFollow] = useState(true);
@@ -234,6 +236,7 @@ export default function SubtitlesPage() {
     // Opened from deep in the library: bring the player (or the error) into view.
     document.querySelector("[data-workspace-scroll]")?.scrollTo({ top: 0 });
     setError("");
+    setPasteFor(null);
     setFollow(true);
     window.history.replaceState(null, "", `?v=${id}${at ? `&t=${at}` : ""}`);
 
@@ -261,7 +264,10 @@ export default function SubtitlesPage() {
     } catch (err) {
       if (controller.signal.aborted) return;
       if (latest) update({ ...latest, failed: latest.batches - latest.received, finished: true });
-      else setError(err instanceof Error && !(err instanceof TypeError) ? err.message : "Mất kết nối tới máy chủ. Kiểm tra mạng rồi thử lại.");
+      else {
+        setError(err instanceof Error && !(err instanceof TypeError) ? err.message : "Mất kết nối tới máy chủ. Kiểm tra mạng rồi thử lại.");
+        setPasteFor(id);
+      }
     } finally {
       if (request.current === controller) setLoading(false);
     }
@@ -318,18 +324,44 @@ export default function SubtitlesPage() {
     list.scrollTo({ top: item.offsetTop - list.clientHeight / 3, behavior: smooth ? "smooth" : "auto" });
   }, [active, follow]);
 
-  async function retranslate() {
-    if (!session) return;
-    if (session.translator !== "browser") return open(session.videoId, { fresh: true });
+  async function translateHere(from: Session) {
     request.current?.abort();
     const controller = (request.current = new AbortController());
-    const reset = { ...session, lines: session.lines.map((l) => (l.vi === null ? { ...l, vi: undefined } : l)) };
+    setSession(from);
     try {
-      const final = await translateOnDevice(reset, setSession, controller.signal);
+      const final = await translateOnDevice(from, setSession, controller.signal);
       if (final.finished && !final.failed) keep(final);
     } catch {
       // aborted by a newer request
     }
+  }
+
+  async function retranslate() {
+    if (!session) return;
+    if (session.translator !== "browser") return open(session.videoId, { fresh: true });
+    return translateHere({ ...session, finished: false, lines: session.lines.map((l) => (l.vi === null ? { ...l, vi: undefined } : l)) });
+  }
+
+  function pasteTranscript(id: string, copied: string) {
+    const cues = keepTermsWhole(mergeCues(parseTranscript(copied)));
+    if (!cues.length) return setError("Chưa thấy bản chép lời trong phần vừa dán. Mở bảng “Bản chép lời” trên YouTube rồi sao chép lại.");
+    const video = LIBRARY.find((v) => v.id === id);
+    setError("");
+    setPasteFor(null);
+    void translateHere({
+      videoId: id,
+      title: video?.title ?? "",
+      language: "en",
+      generated: video?.captions !== "manual",
+      truncated: false,
+      start: parseStartTime(window.location.href),
+      lines: cues,
+      batches: cues.length,
+      received: 0,
+      failed: 0,
+      finished: false,
+      translator: "browser",
+    });
   }
 
   function closeVideo() {
@@ -337,6 +369,7 @@ export default function SubtitlesPage() {
     setSession(null);
     setLoading(false);
     setError("");
+    setPasteFor(null);
     window.history.replaceState(null, "", window.location.pathname);
   }
 
@@ -351,6 +384,9 @@ export default function SubtitlesPage() {
     for (const [done, video] of todo.entries()) {
       const step = { done, total: todo.length, title: video.titleVi };
       setPrep(step);
+      // YouTube blocks caption downloads for a while after a burst (about 38 in a minute), so go slowly.
+      if (done > 0) await new Promise((resolve) => setTimeout(resolve, 8000));
+      if (controller.signal.aborted) return;
       try {
         const result = await fetchSession(video.id, 0, () => {}, controller.signal);
         if (result.finished && !result.failed) keep(result);
@@ -392,6 +428,36 @@ export default function SubtitlesPage() {
           <Icon name="alert" className="mt-1 size-4" />
           {error}
         </p>
+      )}
+
+      {pasteFor && (
+        <section aria-labelledby="paste-heading" className="panel space-y-3 p-4 sm:p-5">
+          <h2 id="paste-heading" className="text-base font-semibold text-pretty text-ink">
+            Dán phụ đề của “{LIBRARY.find((v) => v.id === pasteFor)?.titleVi}”
+          </h2>
+          <ol className="max-w-[68ch] list-decimal space-y-1 pl-5 text-sm leading-6 text-ink">
+            <li>
+              <a href={`https://www.youtube.com/watch?v=${pasteFor}`} target="_blank" rel="noreferrer" className="font-semibold text-cobalt underline underline-offset-2">
+                Mở video trên YouTube
+              </a>
+              , bấm “…thêm” dưới video rồi “Hiện bản chép lời”.
+            </li>
+            <li>Khi các câu tiếng Anh đã hiện, chọn cả trang (Cmd+A hoặc Ctrl+A) rồi sao chép (Cmd+C hoặc Ctrl+C).</li>
+            <li>Dán vào ô dưới đây. Trang tự lọc lấy phụ đề và dịch ngay.</li>
+          </ol>
+          <textarea
+            aria-labelledby="paste-heading"
+            rows={3}
+            className="w-full px-3 py-2 text-sm"
+            placeholder="Dán vào đây"
+            value=""
+            onChange={() => {}}
+            onPaste={(event) => {
+              event.preventDefault();
+              pasteTranscript(pasteFor, event.clipboardData.getData("text/plain"));
+            }}
+          />
+        </section>
       )}
 
       {session ? (
