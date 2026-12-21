@@ -39,8 +39,8 @@ const NAV: {
   },
   {
     href: "/subtitles",
-    label: "Dịch phụ đề",
-    short: "Phụ đề",
+    label: "Video Vietsub",
+    short: "Vietsub",
     icon: "captions",
   },
 ];

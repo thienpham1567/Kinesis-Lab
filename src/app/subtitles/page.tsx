@@ -6,7 +6,7 @@ import { LoadingIndicator } from "@/components/LoadingIndicator";
 import { readNdjson } from "@/lib/ai/stream-events";
 import { protectTerms } from "@/lib/msk-terms";
 import { VIDEO_LIBRARY } from "@/lib/video-library";
-import { parseStartTime, parseVideoId, type Cue } from "@/lib/youtube-subs";
+import { parseStartTime, type Cue } from "@/lib/youtube-subs";
 
 /** vi: undefined while its block is being translated, null when that block failed. */
 type Line = Cue & { vi?: string | null };
@@ -53,6 +53,16 @@ declare global {
     onYouTubeIframeAPIReady?: () => void;
     Translator?: TranslatorApi;
   }
+}
+
+/** Chrome's translator sometimes stops partway through a long unpunctuated line; its halves come out whole. */
+async function translateWhole(translator: OnDeviceTranslator, text: string): Promise<string> {
+  const vi = await translator.translate(text);
+  if (text.length < 60 || vi.length >= text.length * 0.6) return vi;
+  const middle = text.indexOf(" ", text.length / 2);
+  if (middle < 0) return vi;
+  const halves = `${await translateWhole(translator, text.slice(0, middle))} ${await translateWhole(translator, text.slice(middle + 1))}`;
+  return halves.length > vi.length ? halves : vi;
 }
 
 const translatedCount = (lines: Line[]) => lines.filter((line) => line.vi !== undefined).length;
@@ -103,7 +113,7 @@ async function translateOnDevice(start: Session, update: (s: Session) => void, s
     if (lines[i].vi) continue;
     try {
       const locked = protectTerms(lines[i].text);
-      lines[i] = { ...lines[i], vi: locked.restore(await translator.translate(locked.text)) };
+      lines[i] = { ...lines[i], vi: locked.restore(await translateWhole(translator, locked.text)) };
     } catch {
       if (signal.aborted) break;
       failed++;
@@ -138,7 +148,7 @@ const clock = (s: number) => {
   return `${h ? `${h}:` : ""}${mm}:${String(t % 60).padStart(2, "0")}`;
 };
 
-const cacheKey = (id: string) => `yt-subs:v3:${id}`;
+const cacheKey = (id: string) => `yt-subs:v4:${id}`;
 const CACHE_EVENT = "yt-subs-cached";
 const LIBRARY = VIDEO_LIBRARY.flatMap((g) => g.videos);
 const subscribeCache = (onChange: () => void) => {
@@ -200,7 +210,6 @@ const REASONS: Record<NonNullable<Session["reason"]>, string> = {
 const SCROLL_KEYS = new Set(["ArrowUp", "ArrowDown", "PageUp", "PageDown", "Home", "End", " "]);
 
 export default function SubtitlesPage() {
-  const [url, setUrl] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [session, setSession] = useState<Session | null>(null);
@@ -221,13 +230,9 @@ export default function SubtitlesPage() {
   const active = lines.findLastIndex((line) => line.start <= now + 0.15);
   const current = lines[active];
 
-  async function open(link: string, { fresh = false } = {}) {
-    const id = parseVideoId(link);
-    if (!id) return setError("Link chưa đúng. Dán link video YouTube, ví dụ youtube.com/watch?v=… hoặc youtu.be/….");
-    const at = parseStartTime(link);
+  async function open(id: string, { fresh = false, at = 0 } = {}) {
     // Opened from deep in the library: bring the player (or the error) into view.
     document.querySelector("[data-workspace-scroll]")?.scrollTo({ top: 0 });
-    setUrl(link);
     setError("");
     setFollow(true);
     window.history.replaceState(null, "", `?v=${id}${at ? `&t=${at}` : ""}`);
@@ -262,14 +267,13 @@ export default function SubtitlesPage() {
     }
   }
 
-  // Open the video named in the address (?v=…&t=…) so a reload or a shared link lands on it.
+  // Open the library video named in the address (?v=…&t=…) so a reload or a shared link lands on it.
   useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    const v = params.get("v");
-    if (!v || !parseVideoId(v)) return;
-    const link = `https://www.youtube.com/watch?v=${v}${params.get("t") ? `&t=${params.get("t")}` : ""}`;
+    const v = new URLSearchParams(window.location.search).get("v");
+    if (!v || !LIBRARY.some((video) => video.id === v)) return;
+    const at = parseStartTime(window.location.href);
     // Start on the next task so arrival does not cascade a render inside this effect.
-    const timer = window.setTimeout(() => void open(link));
+    const timer = window.setTimeout(() => void open(v, { at }));
     return () => {
       window.clearTimeout(timer);
       request.current?.abort();
@@ -332,7 +336,6 @@ export default function SubtitlesPage() {
     request.current?.abort();
     setSession(null);
     setLoading(false);
-    setUrl("");
     setError("");
     window.history.replaceState(null, "", window.location.pathname);
   }
@@ -373,8 +376,8 @@ export default function SubtitlesPage() {
   return (
     <div className="space-y-6">
       <PageHeading
-        title="Dịch phụ đề YouTube"
-        description="Chọn video trong thư viện hoặc dán link YouTube. Phụ đề được ghép thành câu, dịch sang tiếng Việt và chạy theo video."
+        title="Video Vietsub"
+        description="Chọn một video để xem kèm phụ đề tiếng Việt chạy theo từng câu."
       >
         {(session || loading) && (
           <button type="button" className="button-secondary" onClick={closeVideo}>
@@ -384,43 +387,8 @@ export default function SubtitlesPage() {
         )}
       </PageHeading>
 
-      <form
-        onSubmit={(event) => {
-          event.preventDefault();
-          void open(url);
-        }}
-        className="flex flex-col gap-2 sm:flex-row"
-        aria-busy={loading}
-      >
-        <label className="min-w-0 flex-1">
-          <span className="sr-only">Link YouTube</span>
-          <input
-            type="text"
-            inputMode="url"
-            autoComplete="off"
-            spellCheck={false}
-            value={url}
-            onChange={(event) => setUrl(event.target.value)}
-            onPaste={(event) => {
-              const text = event.clipboardData.getData("text").trim();
-              if (!parseVideoId(text)) return;
-              event.preventDefault();
-              void open(text);
-            }}
-            placeholder="Dán link YouTube, ví dụ https://www.youtube.com/watch?v=…"
-            className="min-h-11 w-full px-3 text-sm"
-            aria-invalid={Boolean(error)}
-            aria-describedby={error ? "subtitle-error" : undefined}
-            required
-          />
-        </label>
-        <button type="submit" className="button-primary" disabled={loading}>
-          <Icon name={loading ? "spinner" : "captions"} className={`size-4 ${loading ? "animate-spin" : ""}`} />
-          {loading ? "Đang lấy phụ đề…" : "Mở và dịch"}
-        </button>
-      </form>
       {error && (
-        <p id="subtitle-error" role="alert" className="-mt-3 flex items-start gap-2 text-sm leading-6 text-crimson">
+        <p role="alert" className="flex items-start gap-2 text-sm leading-6 text-crimson">
           <Icon name="alert" className="mt-1 size-4" />
           {error}
         </p>
@@ -594,7 +562,7 @@ export default function SubtitlesPage() {
                   <li key={video.id} className="border-b border-rule">
                     <button
                       type="button"
-                      onClick={() => void open(`https://www.youtube.com/watch?v=${video.id}`)}
+                      onClick={() => void open(video.id)}
                       className="grid w-full grid-cols-[112px_minmax(0,1fr)] items-start gap-3 rounded-md px-1 py-3 text-left transition-colors hover:bg-surface sm:grid-cols-[160px_minmax(0,1fr)] sm:gap-4"
                     >
                       {/* eslint-disable-next-line @next/next/no-img-element -- YouTube's own thumbnail; next/image would proxy it for no gain */}

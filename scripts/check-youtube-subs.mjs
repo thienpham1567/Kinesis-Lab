@@ -212,11 +212,34 @@ test('anatomy and rehab terms survive an on-device translator as their Vietnames
   // A translator that only reorders words keeps the placeholders, as Chrome's does.
   const vi = restore(text.replace('Keep the', 'Giữ').replace('active during', 'hoạt động khi').replace('at 90 degrees of', 'ở 90 độ').replace(', then the', ', rồi'));
   assert.equal(vi, 'Giữ nhóm cơ chóp xoay hoạt động khi xoay ngoài ở 90 độ dạng, rồi cơ răng trước.');
-  assert.equal(protectTerms('ACL tears').restore(protectTerms('ACL tears').text), 'dây chằng chéo trước (ACL) tears');
+  assert.equal(protectTerms('ACL tears').restore(protectTerms('ACL tears').text), 'Dây chằng chéo trước (ACL) tears');
+  const twoSentences = protectTerms('The ACL is torn. Abduction hurts, abduction is limited');
+  assert.equal(twoSentences.restore('ZQ0 bị rách. ZQ1 đau, ZQ1 hạn chế'), 'Dây chằng chéo trước (ACL) bị rách. Dạng đau, dạng hạn chế');
+  assert.equal(protectTerms('abduction').restore('ZQ0'), 'dạng', 'a line that continues a sentence stays lowercase');
   assert.equal(protectTerms('Nothing technical here.').text, 'Nothing technical here.');
   // Chrome sometimes lowercases a placeholder at the end of a line.
   const tail = protectTerms('not many people can do that latissimus dorsi so');
   assert.equal(tail.restore(tail.text.replace('ZQ0', 'zq0')), 'not many people can do that cơ lưng rộng so');
+});
+
+test('a term split across two caption lines stays whole on the first', () => {
+  const { keepTermsWhole } = createAppLoader()('src/lib/msk-terms.ts');
+  const cues = [{ start: 0, dur: 5, text: 'these are the rotator' }, { start: 5, dur: 5, text: 'cuff muscles and they stabilise' }, { start: 10, dur: 5, text: 'the joint' }];
+  assert.deepEqual(JSON.parse(JSON.stringify(keepTermsWhole(cues))), [
+    { start: 0, dur: 5, text: 'these are the rotator cuff' },
+    { start: 5, dur: 5, text: 'muscles and they stabilise' },
+    { start: 10, dur: 5, text: 'the joint' },
+  ]);
+  // Moving the only word would leave an empty line.
+  const last = [{ start: 0, dur: 5, text: 'rotator' }, { start: 5, dur: 5, text: 'cuff.' }];
+  assert.deepEqual(JSON.parse(JSON.stringify(keepTermsWhole(last))), last);
+});
+
+test('the main muscles all have a locked Vietnamese name', () => {
+  const { protectTerms } = createAppLoader()('src/lib/msk-terms.ts');
+  for (const name of ['trapezius', 'pectoralis major', 'deltoid', 'biceps brachii', 'triceps brachii', 'erector spinae', 'multifidus', 'external oblique', 'internal oblique', 'rectus abdominis', 'iliopsoas', 'gluteus maximus', 'biceps femoris', 'rectus femoris', 'gastrocnemius', 'soleus', 'tibialis anterior', 'flexor carpi ulnaris', 'extensor carpi radialis brevis', 'levator scapulae']) {
+    assert.equal(protectTerms(name).text, 'ZQ0', name);
+  }
 });
 
 test('every library video opens in the translator and says where it comes from', () => {

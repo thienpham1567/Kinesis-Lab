@@ -1,4 +1,4 @@
-import { MSK_TERMS, termsIn } from "@/lib/msk-terms";
+import { keepTermsWhole, MSK_TERMS, termsIn } from "@/lib/msk-terms";
 import { fetchCaptions, parseVideoId, type Cue } from "@/lib/youtube-subs";
 
 export const runtime = "nodejs";
@@ -71,7 +71,7 @@ export async function POST(req: Request) {
   if ("error" in captions) return Response.json({ error: captions.error }, { status: "retry" in captions ? 503 : 404 });
 
   const { title, language, generated } = captions;
-  const cues = captions.cues.slice(0, MAX_LINES);
+  const cues = keepTermsWhole(captions.cues.slice(0, MAX_LINES));
   const batches: { from: number; cues: Cue[] }[] = [];
   let size = 0;
   cues.forEach((cue, i) => {
