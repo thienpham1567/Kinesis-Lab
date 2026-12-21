@@ -612,6 +612,8 @@ export default function SubtitlesPage() {
                         <span className="mt-1.5 block text-sm leading-6 text-pretty text-ink max-sm:hidden">{video.summary}</span>
                         <span className="mt-1 block text-xs leading-5 text-slate max-sm:hidden">{video.source}</span>
                         <span className="mt-1.5 flex flex-wrap items-center gap-x-2 text-xs text-slate">
+                          <span className="font-semibold text-ink">{video.kind === "anatomy" ? "Giải phẫu" : "Đau và phục hồi"}</span>
+                          <span aria-hidden="true">·</span>
                           <span>{video.channel}</span>
                           <span aria-hidden="true">·</span>
                           <span>{video.minutes} phút</span>

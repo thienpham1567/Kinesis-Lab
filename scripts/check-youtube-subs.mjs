@@ -223,7 +223,11 @@ test('every library video opens in the translator and says where it comes from',
   const { VIDEO_LIBRARY, VIDEO_LIBRARY_REVIEWED_BY } = createAppLoader()('src/lib/video-library.ts');
   const { parseVideoId } = createAppLoader()('src/lib/youtube-subs.ts');
   const videos = VIDEO_LIBRARY.flatMap((g) => g.videos);
-  assert.ok(VIDEO_LIBRARY.every((g) => g.videos.length > 0));
+  for (const g of VIDEO_LIBRARY) {
+    const kinds = g.videos.map((v) => v.kind);
+    assert.ok(kinds.includes('anatomy') && kinds.includes('rehab'), `${g.group} needs both kinds`);
+    assert.ok(kinds.lastIndexOf('anatomy') < kinds.indexOf('rehab'), `${g.group}: anatomy comes first`);
+  }
   assert.equal(new Set(videos.map((v) => v.id)).size, videos.length, 'duplicate id');
   for (const v of videos) {
     assert.equal(parseVideoId(`https://www.youtube.com/watch?v=${v.id}`), v.id, v.id);
