@@ -421,3 +421,29 @@ test('everyday words keep their clinical meaning, and only where that meaning ap
   assert.equal(vi('he sets the timer'), 'he sets the timer');
   assert.equal(vi('in the history of the University'), 'trong lịch sử của trường đại học');
 });
+
+test('library search finds a pain area through its group, own words first', () => {
+  const { searchLibrary, VIDEO_LIBRARY } = createAppLoader({})('src/lib/video-library.ts');
+  const videos = (q) => Array.from(searchLibrary(q)).flatMap((g) => Array.from(g.videos));
+  assert.ok(videos('đau gối').length > 0);
+  assert.ok(videos('đau gối').every((v) => v.kind === 'rehab'));
+  for (const [id, word] of [['vai', 'vai'], ['hong-dui-goi', 'gối'], ['lung-than-minh', 'thân mình']]) {
+    const group = VIDEO_LIBRARY.find((g) => g.id === id);
+    const found = new Set(videos(word).map((v) => v.id));
+    assert.ok(group.videos.every((v) => found.has(v.id)), word);
+  }
+  const inGroup = Array.from(searchLibrary('gối')).find((g) => g.id === 'hong-dui-goi').videos;
+  assert.match(`${inGroup[0].titleVi} ${inGroup[0].summary}`, /gối/i);
+});
+
+test('misheard tendons stay tendons, and plain "core" and "history" are not forced into clinical terms', () => {
+  const { protectTerms } = createAppLoader({})('src/lib/msk-terms.ts');
+  const vi = (en) => { const locked = protectTerms(en); return locked.restore(locked.text); };
+  assert.match(vi('we have these tenderness bands these tenderness intersections'), /các dải gân .*các đường ngang gân/);
+  assert.match(vi('isometrics can be for tender adaptation'), /sự thích nghi của gân/);
+  assert.match(vi('to locate the area of tenderness'), /đau khi ấn/);
+  assert.match(vi('tender over the greater tracer'), /mấu chuyển lớn/);
+  assert.doesNotMatch(vi('one of the core treatment modalities'), /nhóm cơ/);
+  assert.equal(vi('the core idea'), 'the core idea');
+  assert.equal(vi('the history of medicine'), 'the history of medicine');
+});

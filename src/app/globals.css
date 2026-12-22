@@ -80,6 +80,10 @@
   --slate: var(--learning-secondary-ink);
 }
 
+/* Video beside its transcript: wide screens, and phones or tablets on their side. */
+@custom-variant split (@media (width >= 64rem) or (orientation: landscape));
+@custom-variant stack (@media (width < 64rem) and (orientation: portrait));
+
 @theme inline {
   --color-canvas: var(--canvas);
   --color-sheet: var(--sheet);

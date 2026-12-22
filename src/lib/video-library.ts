@@ -225,24 +225,30 @@ export const VIDEO_LIBRARY: readonly LibraryGroup[] = [
   },
 ];
 
+export const KIND_VI = { anatomy: "Giải phẫu", rehab: "Đau và phục hồi" } as const;
+
 const MARKS = /[\u0300-\u036f]/g;
 const lower = (text: string) => text.toLowerCase().normalize("NFC");
 const plain = (text: string) => lower(text).normalize("NFD").replace(MARKS, "").replace(/đ/g, "d");
 /**
  * Groups holding only the videos that have every word of the query at the start of a word. A word typed with
  * Vietnamese marks must match them ("cơ" is not "cổ"); a word typed without marks matches either way.
+ * The group and the kind count too ("đau gối"), but videos that say it in their own words come first.
  */
 export function searchLibrary(query: string): readonly LibraryGroup[] {
   const words = lower(query).split(/[^\p{L}\p{N}]+/u).filter(Boolean);
   if (!words.length) return VIDEO_LIBRARY;
-  return VIDEO_LIBRARY.map((group) => ({
-    ...group,
-    videos: group.videos.filter((v) => {
-      const text = lower(`${v.titleVi} ${v.title} ${v.summary} ${v.channel}`).split(/[^\p{L}\p{N}]+/u);
-      const bare = text.map(plain);
-      return words.every((word) => (plain(word) === word ? bare : text).some((t) => t.startsWith(word)));
-    }),
-  })).filter((group) => group.videos.length);
+  const has = (source: string) => {
+    const text = lower(source).split(/[^\p{L}\p{N}]+/u);
+    const bare = text.map(plain);
+    return words.every((word) => (plain(word) === word ? bare : text).some((t) => t.startsWith(word)));
+  };
+  return VIDEO_LIBRARY.map((group) => {
+    const own = (v: LibraryVideo) => `${v.titleVi} ${v.title} ${v.summary} ${v.channel}`;
+    const direct = group.videos.filter((v) => has(own(v)));
+    const related = group.videos.filter((v) => !direct.includes(v) && has(`${own(v)} ${group.group} ${KIND_VI[v.kind]}`));
+    return { ...group, videos: [...direct, ...related] };
+  }).filter((group) => group.videos.length);
 }
 
 /** Where each video was left, in seconds, and when (ms). */

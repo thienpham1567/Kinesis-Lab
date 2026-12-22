@@ -6,7 +6,7 @@ import { Icon, PageHeading } from "@/components/WorkspaceUI";
 import { LoadingIndicator } from "@/components/LoadingIndicator";
 import { readNdjson } from "@/lib/ai/stream-events";
 import { keepTermsWhole, protectTerms } from "@/lib/msk-terms";
-import { searchLibrary, VIDEO_LIBRARY, withProgress, type LibraryVideo, type WatchProgress } from "@/lib/video-library";
+import { KIND_VI, searchLibrary, VIDEO_LIBRARY, withProgress, type LibraryVideo, type WatchProgress } from "@/lib/video-library";
 import { endAtSentence, mergeCues, parseStartTime, parseTranscript, type Cue } from "@/lib/youtube-subs";
 
 /** vi: undefined while its block is being translated, null when that block failed. */
@@ -73,7 +73,11 @@ const translatedCount = (lines: Line[]) => lines.filter((line) => line.vi !== un
  * ("abduction" → "bắt cóc"), so glossary and atlas terms are locked first and restored after.
  * Starts at the viewer's position, then wraps to the beginning.
  */
-async function translateOnDevice(start: Session, update: (s: Session) => void, signal: AbortSignal): Promise<Session> {
+async function translateOnDevice(start: Session, show: (s: Session) => void, signal: AbortSignal): Promise<Session> {
+  // Once the viewer has left, the last lines must not bring the closed video back.
+  const update = (next: Session) => {
+    if (!signal.aborted) show(next);
+  };
   let s: Session = { ...start, batches: start.lines.length, received: translatedCount(start.lines), failed: 0, reason: undefined, finished: false };
   const source = s.language.split("-")[0];
   const done = (patch: Partial<Session>) => {
@@ -256,6 +260,9 @@ const REASONS: Record<NonNullable<Session["reason"]>, string> = {
 };
 const SCROLL_KEYS = new Set(["ArrowUp", "ArrowDown", "PageUp", "PageDown", "Home", "End", " "]);
 
+/** Stable, so React calls it once: a new video is announced by its title, and Space still plays it. */
+const focusOnMount = (element: HTMLElement | null) => element?.focus({ preventScroll: true });
+
 /** Tells the page which video the address names, after a click, Back/Forward or a menu link alike. */
 function AddressWatcher({ onChange }: { onChange: (id: string | null) => void }) {
   const id = useSearchParams().get("v");
@@ -307,7 +314,7 @@ function VideoRow({ video, at, compact, badge, onOpen }: { video: LibraryVideo; 
               <span className="mt-1 block text-xs leading-5 text-slate max-sm:hidden">{video.source}</span>
               <span className="mt-1.5 flex flex-wrap items-center gap-x-2 text-xs text-slate">
                 {/* Each dot stays with the item before it, so a wrapped line never starts with one. */}
-                {[video.kind === "anatomy" ? "Giải phẫu" : "Đau và phục hồi", video.channel, `${video.minutes} phút`].map((item, i) => (
+                {[KIND_VI[video.kind], video.channel, `${video.minutes} phút`].map((item, i) => (
                   <span key={item} className={i ? "" : "font-semibold text-ink"}>
                     {item}
                     <span aria-hidden="true" className="ml-2 font-normal text-slate">·</span>
@@ -382,7 +389,11 @@ export default function SubtitlesPage() {
     cameFrom.current = { id, compact };
     // The address already names this video when its captions failed: try again.
     if (new URLSearchParams(window.location.search).get("v") === id) return void open(id);
-    window.history.pushState({ fromLibrary: true }, "", `?v=${id}`);
+    // Still naming another one, it failed too: take its place, so Back does not reopen it.
+    if (window.location.search.includes("v=")) {
+      const { fromLibrary } = (window.history.state ?? {}) as { fromLibrary?: boolean };
+      window.history.replaceState({ fromLibrary }, "", `?v=${id}`);
+    } else window.history.pushState({ fromLibrary: true }, "", `?v=${id}`);
   }
 
   function showLibrary() {
@@ -552,7 +563,12 @@ export default function SubtitlesPage() {
   }, [active, follow]);
 
   useEffect(() => {
-    const changed = () => setFull(document.fullscreenElement === stage.current && stage.current !== null);
+    const changed = () => {
+      const entered = stage.current !== null && document.fullscreenElement === stage.current;
+      setFull(entered);
+      // Off the button that opened it, so Space plays instead of leaving full screen.
+      if (entered) stage.current?.focus();
+    };
     document.addEventListener("fullscreenchange", changed);
     return () => document.removeEventListener("fullscreenchange", changed);
   }, []);
@@ -578,9 +594,25 @@ export default function SubtitlesPage() {
   });
   useEffect(() => {
     if (!videoId) return;
-    const listener = (event: KeyboardEvent) => onKey(event);
+    let tabbed = 0;
+    const listener = (event: KeyboardEvent) => {
+      if (event.key === "Tab") tabbed = event.timeStamp;
+      onKey(event);
+    };
+    // A click on the video moves the keys into YouTube's frame; take them back. Tab may still enter the frame.
+    const left = (event: FocusEvent) => {
+      if (tabbed && event.timeStamp - tabbed < 300) return;
+      window.setTimeout(() => {
+        const host = playerHost.current;
+        if (host?.contains(document.activeElement) && host.matches(":hover")) stage.current?.focus({ preventScroll: true });
+      });
+    };
     window.addEventListener("keydown", listener);
-    return () => window.removeEventListener("keydown", listener);
+    window.addEventListener("blur", left);
+    return () => {
+      window.removeEventListener("keydown", listener);
+      window.removeEventListener("blur", left);
+    };
   }, [videoId]);
 
   async function translateHere(from: Session) {
@@ -668,12 +700,12 @@ export default function SubtitlesPage() {
       </Suspense>
       {watching ? (
         <header className="flex items-center gap-3 border-b border-rule pb-3">
-          <button type="button" autoFocus className="button-secondary shrink-0 max-sm:min-w-11 max-sm:px-0" onClick={closeVideo}>
+          <button type="button" className="button-secondary shrink-0 max-sm:min-w-11 max-sm:px-0" onClick={closeVideo}>
             <Icon name="arrow-left" className="size-4" />
             <span className="max-sm:sr-only">Thư viện video</span>
           </button>
           <div className="min-w-0">
-            <h1 className="line-clamp-2 text-base leading-snug font-bold text-pretty text-ink sm:text-xl">{watching.titleVi}</h1>
+            <h1 ref={focusOnMount} tabIndex={-1} className="line-clamp-2 outline-none text-base leading-snug font-bold text-pretty text-ink sm:text-xl">{watching.titleVi}</h1>
             <p className="mt-0.5 truncate text-xs leading-5 text-slate max-sm:hidden">
               {watching.title} · {watching.channel}
             </p>
@@ -721,18 +753,25 @@ export default function SubtitlesPage() {
       )}
 
       {session ? (
-        <div className="items-start lg:grid lg:gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(340px,420px)]">
-          {/* Phones keep the video in view while the list scrolls; the highlighted line stands in for the caption panel.
+        <div className="items-start split:grid split:gap-3 split:max-lg:grid-cols-[minmax(0,1fr)_minmax(240px,42%)] lg:gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(340px,420px)]">
+          {/* Upright phones keep the video in view while the list scrolls; the highlighted line stands in for the caption panel.
               `contents` lets it stay put for the whole height of the page, not just of this box. */}
-          <div className="min-w-0 max-lg:contents lg:space-y-4">
-            <div className="max-lg:sticky max-lg:top-0 max-lg:z-10 max-lg:-mx-1 max-lg:bg-canvas max-lg:px-1 max-lg:py-2">
-              <div ref={stage} className={full ? "flex h-full flex-col bg-black" : ""}>
+          <div className="min-w-0 stack:contents lg:space-y-4">
+            <div className="stack:sticky stack:top-0 stack:z-10 stack:-mx-1 stack:bg-canvas stack:px-1 stack:py-2">
+              <div ref={stage} tabIndex={-1} className={`outline-none ${full ? "flex h-full flex-col bg-black" : ""}`}>
                 <div ref={playerHost} className={`w-full overflow-hidden bg-black [&>*]:size-full ${full ? "min-h-0 flex-1" : "aspect-video rounded-lg"}`} />
                 {full && (
-                  <div aria-live="polite" className="min-h-36 px-6 py-5 text-center">
-                    <p className="mx-auto max-w-[60ch] text-2xl leading-snug font-semibold text-pretty text-white">{current?.vi ?? current?.text}</p>
+                  // One height for every line, so the video never changes size; the longest lines scroll.
+                  <div key={active} className="h-[max(26dvh,6rem)] shrink-0 overflow-y-auto px-6 py-[1.5dvh] text-center">
+                    <p
+                      className={`mx-auto max-w-[90ch] leading-snug font-semibold text-pretty text-white ${
+                        (current?.vi ?? current?.text ?? "").length > 240 ? "text-[clamp(0.9375rem,2.2dvh,1.375rem)]" : "text-[clamp(1rem,3dvh,1.75rem)]"
+                      }`}
+                    >
+                      {current?.vi ?? current?.text}
+                    </p>
                     {current?.vi && current.vi !== current.text && (
-                      <p className="mx-auto mt-2 max-w-[80ch] text-base leading-snug text-white/70">{current.text}</p>
+                      <p className="mx-auto mt-[1dvh] max-w-[110ch] text-[clamp(0.8125rem,1.8dvh,1rem)] leading-snug text-white/70 [@media(max-height:500px)]:hidden">{current.text}</p>
                     )}
                   </div>
                 )}
@@ -757,7 +796,7 @@ export default function SubtitlesPage() {
 
           <section
             aria-label="Bản dịch theo thời gian"
-            className="panel flex max-lg:mt-2 h-[calc(100dvh-56vw-15rem)] min-h-72 flex-col overflow-hidden lg:sticky lg:top-4 lg:h-[min(calc(100dvh-9rem),780px)]"
+            className="panel flex flex-col overflow-hidden stack:mt-2 stack:h-[calc(100dvh-56vw-15rem)] stack:min-h-72 split:h-[min(calc(100dvh-9rem),780px)] split:min-h-48 lg:sticky lg:top-4"
           >
             <div className="flex min-h-12 flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-rule px-4 py-2 text-xs text-slate">
               <span role="status" className="flex items-center gap-2">
@@ -799,7 +838,7 @@ export default function SubtitlesPage() {
                 {document.fullscreenEnabled && (
                   <button type="button" className="button-secondary min-h-9 px-3 text-xs" title="Phím F" onClick={() => void toggleFull()}>
                     <Icon name="expand" className="size-3.5" />
-                    Toàn màn hình
+                    <span className="max-lg:sr-only">Toàn màn hình</span>
                   </button>
                 )}
                 {!follow && active >= 0 && (
@@ -832,7 +871,11 @@ export default function SubtitlesPage() {
                   <li key={`${line.start}-${i}`}>
                     <button
                       type="button"
-                      onClick={() => seek(line.start)}
+                      onClick={(event) => {
+                        // After a mouse click Space should pause, not press this line again.
+                        if (event.detail) event.currentTarget.blur();
+                        seek(line.start);
+                      }}
                       tabIndex={i === Math.max(active, 0) ? 0 : -1}
                       aria-current={isActive ? "true" : undefined}
                       className={`grid w-full grid-cols-[3.5rem_minmax(0,1fr)] gap-2 rounded-md px-2 py-2.5 text-left transition-colors ${
