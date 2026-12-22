@@ -45,7 +45,7 @@ type TranslatorApi = {
   }): Promise<OnDeviceTranslator>;
 };
 
-type YTPlayer = { getCurrentTime(): number; getDuration(): number; seekTo(seconds: number, allowSeekAhead: boolean): void; playVideo(): void; destroy(): void };
+type YTPlayer = { getCurrentTime(): number; getDuration(): number; seekTo(seconds: number, allowSeekAhead: boolean): void; playVideo(): void; pauseVideo(): void; getPlayerState(): number; destroy(): void };
 type YTApi = { Player: new (el: HTMLElement, opts: object) => YTPlayer };
 
 declare global {
@@ -303,15 +303,16 @@ function VideoRow({ video, at, compact, badge, onOpen }: { video: LibraryVideo; 
           ) : (
             <>
               <span className="block text-xs leading-5 text-slate">{video.title}</span>
-              <span className="mt-1.5 block text-sm leading-6 text-pretty text-ink max-sm:hidden">{video.summary}</span>
+              <span className="mt-1.5 block text-sm leading-6 text-pretty text-ink max-sm:line-clamp-2">{video.summary}</span>
               <span className="mt-1 block text-xs leading-5 text-slate max-sm:hidden">{video.source}</span>
               <span className="mt-1.5 flex flex-wrap items-center gap-x-2 text-xs text-slate">
-                <span className="font-semibold text-ink">{video.kind === "anatomy" ? "Giải phẫu" : "Đau và phục hồi"}</span>
-                <span aria-hidden="true">·</span>
-                <span>{video.channel}</span>
-                <span aria-hidden="true">·</span>
-                <span>{video.minutes} phút</span>
-                <span aria-hidden="true">·</span>
+                {/* Each dot stays with the item before it, so a wrapped line never starts with one. */}
+                {[video.kind === "anatomy" ? "Giải phẫu" : "Đau và phục hồi", video.channel, `${video.minutes} phút`].map((item, i) => (
+                  <span key={item} className={i ? "" : "font-semibold text-ink"}>
+                    {item}
+                    <span aria-hidden="true" className="ml-2 font-normal text-slate">·</span>
+                  </span>
+                ))}
                 <span>{video.captions === "manual" ? "phụ đề gốc" : "phụ đề tự động"}</span>
                 {badge && (
                   <span className="inline-flex items-center gap-1 font-semibold text-cleared">
@@ -346,6 +347,9 @@ export default function SubtitlesPage() {
   const [now, setNow] = useState(0);
   const [follow, setFollow] = useState(true);
   const playerHost = useRef<HTMLDivElement>(null);
+  /** Player and current line together, so full screen keeps the translation. */
+  const stage = useRef<HTMLDivElement>(null);
+  const [full, setFull] = useState(false);
   const player = useRef<YTPlayer | null>(null);
   const pane = useRef<HTMLOListElement>(null);
   const request = useRef<AbortController | null>(null);
@@ -513,7 +517,8 @@ export default function SubtitlesPage() {
         videoId,
         width: "100%",
         height: "100%",
-        playerVars: { rel: 0, playsinline: 1, cc_load_policy: 0, start: Math.floor(start) },
+        // Our own full screen keeps the translation; YouTube's stays where ours is not offered (iPhone).
+        playerVars: { rel: 0, playsinline: 1, cc_load_policy: 0, fs: document.fullscreenEnabled ? 0 : 1, start: Math.floor(start) },
       });
       timer = window.setInterval(() => {
         const t = player.current?.getCurrentTime?.();
@@ -545,6 +550,38 @@ export default function SubtitlesPage() {
     const smooth = near && !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     list.scrollTo({ top, behavior: smooth ? "smooth" : "auto" });
   }, [active, follow]);
+
+  useEffect(() => {
+    const changed = () => setFull(document.fullscreenElement === stage.current && stage.current !== null);
+    document.addEventListener("fullscreenchange", changed);
+    return () => document.removeEventListener("fullscreenchange", changed);
+  }, []);
+
+  const toggleFull = () => (document.fullscreenElement ? document.exitFullscreen() : stage.current?.requestFullscreen())?.catch(() => {});
+
+  // K or Space plays and pauses, ←/→ go to the previous/next line, F toggles full screen.
+  const onKey = useEffectEvent((event: KeyboardEvent) => {
+    const target = event.target as HTMLElement;
+    if (event.metaKey || event.ctrlKey || event.altKey || target.closest("input, textarea, select, [contenteditable]")) return;
+    const key = event.key.toLowerCase();
+    if (key === "k" || (key === " " && !target.closest("button, a, summary"))) {
+      const p = player.current;
+      if (p?.getPlayerState?.() === 1) p.pauseVideo();
+      else p?.playVideo();
+    } else if ((key === "arrowleft" || key === "arrowright") && lines.length) {
+      const to = lines[Math.min(lines.length - 1, Math.max(0, active + (key === "arrowleft" ? -1 : 1)))];
+      seek(to.start);
+    } else if (key === "f" && document.fullscreenEnabled) {
+      void toggleFull();
+    } else return;
+    event.preventDefault();
+  });
+  useEffect(() => {
+    if (!videoId) return;
+    const listener = (event: KeyboardEvent) => onKey(event);
+    window.addEventListener("keydown", listener);
+    return () => window.removeEventListener("keydown", listener);
+  }, [videoId]);
 
   async function translateHere(from: Session) {
     request.current?.abort();
@@ -613,13 +650,13 @@ export default function SubtitlesPage() {
     setPrep(null);
   }
 
-  const seek = (seconds: number) => {
+  function seek(seconds: number) {
     setResumedAt(0);
     player.current?.seekTo(seconds, true);
     player.current?.playVideo();
     setNow(seconds);
     setFollow(true);
-  };
+  }
 
   const translating = session && !session.finished;
   const allFailed = session?.finished && session.failed > 0 && session.failed === session.batches;
@@ -689,7 +726,17 @@ export default function SubtitlesPage() {
               `contents` lets it stay put for the whole height of the page, not just of this box. */}
           <div className="min-w-0 max-lg:contents lg:space-y-4">
             <div className="max-lg:sticky max-lg:top-0 max-lg:z-10 max-lg:-mx-1 max-lg:bg-canvas max-lg:px-1 max-lg:py-2">
-              <div ref={playerHost} className="aspect-video w-full overflow-hidden rounded-lg bg-black [&>*]:size-full" />
+              <div ref={stage} className={full ? "flex h-full flex-col bg-black" : ""}>
+                <div ref={playerHost} className={`w-full overflow-hidden bg-black [&>*]:size-full ${full ? "min-h-0 flex-1" : "aspect-video rounded-lg"}`} />
+                {full && (
+                  <div aria-live="polite" className="min-h-36 px-6 py-5 text-center">
+                    <p className="mx-auto max-w-[60ch] text-2xl leading-snug font-semibold text-pretty text-white">{current?.vi ?? current?.text}</p>
+                    {current?.vi && current.vi !== current.text && (
+                      <p className="mx-auto mt-2 max-w-[80ch] text-base leading-snug text-white/70">{current.text}</p>
+                    )}
+                  </div>
+                )}
+              </div>
             </div>
             <section aria-label="Đoạn đang phát" className="panel min-h-32 p-4 max-lg:hidden sm:p-5">
               {current ? (
@@ -749,6 +796,12 @@ export default function SubtitlesPage() {
                     {session.reason === "needs-click" ? "Tải bộ dịch" : "Dịch lại"}
                   </button>
                 )}
+                {document.fullscreenEnabled && (
+                  <button type="button" className="button-secondary min-h-9 px-3 text-xs" title="Phím F" onClick={() => void toggleFull()}>
+                    <Icon name="expand" className="size-3.5" />
+                    Toàn màn hình
+                  </button>
+                )}
                 {!follow && active >= 0 && (
                   <button type="button" className="button-secondary min-h-9 px-3 text-xs" onClick={() => setFollow(true)}>
                     <Icon name="target" className="size-3.5" />
@@ -762,7 +815,16 @@ export default function SubtitlesPage() {
               className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain p-2"
               onWheel={() => setFollow(false)}
               onTouchMove={() => setFollow(false)}
-              onKeyDown={(event) => SCROLL_KEYS.has(event.key) && event.target === event.currentTarget && setFollow(false)}
+              onKeyDown={(event) => {
+                // One tab stop for the whole list; ↑/↓ move between lines, Enter plays from one.
+                const at = (event.target as HTMLElement).closest("li");
+                if (at && (event.key === "ArrowDown" || event.key === "ArrowUp")) {
+                  const next = event.key === "ArrowDown" ? at.nextElementSibling : at.previousElementSibling;
+                  next?.querySelector("button")?.focus();
+                  event.preventDefault();
+                  setFollow(false);
+                } else if (SCROLL_KEYS.has(event.key) && event.target === event.currentTarget) setFollow(false);
+              }}
             >
               {lines.map((line, i) => {
                 const isActive = i === active;
@@ -771,6 +833,7 @@ export default function SubtitlesPage() {
                     <button
                       type="button"
                       onClick={() => seek(line.start)}
+                      tabIndex={i === Math.max(active, 0) ? 0 : -1}
                       aria-current={isActive ? "true" : undefined}
                       className={`grid w-full grid-cols-[3.5rem_minmax(0,1fr)] gap-2 rounded-md px-2 py-2.5 text-left transition-colors ${
                         isActive ? "bg-cobalt-soft" : "hover:bg-surface"
@@ -797,11 +860,9 @@ export default function SubtitlesPage() {
                 );
               })}
             </ol>
-            <p className="border-t border-rule px-4 py-1.5 text-[11px] leading-5 text-slate lg:hidden">Bản dịch máy, hãy đối chiếu với câu gốc.</p>
-            <p className="border-t border-rule px-4 py-2 text-[11px] leading-5 text-slate max-lg:hidden">
-              {session.translator === "browser"
-                ? "Bản dịch máy chạy trên thiết bị; thuật ngữ cơ–xương–khớp lấy từ bảng thuật ngữ và tên cơ của Atlas. Câu gốc nằm dưới mỗi đoạn để đối chiếu."
-                : "Bản dịch máy theo thuật ngữ cơ–xương–khớp và phục hồi chức năng; câu gốc nằm dưới mỗi đoạn để đối chiếu."}
+            <p className="border-t border-rule px-4 py-1.5 text-xs leading-5 text-slate">
+              Bản dịch máy, hãy đối chiếu với câu gốc.
+              <span className="max-lg:hidden"> Phím K: phát/dừng · ← →: câu trước/sau · F: toàn màn hình.</span>
             </p>
           </section>
         </div>
@@ -821,19 +882,12 @@ export default function SubtitlesPage() {
               </p>
             </div>
             <div className="flex flex-col items-end gap-1">
-              <button
-                type="button"
-                className="button-secondary"
-                disabled={ready.size === LIBRARY.length}
-                onClick={() => void prepareAll()}
-              >
-                <Icon name={prep && !prep.error ? "spinner" : "check"} className={`size-4 ${prep && !prep.error ? "animate-spin" : ""}`} />
-                {ready.size === LIBRARY.length
-                  ? stored ? "Đã có đủ bản dịch" : "Máy này đã có đủ bản dịch"
-                  : prep && !prep.error
-                    ? `Dừng · ${prep.done}/${prep.total}`
-                    : `Dịch sẵn tất cả (${ready.size}/${LIBRARY.length})`}
-              </button>
+              {ready.size < LIBRARY.length && (
+                <button type="button" className="button-secondary" onClick={() => void prepareAll()}>
+                  <Icon name={prep && !prep.error ? "spinner" : "check"} className={`size-4 ${prep && !prep.error ? "animate-spin" : ""}`} />
+                  {prep && !prep.error ? `Dừng · ${prep.done}/${prep.total}` : `Dịch sẵn tất cả (${ready.size}/${LIBRARY.length})`}
+                </button>
+              )}
               <p role="status" className="max-w-xs text-right text-xs leading-5 text-slate">
                 {prep?.error ? (
                   <span className="text-caution">Dừng ở “{prep.title}”: {prep.error}</span>
