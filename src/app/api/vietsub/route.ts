@@ -15,6 +15,8 @@ const IDS = new Set(VIDEO_LIBRARY.flatMap((group) => group.videos.map((video) =>
 const HEADERS = { "Cache-Control": "private, no-store" };
 
 const fail = (error: string, status: number) => Response.json({ error }, { status, headers: HEADERS });
+/** Names a stored translation by its content, so a device can tell whether its own copy is current. */
+const versionOf = (file: string) => createHash("sha256").update(file).digest("hex").slice(0, 16);
 const digest = (value: string) => createHash("sha256").update(value).digest();
 
 /** Null when the caller may go on. */
@@ -34,12 +36,13 @@ async function refuse(req: Request): Promise<Response | null> {
   return fail("Mã không đúng.", 401);
 }
 
-/** No id: the ids kept so far. With ?id=: that translation. */
+/** No id: the ids kept so far. With ?id=: that translation, or 204 when &have= names the version kept now. */
 export async function GET(req: Request) {
   const refused = await refuse(req);
   if (refused) return refused;
   const store = supabase().storage.from(BUCKET);
-  const id = new URL(req.url).searchParams.get("id");
+  const query = new URL(req.url).searchParams;
+  const id = query.get("id");
   if (id === null) {
     const { data, error } = await store.list("", { limit: 1000 });
     if (error && !/not found/i.test(error.message)) return fail("Không đọc được kho Vietsub.", 502);
@@ -48,7 +51,10 @@ export async function GET(req: Request) {
   if (!IDS.has(id)) return fail("Không có video này.", 404);
   const { data, error } = await store.download(`${id}.json`);
   if (error || !data) return fail("Chưa có bản dịch của video này.", 404);
-  return new Response(data, { headers: { ...HEADERS, "Content-Type": "application/json" } });
+  const file = await new Response(data).text();
+  const version = versionOf(file);
+  if (query.get("have") === version) return new Response(null, { status: 204, headers: HEADERS });
+  return new Response(file, { headers: { ...HEADERS, "Content-Type": "application/json", "x-vietsub-version": version } });
 }
 
 export async function PUT(req: Request) {
@@ -84,5 +90,5 @@ export async function PUT(req: Request) {
     console.error("vietsub upload", error);
     return fail("Không lưu được bản dịch.", 502);
   }
-  return Response.json({ ok: true }, { headers: HEADERS });
+  return Response.json({ version: versionOf(file) }, { headers: HEADERS });
 }

@@ -26,6 +26,10 @@ type Session = {
   /** gemini: translated on the server; browser: on this device with Chrome's built-in Translator. */
   translator: "gemini" | "browser";
   reason?: "quota" | "unsupported" | "needs-click";
+  /** The private store's version this copy matches. */
+  version?: string;
+  /** Made here and not in the store yet, so the store's copy must not replace it. */
+  pending?: boolean;
   /** On-device model download progress, 0–1, while it is fetched the first time. */
   download?: number;
 };
@@ -201,22 +205,28 @@ const storeLocally = (s: Session) => {
     // storage full: the translation still shows, it just is not kept
   }
 };
+async function upload(code: string, s: Session) {
+  const res = await vault(code, "", s);
+  if (!res.ok) throw await vaultError(res);
+  const { version } = (await res.json()) as { version: string };
+  storeLocally({ ...s, version, pending: undefined });
+}
 const keep = (s: Session) => {
   if (!s.lines.length) return;
-  storeLocally(s);
   const code = localStorage.getItem(CODE_KEY);
-  // A failed upload is retried on the next visit, when the page sends whatever the store lacks.
-  if (code) void vault(code, "", s).catch(() => {});
+  storeLocally({ ...s, pending: code ? true : undefined });
+  // A failed upload stays pending, and connect() sends it on the next visit.
+  if (code) void upload(code, s).catch(() => {});
 };
-/** The stored translation, or null when there is no code, no copy or no connection. */
-async function fromVault(id: string, at: number): Promise<Session | null> {
+/** The stored translation, or null when there is no code, no copy, no connection, or nothing newer than `have`. */
+async function fromVault(id: string, at: number, have = ""): Promise<Session | null> {
   const code = localStorage.getItem(CODE_KEY);
   if (!code) return null;
   try {
-    const res = await vault(code, `?id=${id}`);
-    if (!res.ok) return null;
+    const res = await vault(code, `?id=${id}&have=${have}`);
+    if (res.status !== 200) return null;
     const saved = (await res.json()) as Session;
-    return { ...saved, start: at, batches: saved.lines.length, received: saved.lines.length, failed: 0, finished: true };
+    return { ...saved, version: res.headers.get("x-vietsub-version") ?? undefined, start: at, batches: saved.lines.length, received: saved.lines.length, failed: 0, finished: true };
   } catch {
     return null;
   }
@@ -427,16 +437,26 @@ export default function SubtitlesPage() {
     setPasteFor(null);
     setFollow(true);
 
+    const controller = (request.current = new AbortController());
     const cached = fresh ? null : localStorage.getItem(cacheKey(id));
     if (cached) {
+      let own: Session | undefined;
       try {
-        return setSession({ ...(JSON.parse(cached) as Session), start: at });
+        own = { ...(JSON.parse(cached) as Session), start: at };
       } catch {
         localStorage.removeItem(cacheKey(id));
       }
+      if (own) {
+        // Show this device's copy at once, then swap in the store's if another device has improved it.
+        setSession(own);
+        setLoading(false);
+        const newer = own.pending ? null : await fromVault(id, at, own.version);
+        if (!newer || controller.signal.aborted) return;
+        storeLocally(newer);
+        return setSession(newer);
+      }
     }
 
-    const controller = (request.current = new AbortController());
     let latest = null as Session | null;
     const update = (next: Session) => {
       setSession((latest = next));
@@ -479,7 +499,7 @@ export default function SubtitlesPage() {
     row?.focus({ preventScroll: true });
   }, [videoId, loading]);
 
-  /** Checks the code, then sends the translations only this device has. */
+  /** Checks the code, then sends the translations only this device has, or has remade since. */
   async function connect(code: string) {
     setSync({ busy: true, note: "Đang nối kho riêng…" });
     try {
@@ -491,11 +511,10 @@ export default function SubtitlesPage() {
       localStorage.setItem(CODE_KEY, code);
       const ids = new Set(((await res.json()) as { ids: string[] }).ids);
       setStored([...ids]);
-      const local = cachedLibraryIds().split(" ").filter((id) => id && !ids.has(id));
+      const local = cachedLibraryIds().split(" ").filter((id) => id && (!ids.has(id) || localStorage.getItem(cacheKey(id))?.includes('"pending":true')));
       for (const [done, id] of local.entries()) {
         setSync({ busy: true, note: `Đang lưu ${done + 1}/${local.length} bản dịch…` });
-        const put = await vault(code, "", JSON.parse(localStorage.getItem(cacheKey(id))!) as Session);
-        if (!put.ok) throw await vaultError(put);
+        await upload(code, JSON.parse(localStorage.getItem(cacheKey(id))!) as Session);
         ids.add(id);
         setStored([...ids]);
       }

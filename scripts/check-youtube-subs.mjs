@@ -345,6 +345,24 @@ test('saved translations open on another device with the code, and only with the
   }
 });
 
+test('a device with an older copy gets the new translation, and one that is current gets nothing', async () => {
+  const f = vaultFixture();
+  const put = async (vi) => (await (await f.route.PUT(f.request(f.code, { body: { ...SAVED, lines: [{ ...SAVED.lines[0], vi }] } }))).json()).version;
+  const get = (have) => f.route.GET(f.request(f.code, { path: `?id=6IK-YHK1ToM&have=${have}` }));
+  const old = await put('Chào.');
+  assert.equal((await get(old)).status, 204);
+  const now = await put('Xin chào.');
+  assert.notEqual(now, old);
+  // '' is a copy saved before versions existed.
+  for (const have of [old, '']) {
+    const res = await get(have);
+    assert.equal(res.status, 200);
+    assert.equal(res.headers.get('x-vietsub-version'), now);
+    assert.equal((await res.json()).lines[0].vi, 'Xin chào.');
+  }
+  assert.equal((await get(now)).status, 204);
+});
+
 test('the store stays shut without a proper code, and refuses incomplete or foreign translations', async () => {
   for (const code of ['', 'ngan']) {
     const off = vaultFixture({ code });
