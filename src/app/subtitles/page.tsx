@@ -6,6 +6,7 @@ import { Icon, PageHeading } from "@/components/WorkspaceUI";
 import { LoadingIndicator } from "@/components/LoadingIndicator";
 import { readNdjson } from "@/lib/ai/stream-events";
 import { keepTermsWhole, protectTerms } from "@/lib/msk-terms";
+import { CODE_KEY, codeHeader } from "@/lib/owner-code-client";
 import { KIND_VI, searchLibrary, VIDEO_LIBRARY, withProgress, type LibraryVideo, type WatchProgress } from "@/lib/video-library";
 import { endAtSentence, mergeCues, parseStartTime, parseTranscript, type Cue } from "@/lib/youtube-subs";
 
@@ -186,12 +187,11 @@ const saveProgress = (id: string, at: number, length: number) => {
   }
 };
 const progressSnapshot = () => localStorage.getItem(PROGRESS_KEY) ?? "";
-/** The owner's code for the private store that carries translations between their devices. */
-const CODE_KEY = "vietsub-code";
+/** The private store that carries translations between the owner's devices. */
 async function vault(code: string, path = "", body?: Session): Promise<Response> {
   return fetch(`/api/vietsub${path}`, {
     method: body ? "PUT" : "GET",
-    headers: { "x-vietsub-code": encodeURIComponent(code), ...(body && { "Content-Type": "application/json" }) },
+    headers: { ...codeHeader(code), ...(body && { "Content-Type": "application/json" }) },
     body: body && JSON.stringify(body),
   });
 }

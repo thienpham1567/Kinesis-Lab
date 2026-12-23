@@ -2,13 +2,10 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import * as corrections from "../src/lib/clinical/atlas-catalog-corrections.mjs";
-import * as anatomyEvidence from "../src/lib/clinical/anatomy-evidence.mjs";
+import { NATIVE, recallHook } from "./lib/atlas-explorer-harness.mjs";
 import { createAppLoader } from "./lib/load-app-module.mjs";
 
 const plain = (value) => JSON.parse(JSON.stringify(value));
-// The loader compiles TypeScript only; native modules are handed over as they are.
-const NATIVE = { "./atlas-catalog-corrections.mjs": corrections, "./anatomy-evidence.mjs": anatomyEvidence };
 const load = createAppLoader({ globals: { URLSearchParams }, mocks: NATIVE });
 const { recordAnswer, dueDate, isDue, dueIds, mergeProgress, parseProgress } = load("src/lib/learning/recall.ts");
 const day = (d, h = 9) => new Date(2026, 0, d, h);
@@ -209,5 +206,133 @@ test("a wrong code, damaged answers or a damaged store never change what is kept
     const broken = vault(options);
     assert.equal((await broken.post(answered("deltoid", 3))).status, 502);
     assert.equal(broken.store.uploads, 0);
+  }
+});
+
+const medius = one("Gluteus medius muscle").id;
+const femur = one("Femur").id;
+const saved = (storage) => JSON.parse(storage["atlas-recall"] ?? "{}");
+const settle = () => new Promise((resolve) => setImmediate(resolve));
+/** Answered `ago` days before now. */
+const past = (id, ago, next = "action") => ({ [id]: { streak: 1, at: new Date(Date.now() - ago * 864e5).toISOString(), next } });
+
+test("the first tap on a muscle asks, the bone answers, and a double tap keeps the result up", () => {
+  const { hook, storage, clock } = recallHook();
+  assert.equal(hook().pick(medius, true), "open");
+  assert.equal(hook().question.kind, "insertion");
+  assert.equal(hook().pick(femur, true), "handled");
+  const result = hook().question;
+  assert.equal(result.phase, "result");
+  assert.equal(result.correct, true);
+  assert.equal(saved(storage)["gluteus-medius"].streak, 1);
+  assert.equal(hook().needsCode, true);
+  assert.equal(hook().pick(femur, true), "handled");
+  assert.equal(hook().question, result);
+  clock.now += 1000;
+  assert.equal(hook().pick(medius, true), "open");
+  assert.equal(hook().question, null, "not asked twice on one day");
+  clock.now += 864e5;
+  hook().pick(medius, true);
+  assert.equal(hook().question.kind, "action", "a different question the next day");
+});
+
+test("recalling what it does: see the answer, then mark yourself", () => {
+  const { hook, storage } = recallHook({ storage: { "atlas-recall": JSON.stringify(past("gluteus-medius", 5)) } });
+  hook().pick(medius, true);
+  hook().grade(true);
+  assert.equal(hook().question.phase, "ask", "no mark before the answer is shown");
+  hook().reveal();
+  hook().grade(false);
+  assert.equal(hook().question.correct, false);
+  assert.equal(saved(storage)["gluteus-medius"].streak, 0);
+});
+
+test("nothing is asked on a lookup, after a skip, or when switched off", () => {
+  const { hook, storage } = recallHook();
+  hook().pick(medius, false);
+  assert.equal(hook().question, null);
+  hook().pick(medius, true);
+  hook().skip();
+  assert.equal(hook().question, null);
+  hook().pick(medius, true);
+  assert.equal(hook().question, null);
+  assert.equal(storage["atlas-recall"], undefined);
+  const off = recallHook({ storage: { "atlas-recall": JSON.stringify(past("infraspinatus", 5)) } });
+  assert.equal(off.hook().due.length, 1);
+  off.hook().setEnabled(false);
+  off.hook().pick(medius, true);
+  assert.equal(off.hook().question, null);
+  assert.equal(off.hook().due.length, 0);
+});
+
+test("moving on to another muscle drops the question unrecorded", () => {
+  const { hook, storage } = recallHook();
+  hook().pick(medius, true);
+  assert.equal(hook().pick(one("Soleus muscle").id, true), "open");
+  assert.notEqual(hook().question?.item.id, "gluteus-medius");
+  assert.equal(storage["atlas-recall"], undefined);
+});
+
+test("blocked or damaged browser storage never gets in the way", () => {
+  const blocked = recallHook({ storage: "blocked" });
+  assert.equal(blocked.hook().pick(medius, true), "open");
+  assert.equal(blocked.hook().pick(femur, true), "handled");
+  blocked.clock.now += 1000;
+  blocked.hook().pick(medius, true);
+  assert.equal(blocked.hook().question, null, "remembered until the page is reloaded");
+  const damaged = recallHook({ storage: { "atlas-recall": "{hỏng" } });
+  assert.equal(damaged.hook().pick(medius, true), "open");
+  assert.equal(damaged.hook().question.kind, "insertion");
+});
+
+test("a review takes the three longest overdue, one after another", () => {
+  const all = { ...past("gluteus-medius", 9), ...past("infraspinatus", 8, "find"), ...past("supraspinatus", 7), ...past("teres-minor", 6) };
+  const { hook, shown, clock } = recallHook({ storage: { "atlas-recall": JSON.stringify(all) } });
+  assert.deepEqual(plain(hook().due.map((item) => item.id)), ["gluteus-medius", "infraspinatus", "supraspinatus"]);
+  hook().startReview();
+  assert.equal(hook().question.mode, "review");
+  assert.equal(hook().due.length, 0);
+  assert.deepEqual(shown.at(-1), [recallMuscle("gluteus-medius").record.structureIds[0], "full"]);
+  hook().next();
+  assert.equal(hook().question.kind, "find");
+  assert.deepEqual(shown.at(-1), [null, "full"]);
+  const right = one("Infraspinatus muscle", "right").id;
+  assert.equal(hook().pick(right, true), "handled");
+  assert.deepEqual(shown.at(-1), [right, "full"]);
+  clock.now += 1000;
+  hook().next();
+  assert.equal(hook().hasNext, false);
+  hook().skip();
+  assert.equal(hook().question.correct, null);
+  hook().stop();
+  assert.equal(hook().question, null);
+  assert.equal(hook().due.length, 0, "put off until the page is reloaded");
+});
+
+test("sync sends the code encoded, merges with newer local answers, and survives failure", async () => {
+  const code = "ma-rieng-thu-nghiem-Đ";
+  const calls = [];
+  let release;
+  const reply = new Promise((resolve) => { release = resolve; });
+  const { hook, storage } = recallHook({
+    storage: { "vietsub-code": code },
+    fetchRecall: async (url, init) => { calls.push({ url, ...init }); await reply; return Response.json(past("infraspinatus", 5)); },
+  });
+  hook();
+  assert.equal(calls[0].url, "/api/atlas-recall");
+  assert.equal(calls[0].headers["x-vietsub-code"], encodeURIComponent(code));
+  hook().pick(medius, true);
+  hook().pick(femur, true);
+  release();
+  await settle();
+  await settle();
+  assert.deepEqual(Object.keys(saved(storage)).sort(), ["gluteus-medius", "infraspinatus"]);
+  for (const fetchRecall of [async () => { throw new Error("offline"); }, async () => new Response("{}", { status: 401 })]) {
+    const failed = recallHook({ storage: { "vietsub-code": code }, fetchRecall });
+    failed.hook().pick(medius, true);
+    failed.hook().pick(femur, true);
+    await settle();
+    assert.equal(saved(failed.storage)["gluteus-medius"].streak, 1);
+    assert.equal(failed.storage["vietsub-code"], code);
   }
 });
