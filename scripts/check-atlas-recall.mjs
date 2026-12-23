@@ -158,3 +158,56 @@ test("coaching notes come from the muscle's own group, and the rotator cuff has 
   assert.match(notes.groupName, /Mông/);
   assert.ok(notes.fixes.length);
 });
+
+/** The sync route with an in-memory bucket in place of Supabase. */
+function vault({ file, downloadError } = {}) {
+  const store = { file, uploads: 0 };
+  const code = "ma-rieng-thu-nghiem-Đ";
+  const bucket = {
+    download: async () => downloadError ? { data: null, error: { message: downloadError } }
+      : store.file === undefined ? { data: null, error: { message: "Object not found" } } : { data: store.file, error: null },
+    upload: async (_name, body) => { store.uploads++; store.file = body; return { error: null }; },
+  };
+  const route = createAppLoader({
+    globals: { process: { env: { VIETSUB_CODE: code } }, setTimeout: (fn) => setTimeout(fn, 0) },
+    mocks: { "@/lib/supabase/server": { hasSupabase: () => true, supabase: () => ({ storage: { from: () => bucket } }) } },
+  })("src/app/api/atlas-recall/route.ts");
+  const post = (body, given = code) => route.POST({
+    headers: new Headers(given === null ? {} : { "x-vietsub-code": encodeURIComponent(given) }),
+    json: async () => { if (body === undefined) throw new Error("no body"); return body; },
+  });
+  return { store, post };
+}
+const answered = (id, d) => plain(recordAnswer({}, id, "action", true, day(d)));
+
+test("two devices end up with the same answers, and a late older one undoes nothing", async () => {
+  const { store, post } = vault();
+  assert.equal((await post(answered("soleus", 2))).status, 200);
+  const res = await post({ ...answered("soleus", 1), ...answered("deltoid", 1) });
+  assert.match(res.headers.get("cache-control"), /no-store/);
+  const both = { ...answered("soleus", 2), ...answered("deltoid", 1) };
+  assert.deepEqual(await res.json(), both);
+  assert.deepEqual(JSON.parse(store.file), both);
+  await post({});
+  assert.equal(store.uploads, 2, "nothing new, nothing written");
+});
+
+test("a clock running ahead is brought back to the server's time", async () => {
+  const { post } = vault();
+  const ahead = { soleus: { streak: 1, at: "2099-01-01T00:00:00.000Z", next: "find" } };
+  const { soleus } = await (await post(ahead)).json();
+  assert.ok(Date.parse(soleus.at) <= Date.now());
+});
+
+test("a wrong code, damaged answers or a damaged store never change what is kept", async () => {
+  const kept = JSON.stringify(answered("soleus", 2));
+  const { store, post } = vault({ file: kept });
+  for (const wrong of ["", "sai-ma-roi-nhe", null]) assert.equal((await post(answered("deltoid", 3), wrong)).status, 401);
+  for (const bad of [undefined, [], { soleus: { streak: "1" } }]) assert.equal((await post(bad)).status, 400);
+  assert.equal(store.file, kept);
+  for (const options of [{ file: "{hỏng" }, { file: "[]" }, { file: kept, downloadError: "timeout" }]) {
+    const broken = vault(options);
+    assert.equal((await broken.post(answered("deltoid", 3))).status, 502);
+    assert.equal(broken.store.uploads, 0);
+  }
+});
