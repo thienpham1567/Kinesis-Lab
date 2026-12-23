@@ -33,6 +33,7 @@ function fakeReact() {
           effects.push(() => { previous?.cleanup?.(); slots[i] = { deps, cleanup: effect() }; });
         }
       },
+      useEffectEvent: handler => handler,
       useMemo: compute => compute(),
       useSyncExternalStore: (_subscribe, get) => get(),
     },

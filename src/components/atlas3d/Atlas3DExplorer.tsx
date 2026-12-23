@@ -4,7 +4,7 @@ import { publishStudyContext } from "@/lib/chat/study-context";
 import { atlasDisplayNames } from "@/lib/clinical/atlas-names";
 import dynamic from "next/dynamic";
 import { resolveAtlasManifest } from "@/lib/clinical/atlas-catalog";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import { AtlasLearningInspector } from "./AtlasLearningInspector";
 import {
   RegionLearningOverview,
@@ -30,6 +30,9 @@ import { MUSCLE_GROUP_ATLAS } from "@/lib/clinical/muscle-hypertrophy-atlas";
 import type { CameraCommand } from "./types";
 import AnatomyEvidenceCard from "./AnatomyEvidenceCard";
 import { AtlasGeometryNote } from "./AtlasGeometryNote";
+import { RecallDueBar, RecallPrompt, RecallResult } from "./AtlasRecall";
+import { useAtlasRecall } from "./useAtlasRecall";
+import { recallView } from "@/lib/clinical/atlas-recall";
 import { MuscleStudyCard } from "@/components/training/MuscleStudyCard";
 import {
   matchingGroupStructures,
@@ -63,6 +66,8 @@ const CAMERA_VIEWS = [
   { type: "left", label: "Trái" },
   { type: "right", label: "Phải" },
 ] as const;
+
+const NO_STRUCTURES: AtlasStructure[] = [];
 
 function validArea(value?: string | null): AtlasArea {
   return ATLAS_AREAS.find((entry) => entry.id === value)?.id ?? "full";
@@ -135,6 +140,12 @@ export default function Atlas3DExplorer({
   const [shareStatus, setShareStatus] = useState("");
   const [manualShareUrl, setManualShareUrl] = useState("");
   const appliedRoute = useRef<string | null>(null);
+  const recall = useAtlasRecall({
+    structures: manifest?.structures ?? NO_STRUCTURES,
+    area,
+    onShow: showForReview,
+  });
+  const cancelRecall = useEffectEvent(recall.cancel);
 
   useEffect(() => {
     const routeKey = JSON.stringify([
@@ -160,6 +171,7 @@ export default function Atlas3DExplorer({
         searchTimer.current = null;
         searchFocused.current = false;
         appliedRoute.current = routeKey;
+        cancelRecall();
         const nextArea = validArea(initialArea);
         const focusGroup = MUSCLE_GROUP_ATLAS.find(
           (g) => g.id === initialGroup,
@@ -284,7 +296,9 @@ export default function Atlas3DExplorer({
     setSuggestionsOpen(false);
   }
 
+  /** Also ends a question: every caller is the learner moving on to something else. */
   function clearSearchTargets() {
+    recall.cancel();
     cancelSearch();
     searchFocused.current = false;
     setSearchTargetIds(new Set());
@@ -292,6 +306,7 @@ export default function Atlas3DExplorer({
 
   function focusSearchTargets(targets: AtlasStructure[], nextArea: AtlasArea) {
     if (!targets.length) return;
+    recall.cancel();
     cancelSearch();
     searchFocused.current = true;
     setSearchTargetIds(new Set(targets.map((structure) => structure.id)));
@@ -314,6 +329,7 @@ export default function Atlas3DExplorer({
   }
 
   function searchFor(value: string, immediate = false) {
+    recall.cancel();
     cancelSearch();
     setQuery(value);
     setLimit(80);
@@ -335,12 +351,21 @@ export default function Atlas3DExplorer({
   function selectStructure(id: string, origin: "browse" | "search" = "browse") {
     const structure = manifest?.structures.find((entry) => entry.id === id);
     if (!structure) return;
+    // Not for a lookup, nor for a structure whose details are already on screen.
+    if (recall.pick(id, origin === "browse" && id !== selectedId) === "handled") return;
     closeSuggestions(!!searchContainer.current?.contains(document.activeElement));
     if (origin === "search") {
       focusSearchTargets([structure], "full");
       return;
     }
-    clearSearchTargets();
+    openStructure(structure);
+  }
+
+  function openStructure(structure: AtlasStructure) {
+    const { id } = structure;
+    cancelSearch();
+    searchFocused.current = false;
+    setSearchTargetIds(new Set());
     setSelectedId(id);
     setThicknessId((current) => (current === id ? current : null));
     setLayers((current) => ({ ...current, [structure.layer]: true }));
@@ -355,7 +380,22 @@ export default function Atlas3DExplorer({
     sendCommand("focus");
   }
 
+  /** A muscle under review, opened where its answer can be found; null leaves nothing selected. */
+  function showForReview(id: string | null, nextArea: AtlasArea) {
+    if (nextArea !== area) changeArea(nextArea, false);
+    const structure = manifest?.structures.find((entry) => entry.id === id);
+    if (structure) return openStructure(structure);
+    setSelectedId(null);
+    setIsolatedId(null);
+    sendCommand("reset");
+  }
+
   function clearSelection(reframe: boolean) {
+    if (recall.question && recall.question.phase !== "result") {
+      // A tap beside the bone is not an answer. Esc gives up on the question.
+      if (reframe) recall.skip();
+      return;
+    }
     clearSearchTargets();
     setSelectedId(null);
     setThicknessId(null);
@@ -363,8 +403,11 @@ export default function Atlas3DExplorer({
     if (reframe) sendCommand("reset");
   }
 
-  function changeArea(nextArea: AtlasArea) {
-    clearSearchTargets();
+  function changeArea(nextArea: AtlasArea, endsQuestion = true) {
+    if (endsQuestion) recall.cancel();
+    cancelSearch();
+    searchFocused.current = false;
+    setSearchTargetIds(new Set());
     appliedRoute.current = JSON.stringify([nextArea, null, null, retry]);
     window.history.replaceState(
       null,
@@ -500,6 +543,13 @@ export default function Atlas3DExplorer({
   }
 
   const bundle = manifest.bundles[area];
+  const { question } = recall;
+  const asking = question !== null && question.phase !== "result";
+  const view = recallView(
+    question,
+    { layers, hiddenIds, isolatedId, selectedId, searchTargetIds, muscleOpacity, hideNames: false },
+    manifest.structures,
+  );
 
   const structureList = (
     <>
@@ -571,7 +621,11 @@ export default function Atlas3DExplorer({
       className="min-w-0"
       aria-live="polite"
     >
-      {selected ? (
+      {asking ? (
+        <p className="py-2 text-sm leading-6 text-slate">
+          Trả lời câu hỏi trên mô hình, hoặc chọn “Xem luôn”.
+        </p>
+      ) : selected ? (
         <div className="min-w-0 space-y-5 break-words">
           <header>
             <h3 className="text-lg font-semibold tracking-tight text-ink">
@@ -588,6 +642,7 @@ export default function Atlas3DExplorer({
               {sideLabel(selected)}
             </p>
           </header>
+          {question?.item.record.structureIds.includes(selected.id) && <RecallResult recall={recall} />}
           <AtlasGeometryNote structureId={selected.id} />
           <AnatomyEvidenceCard structureId={selected.id} />
           {muscleGroup && (
@@ -722,6 +777,7 @@ export default function Atlas3DExplorer({
           </button>
         </div>
       )}
+      <RecallDueBar recall={recall} />
       <div className="grid min-w-0 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_320px] xl:grid-cols-[minmax(0,1fr)_360px]">
         <div className="min-w-0 space-y-3">
           <div id="atlas-3d-model" tabIndex={-1} className="panel min-w-0 scroll-mt-5">
@@ -948,6 +1004,15 @@ export default function Atlas3DExplorer({
                           {Math.round(muscleOpacity * 100)}%
                         </output>
                       </div>
+                      <label className="flex min-h-10 cursor-pointer items-center gap-2.5 rounded-lg px-2 text-xs font-medium text-ink hover:bg-surface">
+                        <input
+                          type="checkbox"
+                          checked={recall.enabled}
+                          onChange={(event) => recall.setEnabled(event.target.checked)}
+                          className="size-4 accent-cobalt"
+                        />
+                        Hỏi trước khi xem
+                      </label>
                     </div>
                   </details>
                 </div>
@@ -962,19 +1027,15 @@ export default function Atlas3DExplorer({
               <Atlas3DCanvas
                 bundleUrl={bundle.url}
                 structures={manifest.structures}
-                layers={layers}
-                hiddenIds={hiddenIds}
-                isolatedId={isolatedId}
-                selectedId={selectedId}
-                searchTargetIds={searchTargetIds}
-                thicknessId={thicknessId}
-                materialStudy={area === "hip" && materialStudy}
+                {...view}
+                pickBeyondTargets={question !== null}
+                thicknessId={asking ? null : thicknessId}
+                materialStudy={area === "hip" && materialStudy && !asking}
                 showSurfaceLabels={
                   area === "hip" && showSurfaceLabels
                 }
                 studyRetry={studyRetry}
                 onStudyStatus={setStudyStatus}
-                muscleOpacity={muscleOpacity}
                 quality="detailed"
                 presentation={colorMode}
                 learningMode
@@ -1043,6 +1104,7 @@ export default function Atlas3DExplorer({
                 </div>
                 }
               />
+              <RecallPrompt recall={recall} structures={manifest.structures} />
               {searchTargetIds.size > 0 && (
                 <div className="pointer-events-none absolute inset-x-3 top-3 z-10 flex justify-start">
                   <p className="max-w-full rounded-md border border-rule bg-sheet/95 px-2 py-1 text-[11px] leading-5 text-ink">
@@ -1051,7 +1113,7 @@ export default function Atlas3DExplorer({
                   </p>
                 </div>
               )}
-              {thicknessId && selectedVisible && (
+              {thicknessId && selectedVisible && !question && (
                 <div className="absolute inset-x-3 bottom-3 rounded-lg border border-rule bg-sheet/95 p-3 text-xs text-ink">
                   <p className="font-semibold">
                     Độ dày ước lượng · cấu trúc đã chọn
@@ -1071,7 +1133,7 @@ export default function Atlas3DExplorer({
                   </p>
                 </div>
               )}
-              {visibleCount === 0 && (
+              {visibleCount === 0 && !question && (
                 <div
                   className="absolute inset-x-4 bottom-4 rounded-xl border border-rule bg-sheet p-4 text-center text-sm text-slate"
                   role="status"

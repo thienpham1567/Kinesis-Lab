@@ -40,6 +40,10 @@ export type AtlasCanvasProps = {
   projection?: "perspective" | "orthographic";
   learningMode?: boolean;
   showStructureLabels?: boolean;
+  /** During a question: no label, printed or on hover, may name a structure, and the top edge is left free. */
+  hideNames?: boolean;
+  /** Highlighted targets normally take every tap; this leaves the rest of the model tappable. */
+  pickBeyondTargets?: boolean;
   command: CameraCommand;
   onSelect: (id: string) => void;
   /** Click on empty space (reframe false) or Esc on the canvas (reframe true). */

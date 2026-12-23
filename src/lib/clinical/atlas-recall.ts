@@ -14,6 +14,8 @@ export type RecallItem = {
   id: string;
   /** Catalog names of the bones it inserts on; any one is a right answer. Empty: that question is not asked. */
   bones: readonly string[];
+  /** Those bones in words, for the reply; may say more than one tap can. */
+  answer: string;
   /** Can be tapped from outside with every layer showing. */
   findable: boolean;
   subdivisionIds: readonly string[];
@@ -34,15 +36,15 @@ export type RecallQuestion = {
 };
 
 export const RECALL_ITEMS: readonly RecallItem[] = [
-  { id: "supraspinatus", bones: ["Humerus"], findable: false, subdivisionIds: [], videoId: "RaIt79pPfgE" },
-  { id: "infraspinatus", bones: ["Humerus"], findable: true, subdivisionIds: [], videoId: "RaIt79pPfgE" },
-  { id: "subscapularis", bones: ["Humerus"], findable: false, subdivisionIds: [], videoId: "RaIt79pPfgE" },
-  { id: "teres-minor", bones: ["Humerus"], findable: false, subdivisionIds: [], videoId: "RaIt79pPfgE" },
-  { id: "external-oblique", bones: ["Hip bone"], findable: true, subdivisionIds: ["obliques-transversus"], videoId: "vZQTtRrDFmY" },
+  { id: "supraspinatus", bones: ["Humerus"], answer: "xương cánh tay", findable: false, subdivisionIds: [], videoId: "RaIt79pPfgE" },
+  { id: "infraspinatus", bones: ["Humerus"], answer: "xương cánh tay", findable: true, subdivisionIds: [], videoId: "RaIt79pPfgE" },
+  { id: "subscapularis", bones: ["Humerus"], answer: "xương cánh tay", findable: false, subdivisionIds: [], videoId: "RaIt79pPfgE" },
+  { id: "teres-minor", bones: ["Humerus"], answer: "xương cánh tay", findable: false, subdivisionIds: [], videoId: "RaIt79pPfgE" },
+  { id: "external-oblique", bones: ["Hip bone"], answer: "xương chậu", findable: true, subdivisionIds: ["obliques-transversus"], videoId: "vZQTtRrDFmY" },
   // These two end on several ribs or in an aponeurosis: no single bone to tap.
-  { id: "internal-oblique", bones: [], findable: false, subdivisionIds: ["obliques-transversus"], videoId: "vZQTtRrDFmY" },
-  { id: "transversus-abdominis", bones: [], findable: false, subdivisionIds: ["obliques-transversus"], videoId: "vZQTtRrDFmY" },
-  { id: "gluteus-medius", bones: ["Femur"], findable: true, subdivisionIds: ["glute-medius-minimus"], videoId: "RHJwCzzWqhE" },
+  { id: "internal-oblique", bones: [], answer: "", findable: false, subdivisionIds: ["obliques-transversus"], videoId: "vZQTtRrDFmY" },
+  { id: "transversus-abdominis", bones: [], answer: "", findable: false, subdivisionIds: ["obliques-transversus"], videoId: "vZQTtRrDFmY" },
+  { id: "gluteus-medius", bones: ["Femur"], answer: "xương đùi", findable: true, subdivisionIds: ["glute-medius-minimus"], videoId: "RHJwCzzWqhE" },
 ];
 
 const muscles = new Map<string, RecallMuscle>();
@@ -133,15 +135,17 @@ export function recallView(
 ): RecallView {
   if (!question) return base;
   const { item, kind, phase, correct } = question;
+  // Shown through whatever covers it: a muscle under review was not picked by eye.
+  const marked = base.selectedId ? { ...base, searchTargetIds: new Set([base.selectedId]) } : base;
   if (phase === "result") {
-    if (kind !== "insertion" || correct === null || !base.selectedId) return base;
+    if (kind !== "insertion" || correct === null || !base.selectedId) return marked;
     const side = structures.find((structure) => structure.id === base.selectedId)?.side;
     const bones = structures.filter(
       (structure) => isAnswerBone(item, structure) && (!side || !structure.side || structure.side === side),
     );
     return { ...base, searchTargetIds: new Set([base.selectedId, ...bones.map((bone) => bone.id)]) };
   }
-  if (kind === "action") return { ...base, hideNames: true };
+  if (kind === "action") return { ...marked, hideNames: true };
   const asked = new Set(item.record.structureIds);
   const open = { ...base, isolatedId: null, searchTargetIds: new Set<string>(), muscleOpacity: 1, hideNames: true };
   // Muscles normally cover the bones, so only the one in question stays.

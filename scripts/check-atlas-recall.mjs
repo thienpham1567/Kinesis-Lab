@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { NATIVE, recallHook } from "./lib/atlas-explorer-harness.mjs";
+import { atlasExplorer, NATIVE, nodes, recallHook } from "./lib/atlas-explorer-harness.mjs";
 import { createAppLoader } from "./lib/load-app-module.mjs";
 
 const plain = (value) => JSON.parse(JSON.stringify(value));
@@ -142,6 +142,9 @@ test("a bone question uncovers the bones and hides names, and the learner's laye
   assert.equal(done.hiddenIds, base.hiddenIds);
   assert.equal(done.hideNames, false);
   assert.deepEqual([...done.searchTargetIds].sort(), [base.selectedId, one("Femur").id].sort());
+  const recalling = recallView(ask("gluteus-medius", "action"), base, structures);
+  assert.equal(recalling.hiddenIds, base.hiddenIds);
+  assert.deepEqual([...recalling.searchTargetIds], [base.selectedId], "shown through what covers it");
   const finding = recallView(ask("infraspinatus", "find", "review"), base, structures);
   assert.equal(finding.selectedId, null);
   assert.equal(finding.hiddenIds.size, 0);
@@ -335,4 +338,77 @@ test("sync sends the code encoded, merges with newer local answers, and survives
     assert.equal(saved(failed.storage)["gluteus-medius"].streak, 1);
     assert.equal(failed.storage["vietsub-code"], code);
   }
+});
+
+const canvas = (tree) => tree.find((node) => node.type === "Atlas3DCanvas").props;
+const has = (tree, type) => tree.some((node) => node.type === type);
+const texts = (tree) => tree.flatMap((node) => [node.props.children].flat()).filter((child) => typeof child === "string").join(" ");
+/** Panels are passed as props, not children. */
+const panel = (tree) => nodes(tree.find((node) => node.type === "AtlasLearningInspector").props.knowledge);
+
+test("tapping a muscle in Atlas asks before the panel tells", async () => {
+  const { render } = await atlasExplorer();
+  canvas(render()).onSelect(medius);
+  let tree = render();
+  assert.equal(canvas(tree).selectedId, medius);
+  assert.equal(canvas(tree).hideNames, true);
+  assert.ok(canvas(tree).hiddenIds.size > 100);
+  assert.ok(!has(panel(tree), "MuscleStudyCard"));
+  assert.match(texts(panel(tree)), /Trả lời câu hỏi trên mô hình/);
+  canvas(tree).onClear(false);
+  assert.equal(canvas(render()).hideNames, true, "a tap beside the bone changes nothing");
+  canvas(render()).onSelect(femur);
+  tree = render();
+  assert.equal(canvas(tree).selectedId, medius);
+  assert.equal(canvas(tree).hiddenIds.size, 0);
+  assert.ok(canvas(tree).searchTargetIds.has(femur));
+  assert.equal(canvas(tree).pickBeyondTargets, true);
+  assert.ok(has(panel(tree), "RecallResult") && has(panel(tree), "MuscleStudyCard"));
+});
+
+test("moving on in any way ends the question and gives the whole model back", async () => {
+  const ways = {
+    search: (tree) => tree.find((node) => node.props.id === "atlas-structure-search").props.onChange({ target: { value: "deltoid" } }),
+    area: (tree) => tree.find((node) => node.props.id === "atlas-learning-area").props.onChange({ target: { value: "upper" } }),
+    step: (tree) => tree.find((node) => node.type === "button" && /tab-button/.test(node.props.className ?? "")).props.onClick(),
+    escape: (tree) => canvas(tree).onClear(true),
+  };
+  for (const [name, leave] of Object.entries(ways)) {
+    const { render, storage } = await atlasExplorer();
+    canvas(render()).onSelect(medius);
+    assert.equal(canvas(render()).hideNames, true, name);
+    leave(render());
+    const after = canvas(render());
+    assert.equal(after.hideNames, false, name);
+    assert.equal(after.hiddenIds.size, 0, name);
+    assert.equal(storage["atlas-recall"], undefined, name);
+  }
+});
+
+test("a link to a muscle or a search suggestion opens it without asking", async () => {
+  const linked = await atlasExplorer({ structure: medius });
+  assert.equal(canvas(linked.render()).selectedId, medius);
+  canvas(linked.render()).onSelect(medius);
+  assert.equal(canvas(linked.render()).hideNames, false, "its details are already on screen");
+  const { render } = await atlasExplorer();
+  render().find((node) => node.props.id === "atlas-structure-search").props.onChange({ target: { value: "Oblique" } });
+  nodes(render().find((node) => node.props["aria-label"] === "Gợi ý tìm kiếm cấu trúc"))
+    .find((node) => node.type === "button" && node.props["aria-pressed"] === false).props.onClick();
+  assert.ok(canvas(render()).selectedId);
+  assert.equal(canvas(render()).hideNames, false);
+});
+
+test("reviewing where a muscle is opens the right region with nothing selected, and a right tap selects it", async () => {
+  const { render, location } = await atlasExplorer({ storage: { "atlas-recall": JSON.stringify(past("infraspinatus", 3, "find")) } });
+  render().find((node) => node.type === "RecallDueBar").props.recall.startReview();
+  let tree = render();
+  assert.equal(location.searchParams.get("area"), "upper");
+  assert.equal(canvas(tree).selectedId, null);
+  assert.equal(canvas(tree).hideNames, true);
+  const id = one("Infraspinatus muscle").id;
+  canvas(tree).onSelect(id);
+  tree = render();
+  assert.equal(canvas(tree).selectedId, id);
+  assert.equal(canvas(tree).hideNames, false);
+  assert.ok(has(panel(tree), "RecallResult"));
 });

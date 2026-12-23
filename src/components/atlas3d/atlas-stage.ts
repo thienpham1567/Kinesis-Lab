@@ -214,7 +214,7 @@ export class AtlasStage {
       const bounds = this.host.getBoundingClientRect();
       this.labels.update(
         this.props.selectedId,
-        this.props.showSurfaceLabels,
+        this.props.showSurfaceLabels && !this.props.hideNames,
         this.meshes,
         this.camera,
         bounds.width,
@@ -223,7 +223,7 @@ export class AtlasStage {
       this.callouts.update(
         (!!this.props.learningMode ||
           !!this.props.searchTargetIds?.size ||
-          !!this.props.selectedId) && !!this.props.showStructureLabels,
+          !!this.props.selectedId) && !!this.props.showStructureLabels && !this.props.hideNames,
         this.props.selectedId,
         this.props.structures,
         this.meshes,
@@ -429,7 +429,7 @@ export class AtlasStage {
       // The selected structure already carries a callout with the same name.
       this.hoverLabel.classList.toggle(
         "hidden",
-        structure.id === this.props.selectedId,
+        !!this.props.hideNames || structure.id === this.props.selectedId,
       );
     });
   }
@@ -470,7 +470,7 @@ export class AtlasStage {
     );
     const candidates = [...this.meshes.values()]
       .flat()
-      .filter((mesh) => mesh.visible && (!this.props.searchTargetIds?.size || this.props.searchTargetIds.has(mesh.userData.structureId)));
+      .filter((mesh) => mesh.visible && (this.props.pickBeyondTargets || !this.props.searchTargetIds?.size || this.props.searchTargetIds.has(mesh.userData.structureId)));
     return ray.intersectObjects(candidates, false)[0];
   }
   private surfaceDoubleClick = (event: MouseEvent) => {
@@ -718,6 +718,9 @@ export class AtlasStage {
       const focusIds = this.props.searchTargetIds?.size ? [...this.props.searchTargetIds] : [this.props.selectedId];
       for (const id of focusIds)
         for (const mesh of this.meshes.get(id) ?? []) if (mesh.visible) box.expandByObject(mesh);
+      // During a question the bones around the muscle are the answers.
+      if (this.props.hideNames && !box.isEmpty())
+        box.expandByScalar(Math.max(...box.getSize(new THREE.Vector3()).toArray()) * 0.3);
     } else {
       // Fit the visible geometry; use regional bounds only when every layer is off.
       for (const [id, meshes] of this.meshes) {
@@ -727,6 +730,8 @@ export class AtlasStage {
       if (box.isEmpty()) box.setFromObject(this.root);
     }
     if (box.isEmpty()) return;
+    // The question lies over the top of the stage: keep the model clear of it.
+    if (this.props.hideNames) box.max.y += (box.max.y - box.min.y) * 0.3;
     const center = box.getCenter(new THREE.Vector3());
     const size = box.getSize(new THREE.Vector3());
     const radius = Math.max(size.length() / 2, 0.015);

@@ -1,6 +1,34 @@
-import { getStructureAnatomyEvidence } from "@/lib/clinical/structure-anatomy-evidence";
+import {
+  getStructureAnatomyEvidence,
+  type StructureAnatomyClaim,
+  type StructureAnatomyEvidence,
+} from "@/lib/clinical/structure-anatomy-evidence";
 
 const dateLabel = (date: string) => date.split("-").reverse().join("/");
+
+/** A sourced statement with its numbered links, in the order the record lists its sources. */
+export function ClaimText({ record, claim }: { record: StructureAnatomyEvidence; claim: StructureAnatomyClaim }) {
+  return (
+    <>
+      {claim.text}{" "}
+      {claim.sourceIds.map((id) => {
+        const number = record.sources.findIndex((source) => source.id === id) + 1;
+        return (
+          <a
+            key={id}
+            href={record.sources[number - 1].url}
+            target="_blank"
+            rel="noreferrer"
+            className="ml-0.5 inline-flex min-h-6 min-w-6 items-center justify-center font-mono text-cobalt underline underline-offset-2"
+            aria-label={"Nguồn " + number + " cho " + claim.label}
+          >
+            [{number}]
+          </a>
+        );
+      })}
+    </>
+  );
+}
 
 export default function AnatomyEvidenceCard({
   structureId,
@@ -24,19 +52,7 @@ export default function AnatomyEvidenceCard({
           <div key={fact.id}>
             <dt className="font-semibold text-ink">{fact.label}</dt>
             <dd className="text-slate">
-              {fact.text}{" "}
-              {fact.sourceIds.map((id) => (
-                <a
-                  key={id}
-                  href={sources.get(id)!.url}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="ml-0.5 inline-flex min-h-6 min-w-6 items-center justify-center font-mono text-cobalt underline underline-offset-2"
-                  aria-label={"Nguồn " + numbers.get(id) + " cho " + fact.label}
-                >
-                  [{numbers.get(id)}]
-                </a>
-              ))}
+              <ClaimText record={record} claim={fact} />
             </dd>
           </div>
         ))}
