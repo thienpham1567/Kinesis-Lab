@@ -36,7 +36,17 @@ const recallFamilies = [
   ["brachioradialis", "Musculus brachioradialis", "Brachioradialis muscle"],
   ["triceps-brachii", "Musculus triceps brachii", "Long head of triceps brachii", "Lateral head of triceps brachii", "Medial head of triceps brachii"],
   ["rectus-abdominis", "Musculus rectus abdominis", "Rectus abdominis muscle"],
-  // more
+  ["gluteus-maximus", "Musculus gluteus maximus", "Gluteus maximus muscle"],
+  ["gluteus-minimus", "Musculus gluteus minimus", "Gluteus minimus muscle"],
+  ["rectus-femoris", "Musculus rectus femoris", "Rectus femoris muscle"],
+  ["vasti", "Musculi vasti", "Vastus lateralis muscle", "Vastus intermedius muscle", "Vastus medialis muscle"],
+  ["hip-adductors", "Musculi adductores longus, brevis et magnus", "Adductor longus", "Adductor brevis", "Adductor magnus"],
+  ["gracilis", "Musculus gracilis", "Gracilis muscle"],
+  ["medial-hamstrings", "Musculus semitendinosus et musculus semimembranosus", "Semitendinosus muscle", "Semimembranosus muscle"],
+  ["biceps-femoris", "Musculus biceps femoris", "Long head of biceps femoris", "Short head of biceps femoris"],
+  ["gastrocnemius", "Musculus gastrocnemius", "Lateral head of gastrocnemius", "Medial head of gastrocnemius"],
+  ["soleus", "Musculus soleus", "Soleus muscle"],
+  ["tibialis-anterior", "Musculus tibialis anterior", "Tibialis anterior muscle"],
 ].map(([id, latin, ...names]) => [id, latin, ...names.flatMap((name) => manifest.structures
   .filter((item) => item.layer === "muscle" && item.english === name)
   .sort((a, b) => Number(a.side === "right") - Number(b.side === "right")).map((item) => item.id))]);

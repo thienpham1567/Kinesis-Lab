@@ -61,7 +61,22 @@ const LOYOLA_PAGES: Readonly<Record<string, string>> = {
   brds: "Brachioradialis",
   tric: "Triceps",
   reca: "Rectus abdominis",
-  // end of pages
+  glmx: "Gluteus maximus",
+  glmn: "Gluteus minimus",
+  recf: "Rectus femoris",
+  vasl: "Vastus lateralis",
+  vasm: "Vastus medialis",
+  vasi: "Vastus intermedius",
+  adlg: "Adductor longus",
+  adbr: "Adductor brevis",
+  admg: "Adductor magnus",
+  grac: "Gracilis",
+  semt: "Semitendinosus",
+  semm: "Semimembranosus",
+  bfem: "Biceps femoris",
+  gast: "Gastrocnemius",
+  sole: "Soleus",
+  tiba: "Tibialis anterior",
 };
 
 const SOURCES: Readonly<Record<string, StructureAnatomySource>> = {
@@ -169,6 +184,13 @@ const SOURCES: Readonly<Record<string, StructureAnatomySource>> = {
     url: "https://openstax.org/books/anatomy-and-physiology-2e/pages/11-5-muscles-of-the-pectoral-girdle-and-upper-limbs",
     checkedAt: RECALL_CHECKED_AT,
     access: "Public HTML: running text on the pectoral girdle, humerus and forearm muscles. Position only; tables and figures not used.",
+  },
+  openstaxLowerLimb: {
+    id: "openstaxLowerLimb",
+    title: "OpenStax Anatomy and Physiology 2e §11.6",
+    url: "https://openstax.org/books/anatomy-and-physiology-2e/pages/11-6-appendicular-muscles-of-the-pelvic-girdle-and-lower-limbs",
+    checkedAt: RECALL_CHECKED_AT,
+    access: "Public HTML: running text on the gluteal group and the thigh and leg compartments. Position only; tables and figures not used.",
   },
   ...Object.fromEntries(Object.entries(LOYOLA_PAGES).map(([page, title]) => [`loyola:${page}`, {
     id: `loyola:${page}`,
@@ -674,6 +696,141 @@ export const STRUCTURE_ANATOMY_EVIDENCE: readonly StructureAnatomyEvidence[] = [
   ], [
     "TTUHSC chỉ nêu gấp thân; vai trò thở ra và áp lực ổ bụng theo Loyola.",
     "OpenStax §11.4 chỉ hỗ trợ vị trí; không dùng các hàng bám cơ rút gọn trong Bảng 11.6.",
+  ]),
+  muscle("gluteus-maximus", "Cơ mông lớn", "Musculus gluteus maximus", [
+    "za-db4c9d48439b", "za-98e8733790d1", // Gluteus maximus muscle
+  ], [
+    ["Cơ lớn nhất của nhóm mông, nằm nông hơn cơ mông nhỡ.", "openstaxLowerLimb"],
+    ["Vùng xương chậu phía sau đường mông sau, mặt sau xương cùng và xương cụt, dây chằng cùng–củ.", "loyola:glmx", "ttuhscRecall"],
+    ["Phần lớn cơ đi vào dải chậu–chày; phần dưới và sâu bám lồi củ cơ mông xương đùi.", "loyola:glmx", "ttuhscRecall"],
+    ["Thần kinh mông dưới.", "loyola:glmx", "ttuhscRecall"],
+    ["Duỗi và xoay ngoài đùi tại khớp háng.", "loyola:glmx", "ttuhscRecall"],
+  ], [
+    "Loyola ước khoảng ba phần tư cơ vào dải chậu–chày; mô tả không dùng tỷ lệ này như số đo cá nhân.",
+    "Vai trò giữ gối duỗi qua dải chậu–chày chỉ thấy ở Loyola nên không đưa vào mô tả cốt lõi.",
+  ]),
+  muscle("gluteus-minimus", "Cơ mông bé", "Musculus gluteus minimus", [
+    "za-021b26190ea6", "za-5b406d40c187", // Gluteus minimus muscle
+  ], [
+    ["Cơ nhỏ nhất trong ba cơ mông, nằm sâu hơn cơ mông nhỡ.", "openstaxLowerLimb"],
+    ["Mặt ngoài cánh chậu, giữa đường mông trước và đường mông dưới.", "loyola:glmn", "ttuhscRecall"],
+    ["Mặt trước mấu chuyển lớn xương đùi.", "loyola:glmn"],
+    ["Thần kinh mông trên.", "loyola:glmn", "ttuhscRecall"],
+    ["Dạng và xoay trong đùi tại khớp háng.", "loyola:glmn", "ttuhscRecall"],
+  ], [
+    "Loyola gọi đường mông trước là đường mông giữa.",
+    "TTUHSC chỉ nêu mấu chuyển lớn; phần mặt trước theo Loyola.",
+  ]),
+  muscle("rectus-femoris", "Cơ thẳng đùi", "Musculus rectus femoris", [
+    "za-1ad68c891597", "za-fc1ad71e9ef5", // Rectus femoris muscle
+  ], [
+    ["Cơ ở mặt trước đùi, thuộc nhóm cơ tứ đầu đùi, nằm nông hơn cơ rộng giữa.", "openstaxLowerLimb"],
+    ["Đầu thẳng: gai chậu trước dưới. Đầu quặt: xương chậu ngay phía trên ổ cối.", "loyola:recf", "ttuhscRecall"],
+    ["Xương bánh chè qua gân cơ tứ đầu, tiếp nối bằng dây chằng bánh chè tới lồi củ chày.", "loyola:recf", "ttuhscRecall"],
+    ["Thần kinh đùi.", "loyola:recf", "ttuhscRecall"],
+    ["Duỗi gối và gấp đùi tại khớp háng.", "loyola:recf", "ttuhscRecall"],
+  ], [
+    "Chỉ Loyola nêu rễ L3–L4; mô tả chỉ nêu tên thần kinh.",
+  ]),
+  muscle("vasti", "Nhóm cơ rộng của cơ tứ đầu đùi", "Musculi vasti", [
+    "za-02106c69e942", "za-5657d251c018", // Vastus lateralis muscle
+    "za-29c1c959ded6", "za-8459e75e32bc", // Vastus intermedius muscle
+    "za-5af4352e248a", "za-c1d5b9fd34ee", // Vastus medialis muscle
+  ], [
+    ["Cơ rộng ngoài ở mặt ngoài đùi, cơ rộng trong ở mặt trong, cơ rộng giữa nằm giữa hai cơ này và sâu hơn cơ thẳng đùi.", "openstaxLowerLimb"],
+    ["Cơ rộng ngoài: phía ngoài đường ráp xương đùi. Cơ rộng trong: phía trong đường ráp. Cơ rộng giữa: mặt trước và mặt ngoài thân xương đùi.", "loyola:vasl", "loyola:vasm", "loyola:vasi", "ttuhscRecall"],
+    ["Xương bánh chè qua gân cơ tứ đầu, tiếp nối bằng dây chằng bánh chè tới lồi củ chày.", "loyola:vasl", "loyola:vasm", "loyola:vasi"],
+    ["Thần kinh đùi.", "loyola:vasl", "loyola:vasm", "loyola:vasi", "ttuhscRecall"],
+    ["Duỗi gối.", "loyola:vasl", "loyola:vasm", "loyola:vasi", "ttuhscRecall"],
+  ], [
+    "TTUHSC chỉ nêu bám tận tới xương bánh chè và mạc giữ; phần tiếp nối tới lồi củ chày theo Loyola và OpenStax §11.6.",
+    "Hàng cơ rộng ngoài của TTUHSC ghi mạc giữ bánh chè phía trong; mô tả không dùng chi tiết này.",
+  ]),
+  muscle("hip-adductors", "Cơ khép dài, khép ngắn và khép lớn", "Musculi adductores longus, brevis et magnus", [
+    "za-0f672365ac7a", "za-ec80bdf0e3a9", // Adductor longus
+    "za-712c14ff27e7", "za-aedcebca63c8", // Adductor brevis
+    "za-9b14ad7808bb", "za-4f5ac4fa86d6", // Adductor magnus
+  ], [
+    ["Nhóm cơ ở khoang trong của đùi.", "openstaxLowerLimb"],
+    ["Cơ khép dài và khép ngắn: xương mu. Cơ khép lớn: ngành ngồi–mu và ụ ngồi.", "loyola:adlg", "loyola:adbr", "loyola:admg", "ttuhscRecall"],
+    ["Đường ráp xương đùi; phần hamstrings của cơ khép lớn bám củ cơ khép xương đùi.", "loyola:adlg", "loyola:adbr", "loyola:admg", "ttuhscRecall"],
+    ["Thần kinh bịt; phần hamstrings của cơ khép lớn do phần chày của thần kinh ngồi.", "loyola:adlg", "loyola:adbr", "loyola:admg", "ttuhscRecall"],
+    ["Khép đùi tại khớp háng; phần hamstrings của cơ khép lớn còn duỗi đùi.", "loyola:adlg", "loyola:adbr", "loyola:admg", "ttuhscRecall"],
+  ], [
+    "Các nguồn khác nhau về chiều xoay đùi, OpenStax nêu chiều xoay tùy vị trí bàn chân; mô tả không gán một chiều xoay.",
+    "Động tác gấp đùi chỉ thấy ở TTUHSC và một phần ở OpenStax nên không đưa vào mô tả cốt lõi.",
+  ]),
+  muscle("gracilis", "Cơ thon", "Musculus gracilis", [
+    "za-a88fde0fa128", "za-5c744deccf6d", // Gracilis muscle
+  ], [
+    ["Cơ dài hình dải ở khoang trong của đùi.", "openstaxLowerLimb"],
+    ["Ngành dưới xương mu và vùng ngành ngồi–mu kế cận.", "loyola:grac", "ttuhscRecall"],
+    ["Phần trên mặt trong thân xương chày, trong nhóm gân chân ngỗng.", "loyola:grac", "ttuhscRecall"],
+    ["Nhánh trước thần kinh bịt.", "loyola:grac", "ttuhscRecall"],
+    ["Khép đùi, gấp gối và xoay trong cẳng chân khi gối gấp.", "loyola:grac"],
+  ], [
+    "TTUHSC nêu gấp và xoay trong đùi; động tác xoay trong khi gối gấp theo Loyola.",
+    "Loyola nêu ngành ngồi–mu, TTUHSC nêu khớp mu và ngành dưới xương mu; mô tả giữ vùng chung.",
+  ]),
+  muscle("medial-hamstrings", "Cơ bán gân và cơ bán màng", "Musculus semitendinosus et musculus semimembranosus", [
+    "za-bf84fa47e064", "za-f75c91427175", // Semitendinosus muscle
+    "za-f3b2f018a174", "za-5e4bf6073f87", // Semimembranosus muscle
+  ], [
+    ["Hai cơ của nhóm cơ đùi sau (hamstrings) ở khoang sau của đùi.", "openstaxLowerLimb"],
+    ["Ụ ngồi.", "loyola:semt", "loyola:semm", "ttuhscRecall"],
+    ["Cơ bán gân: phần trên mặt trong thân xương chày. Cơ bán màng: lồi cầu trong xương chày.", "loyola:semt", "loyola:semm", "ttuhscRecall"],
+    ["Phần chày của thần kinh ngồi.", "loyola:semt", "loyola:semm", "ttuhscRecall"],
+    ["Gấp gối và duỗi đùi tại khớp háng; xoay trong cẳng chân.", "loyola:semt", "loyola:semm"],
+  ], [
+    "Hai nguồn mô tả khác nhau về góc bám trên ụ ngồi; mô tả chỉ ghi ụ ngồi.",
+    "TTUHSC không nêu xoay trong; động tác này theo Loyola.",
+  ]),
+  muscle("biceps-femoris", "Cơ nhị đầu đùi", "Musculus biceps femoris", [
+    "za-4c03c18e26d3", "za-abed6255478a", // Long head of biceps femoris
+    "za-8545551153bb", "za-584140037c07", // Short head of biceps femoris
+  ], [
+    ["Cơ của nhóm cơ đùi sau (hamstrings) ở khoang sau của đùi.", "openstaxLowerLimb"],
+    ["Đầu dài: ụ ngồi. Đầu ngắn: đường ráp xương đùi.", "loyola:bfem", "ttuhscRecall"],
+    ["Chỏm xương mác, một phần tới lồi cầu ngoài xương chày.", "loyola:bfem", "ttuhscRecall"],
+    ["Đầu dài: phần chày của thần kinh ngồi. Đầu ngắn: phần mác chung của thần kinh ngồi.", "loyola:bfem", "ttuhscRecall"],
+    ["Gấp gối và xoay ngoài cẳng chân; đầu dài còn duỗi đùi tại khớp háng.", "loyola:bfem"],
+  ], [
+    "TTUHSC không nêu xoay ngoài và không tách vai trò duỗi đùi cho đầu dài; hai chi tiết này theo Loyola.",
+  ]),
+  muscle("gastrocnemius", "Cơ bụng chân", "Musculus gastrocnemius", [
+    "za-653a39515c39", "za-086ab68959e8", // Lateral head of gastrocnemius
+    "za-a5d8eb10a862", "za-870e0dfdb503", // Medial head of gastrocnemius
+  ], [
+    ["Cơ nông nhất ở khoang sau cẳng chân.", "openstaxLowerLimb"],
+    ["Mặt sau đầu dưới xương đùi, ở vùng lồi cầu ngoài và lồi cầu trong.", "loyola:gast", "ttuhscRecall"],
+    ["Mặt sau xương gót qua gân gót (gân Achilles).", "loyola:gast", "ttuhscRecall"],
+    ["Thần kinh chày.", "loyola:gast", "ttuhscRecall"],
+    ["Gấp gan chân và góp phần gấp gối.", "loyola:gast", "ttuhscRecall"],
+  ], [
+    "Chỉ Loyola nêu rễ S1–S2; mô tả chỉ nêu tên thần kinh.",
+  ]),
+  muscle("soleus", "Cơ dép", "Musculus soleus", [
+    "za-d82b0f2604b2", "za-b922e9cb9d40", // Soleus muscle
+  ], [
+    ["Cơ rộng và dẹt, nằm sâu hơn cơ bụng chân.", "openstaxLowerLimb"],
+    ["Đường cơ dép ở mặt sau xương chày và phần trên mặt sau xương mác.", "loyola:sole", "ttuhscRecall"],
+    ["Mặt sau xương gót qua gân gót (gân Achilles).", "loyola:sole", "ttuhscRecall"],
+    ["Thần kinh chày.", "loyola:sole", "ttuhscRecall"],
+    ["Gấp gan chân.", "loyola:sole", "ttuhscRecall"],
+  ], [
+    "Chỉ Loyola nêu rễ S1–S2; mô tả chỉ nêu tên thần kinh.",
+  ]),
+  muscle("tibialis-anterior", "Cơ chày trước", "Musculus tibialis anterior", [
+    "za-46efa603e87c", "za-60d4548da007", // Tibialis anterior muscle
+  ], [
+    ["Cơ dài và dày ở khoang trước cẳng chân, nằm dọc mặt ngoài xương chày.", "openstaxLowerLimb"],
+    ["Nửa trên mặt ngoài xương chày.", "loyola:tiba", "ttuhscRecall"],
+    ["Xương chêm trong và nền xương đốt bàn chân I.", "loyola:tiba", "ttuhscRecall"],
+    ["Thần kinh mác sâu.", "loyola:tiba", "ttuhscRecall"],
+    ["Gấp mu chân và nghiêng trong bàn chân.", "loyola:tiba", "ttuhscRecall"],
+  ], [
+    "Loyola gọi động tác nâng bàn chân là duỗi, TTUHSC gọi là gấp mu; mô tả dùng gấp mu chân.",
+    "Loyola nêu thêm màng gian cốt, TTUHSC nêu thêm lồi cầu ngoài xương chày; mô tả giữ vùng chung.",
   ]),
 ];
 

@@ -34,7 +34,7 @@ const manifest = load("public/anatomy/3d/manifest.json");
 const audit = load("src/lib/clinical/catalog-evidence.json");
 const domains = [
   ["anatomy", load("src/lib/clinical/anatomy-atlas.ts").ANATOMY_REGIONS, 8],
-  ["structure", load("src/lib/clinical/structure-anatomy-evidence.ts").STRUCTURE_ANATOMY_FAMILIES, 20],
+  ["structure", load("src/lib/clinical/structure-anatomy-evidence.ts").STRUCTURE_ANATOMY_FAMILIES, 31],
   ["muscle", load("src/lib/clinical/muscle-hypertrophy-atlas.ts").MUSCLE_GROUP_ATLAS, 11],
   ["exercise", load("src/lib/clinical/muscle-hypertrophy-atlas.ts").HYPERTROPHY_EXERCISES, 13],
   ["trigger", load("src/lib/clinical/trigger-point-atlas.ts").TRIGGER_POINT_MUSCLES, 10],
@@ -51,7 +51,8 @@ for (const [domain, records, count] of domains) {
   recordIds.forEach((id) => expected.add(id));
 }
 const individualFamilies = ["external-oblique", "gluteus-medius", "infraspinatus", "internal-oblique", "subscapularis", "supraspinatus", "teres-minor", "transversus-abdominis",
-  "pectoralis-major", "deltoid", "latissimus-dorsi", "teres-major", "trapezius", "rhomboids", "erector-spinae", "biceps-brachii", "brachialis", "brachioradialis", "triceps-brachii", "rectus-abdominis"].sort();
+  "pectoralis-major", "deltoid", "latissimus-dorsi", "teres-major", "trapezius", "rhomboids", "erector-spinae", "biceps-brachii", "brachialis", "brachioradialis", "triceps-brachii", "rectus-abdominis",
+  "gluteus-maximus", "gluteus-minimus", "rectus-femoris", "vasti", "hip-adductors", "gracilis", "medial-hamstrings", "biceps-femoris", "gastrocnemius", "soleus", "tibialis-anterior"].sort();
 assert.deepEqual(Array.from(EVIDENCE_INDEX.filter((entry) => entry.domain === "structure"), (entry) => entry.id).sort(), individualFamilies.map((id) => `structure:${id}`));
 assert.equal(EVIDENCE_INDEX.length, expected.size);
 assert.equal(new Set(EVIDENCE_INDEX.map((entry) => entry.id)).size, expected.size);
@@ -107,6 +108,8 @@ for (const [query, id] of [["Internal Oblique", "internal-oblique"], ["Transvers
   for (const claim of individual.evidence.supportedClaims) assert.ok(context.includes(claim), `${id}: a supported claim was omitted`);
   assert.ok(selected.every((entry) => entry.domain !== "catalog"));
 }
+for (const [query, id] of [["cơ thang làm gì", "trapezius"], ["cơ thẳng đùi làm gì", "rectus-femoris"], ["cơ tròn lớn", "teres-major"]])
+  assert.ok(selectCuratedEvidence(query).some((entry) => entry.id === `structure:${id}`), `${query}: accents must separate look-alike names`);
 for (const limit of [-5, 0, 1, 2, 6, 1000, NaN, Infinity]) {
   const selected = selectCuratedEvidence("ROM gối vai cơ gluteus medius thuốc insulin", limit);
   assert.ok(selected.length <= 6);

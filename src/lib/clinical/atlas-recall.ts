@@ -58,6 +58,17 @@ export const RECALL_ITEMS: readonly RecallItem[] = [
   { id: "brachioradialis", bones: ["Radius"], answer: "xương quay", findable: true, subdivisionIds: ["brachialis-brachioradialis"], videoId: "7F4dHDwwvhQ" },
   { id: "triceps-brachii", bones: ["Ulna"], answer: "xương trụ", findable: true, subdivisionIds: ["triceps-long", "triceps-lateral-medial"], videoId: "Os2zuEuGCIw" },
   { id: "rectus-abdominis", bones: ["Xiphoid process", "Costal cartilage of fifth rib", "Costal cartilage of sixth rib", "Costal cartilage of seventh rib"], answer: "mỏm mũi kiếm xương ức và sụn sườn 5–7", findable: true, subdivisionIds: ["rectus-upper-lower"], videoId: "vZQTtRrDFmY" },
+  { id: "gluteus-maximus", bones: ["Femur"], answer: "xương đùi; phần lớn cơ đi vào dải chậu–chày", findable: true, subdivisionIds: ["glute-maximus"], videoId: "RHJwCzzWqhE" },
+  { id: "gluteus-minimus", bones: ["Femur"], answer: "xương đùi", findable: false, subdivisionIds: ["glute-medius-minimus"], videoId: "RHJwCzzWqhE" },
+  { id: "rectus-femoris", bones: ["Patella", "Tibia"], answer: "xương bánh chè, tiếp nối tới xương chày", findable: true, subdivisionIds: ["quad-rectus-femoris"], videoId: "8trLEtQYDGw" },
+  { id: "vasti", bones: ["Patella", "Tibia"], answer: "xương bánh chè, tiếp nối tới xương chày", findable: true, subdivisionIds: ["quad-vastus"], videoId: "8trLEtQYDGw" },
+  { id: "hip-adductors", bones: ["Femur"], answer: "xương đùi", findable: true, subdivisionIds: ["adductors-inner-thigh"], videoId: "MjPAPTJdxa8" },
+  { id: "gracilis", bones: ["Tibia"], answer: "xương chày", findable: true, subdivisionIds: ["adductors-inner-thigh"], videoId: "MjPAPTJdxa8" },
+  { id: "medial-hamstrings", bones: ["Tibia"], answer: "xương chày", findable: true, subdivisionIds: ["hamstring-biarticular"], videoId: "PAMWumkerRA" },
+  { id: "biceps-femoris", bones: ["Fibula", "Tibia"], answer: "xương mác, một phần tới xương chày", findable: true, subdivisionIds: ["hamstring-biarticular", "hamstring-short-head"], videoId: "PAMWumkerRA" },
+  { id: "gastrocnemius", bones: ["Calcaneus"], answer: "xương gót", findable: true, subdivisionIds: ["gastrocnemius"], videoId: "F1J0HbV2n5s" },
+  { id: "soleus", bones: ["Calcaneus"], answer: "xương gót", findable: true, subdivisionIds: ["soleus-tibialis"], videoId: "F1J0HbV2n5s" },
+  { id: "tibialis-anterior", bones: ["Medial cuneiform bone", "First metatarsal bone"], answer: "xương chêm trong và xương đốt bàn chân I", findable: true, subdivisionIds: ["soleus-tibialis"], videoId: "83_ctEOFkhM" },
 ];
 
 const muscles = new Map<string, RecallMuscle>();

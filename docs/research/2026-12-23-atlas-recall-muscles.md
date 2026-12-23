@@ -38,3 +38,21 @@ Bảng của trường đại học và giáo trình là nguồn giảng dạy, 
 | Cơ cánh tay quay (`brachioradialis`) | `brds.htm` | Loyola nêu rễ C5–C6, TTUHSC không nêu rễ; mô tả chỉ nêu tên thần kinh. |
 | Cơ tam đầu cánh tay (`triceps-brachii`) | `tric.htm` | Vai trò của đầu dài tại khớp vai khác nhau: Loyola nêu giữ vững khớp, TTUHSC nêu duỗi và khép cánh tay; mô tả chỉ ghi phần chung. |
 | Cơ thẳng bụng (`rectus-abdominis`) | `reca.htm` | TTUHSC chỉ nêu gấp thân; vai trò thở ra và áp lực ổ bụng theo Loyola. OpenStax §11.4 chỉ hỗ trợ vị trí; không dùng các hàng bám cơ rút gọn trong Bảng 11.6. |
+
+## Thân dưới: 11 mục
+
+| Cơ | Trang Loyola đã đọc | Khác biệt giữa các nguồn và cách xử lý |
+|---|---|---|
+| Cơ mông lớn (`gluteus-maximus`) | `glmx.htm` | Loyola ước khoảng ba phần tư cơ vào dải chậu–chày; mô tả không dùng tỷ lệ này như số đo cá nhân. Vai trò giữ gối duỗi qua dải chậu–chày chỉ thấy ở Loyola nên không đưa vào mô tả cốt lõi. |
+| Cơ mông bé (`gluteus-minimus`) | `glmn.htm` | Loyola gọi đường mông trước là đường mông giữa. TTUHSC chỉ nêu mấu chuyển lớn; phần mặt trước theo Loyola. |
+| Cơ thẳng đùi (`rectus-femoris`) | `recf.htm` | Chỉ Loyola nêu rễ L3–L4; mô tả chỉ nêu tên thần kinh. |
+| Nhóm cơ rộng của cơ tứ đầu đùi (`vasti`) | `vasl.htm`, `vasm.htm`, `vasi.htm` | TTUHSC chỉ nêu bám tận tới xương bánh chè và mạc giữ; phần tiếp nối tới lồi củ chày theo Loyola và OpenStax §11.6. Hàng cơ rộng ngoài của TTUHSC ghi mạc giữ bánh chè phía trong; mô tả không dùng chi tiết này. |
+| Cơ khép dài, khép ngắn và khép lớn (`hip-adductors`) | `adlg.htm`, `adbr.htm`, `admg.htm` | Các nguồn khác nhau về chiều xoay đùi, OpenStax nêu chiều xoay tùy vị trí bàn chân; mô tả không gán một chiều xoay. Động tác gấp đùi chỉ thấy ở TTUHSC và một phần ở OpenStax nên không đưa vào mô tả cốt lõi. |
+| Cơ thon (`gracilis`) | `grac.htm` | TTUHSC nêu gấp và xoay trong đùi; động tác xoay trong khi gối gấp theo Loyola. Loyola nêu ngành ngồi–mu, TTUHSC nêu khớp mu và ngành dưới xương mu; mô tả giữ vùng chung. |
+| Cơ bán gân và cơ bán màng (`medial-hamstrings`) | `semt.htm`, `semm.htm` | Hai nguồn mô tả khác nhau về góc bám trên ụ ngồi; mô tả chỉ ghi ụ ngồi. TTUHSC không nêu xoay trong; động tác này theo Loyola. |
+| Cơ nhị đầu đùi (`biceps-femoris`) | `bfem.htm` | TTUHSC không nêu xoay ngoài và không tách vai trò duỗi đùi cho đầu dài; hai chi tiết này theo Loyola. |
+| Cơ bụng chân (`gastrocnemius`) | `gast.htm` | Chỉ Loyola nêu rễ S1–S2; mô tả chỉ nêu tên thần kinh. |
+| Cơ dép (`soleus`) | `sole.htm` | Chỉ Loyola nêu rễ S1–S2; mô tả chỉ nêu tên thần kinh. |
+| Cơ chày trước (`tibialis-anterior`) | `tiba.htm` | Loyola gọi động tác nâng bàn chân là duỗi, TTUHSC gọi là gấp mu; mô tả dùng gấp mu chân. Loyola nêu thêm màng gian cốt, TTUHSC nêu thêm lồi cầu ngoài xương chày; mô tả giữ vùng chung. |
+
+Cơ mông lớn: phần lớn cơ đi vào dải chậu–chày, nên đáp án “xương đùi” luôn kèm câu này. Cơ nhị đầu đùi: hai nguồn cùng nêu chỏm xương mác và lồi cầu ngoài xương chày, nên chạm xương nào trong hai xương cũng được tính đúng.
