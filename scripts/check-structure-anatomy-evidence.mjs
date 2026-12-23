@@ -22,6 +22,24 @@ const expected = [
   ["subscapularis", "Musculus subscapularis", "za-84c7d3654da9", "za-bb19dc35992b"],
   ["teres-minor", "Musculus teres minor", "za-a9f9cad10f26", "za-fd5c02294b47"],
 ];
+// Families asked about in Atlas, by exact catalog name; both sides of every part, read on 2026-12-23.
+const recallFamilies = [
+  ["pectoralis-major", "Musculus pectoralis major", "Clavicular head of pectoralis major muscle", "Sternocostal head of pectoralis major muscle", "Abdominal part of pectoralis major muscle"],
+  ["deltoid", "Musculus deltoideus", "Clavicular part of deltoid muscle", "Acromial part of deltoid muscle", "Scapular spinal part of deltoid muscle"],
+  ["latissimus-dorsi", "Musculus latissimus dorsi", "Latissimus dorsi muscle"],
+  ["teres-major", "Musculus teres major", "Teres major muscle"],
+  ["trapezius", "Musculus trapezius", "Descending part of trapezius muscle", "Transverse part of trapezius muscle", "Ascending part of trapezius muscle"],
+  ["rhomboids", "Musculi rhomboidei", "Rhomboid major muscle", "Rhomboid minor muscle"],
+  ["erector-spinae", "Musculus erector spinae", "Iliocostalis lumborum muscle", "Iliocostalis thoracis muscle", "Iliocostalis colli muscle", "Longissimus thoracis muscle", "Longissimus colli muscle", "Longissimus capitis muscle", "Spinalis thoracis muscle", "Spinalis colli muscle", "Spinalis capitis muscle"],
+  ["biceps-brachii", "Musculus biceps brachii", "Long head of biceps brachii", "Short head of biceps brachii"],
+  ["brachialis", "Musculus brachialis", "Brachialis muscle"],
+  ["brachioradialis", "Musculus brachioradialis", "Brachioradialis muscle"],
+  ["triceps-brachii", "Musculus triceps brachii", "Long head of triceps brachii", "Lateral head of triceps brachii", "Medial head of triceps brachii"],
+  ["rectus-abdominis", "Musculus rectus abdominis", "Rectus abdominis muscle"],
+  // more
+].map(([id, latin, ...names]) => [id, latin, ...names.flatMap((name) => manifest.structures
+  .filter((item) => item.layer === "muscle" && item.english === name)
+  .sort((a, b) => Number(a.side === "right") - Number(b.side === "right")).map((item) => item.id))]);
 const plain = (value) => JSON.parse(JSON.stringify(value));
 
 test("individual-muscle registry preserves exact scope and source provenance", async (t) => {
@@ -42,7 +60,7 @@ test("individual-muscle registry preserves exact scope and source provenance", a
   const { getStructureAnatomyEvidence: get, STRUCTURE_ANATOMY_EVIDENCE: records } = exports;
 
   await t.test("fourteen exact bilateral IDs resolve to their own family", () => {
-    assert.equal(records.length, 7);
+    assert.equal(records.length, expected.length + recallFamilies.length);
     for (const [family, latin, left, right] of expected) {
       const record = get(left);
       assert.ok(record, left);
@@ -59,8 +77,20 @@ test("individual-muscle registry preserves exact scope and source provenance", a
     }
   });
 
+  await t.test("each family asked about in Atlas covers exactly its named parts on both sides", () => {
+    for (const [family, latin, ...ids] of recallFamilies) {
+      assert.ok(ids.length >= 2 && ids.length % 2 === 0, `${family}: a named part is missing from the manifest`);
+      const record = get(ids[0]);
+      assert.equal(record?.id, family);
+      assert.equal(record.latin, latin);
+      assert.deepEqual(plain(record.structureIds), ids);
+      for (const id of ids) assert.equal(get(id), record, id);
+      assert.equal(ids.filter((id) => manifest.structures.find((item) => item.id === id).side === "right").length, ids.length / 2);
+    }
+  });
+
   await t.test("other catalog muscles and unknown/prototype IDs cannot inherit a record", () => {
-    const supported = new Set([...expected.flatMap((row) => row.slice(2)), ...original.GLUTEUS_MEDIUS_IDS]);
+    const supported = new Set([...[...expected, ...recallFamilies].flatMap((row) => row.slice(2)), ...original.GLUTEUS_MEDIUS_IDS]);
     for (const structure of manifest.structures) {
       if (!supported.has(structure.id)) assert.equal(get(structure.id), null, structure.id);
     }
@@ -70,10 +100,12 @@ test("individual-muscle registry preserves exact scope and source provenance", a
   });
 
   await t.test("each new record has five source-linked claims, actual dates and honest limits", () => {
+    const recallIds = new Set(recallFamilies.map(([id]) => id));
     for (const record of records) {
+      const checkedAt = recallIds.has(record.id) ? "2026-12-23" : "2026-10-28";
       assert.ok(record.name && record.latin && record.id);
       assert.deepEqual(plain(record.claims.map((claim) => claim.id)), ["position", "origin", "insertion", "innervation", "action"]);
-      assert.equal(record.literatureCheckedAt, "2026-10-28");
+      assert.equal(record.literatureCheckedAt, checkedAt);
       assert.equal(record.reviewedBy, null);
       assert.equal(record.fiberMapping.status, "unavailable");
       assert.match(record.fiberMapping.reason, /Chưa có bản đồ hướng sợi được kiểm chứng/);
@@ -88,7 +120,7 @@ test("individual-muscle registry preserves exact scope and source provenance", a
       for (const source of record.sources) {
         assert.ok(source.id && source.title && source.access);
         assert.equal(new URL(source.url).protocol, "https:");
-        assert.equal(source.checkedAt, "2026-10-28");
+        assert.equal(source.checkedAt, checkedAt);
       }
       for (const sourceId of record.architectureSources ?? []) assert.ok(sources.has(sourceId));
       assert.equal(record.geometryVerified, undefined);
@@ -121,7 +153,7 @@ test("individual anatomy is indexed separately from geometry with complete numbe
   const load = createAppLoader({ mocks: { "./anatomy-evidence.mjs": original } });
   const { EVIDENCE_INDEX, getCatalogEvidence, selectCuratedEvidence, formatCuratedEvidence } = load("src/lib/clinical/evidence-registry.ts");
   const { getStructureAnatomyEvidence: get } = load("src/lib/clinical/structure-anatomy-evidence.ts");
-  const families = [...expected, ["gluteus-medius", "Musculus gluteus medius", ...original.GLUTEUS_MEDIUS_IDS]];
+  const families = [...expected, ...recallFamilies, ["gluteus-medius", "Musculus gluteus medius", ...original.GLUTEUS_MEDIUS_IDS]];
   const indexed = EVIDENCE_INDEX.filter((entry) => entry.domain === "structure");
   assert.deepEqual(Array.from(indexed, (entry) => entry.id).sort(), families.map(([id]) => `structure:${id}`).sort());
   for (const [family, , left, right] of families) {

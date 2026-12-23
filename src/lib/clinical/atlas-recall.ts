@@ -45,6 +45,19 @@ export const RECALL_ITEMS: readonly RecallItem[] = [
   { id: "internal-oblique", bones: [], answer: "", findable: false, subdivisionIds: ["obliques-transversus"], videoId: "vZQTtRrDFmY" },
   { id: "transversus-abdominis", bones: [], answer: "", findable: false, subdivisionIds: ["obliques-transversus"], videoId: "vZQTtRrDFmY" },
   { id: "gluteus-medius", bones: ["Femur"], answer: "xương đùi", findable: true, subdivisionIds: ["glute-medius-minimus"], videoId: "RHJwCzzWqhE" },
+  { id: "pectoralis-major", bones: ["Humerus"], answer: "xương cánh tay", findable: true, subdivisionIds: ["pec-clavicular", "pec-sternal", "pec-costal"], videoId: "ITcd7YelCjI" },
+  { id: "deltoid", bones: ["Humerus"], answer: "xương cánh tay", findable: true, subdivisionIds: ["delt-anterior", "delt-lateral", "delt-posterior"], videoId: "ITcd7YelCjI" },
+  { id: "latissimus-dorsi", bones: ["Humerus"], answer: "xương cánh tay", findable: true, subdivisionIds: ["lat-thoracic-teres", "lat-iliac-lumbar"], videoId: "cqr7UcXX1Fo" },
+  { id: "teres-major", bones: ["Humerus"], answer: "xương cánh tay", findable: true, subdivisionIds: ["lat-thoracic-teres"], videoId: "ITcd7YelCjI" },
+  { id: "trapezius", bones: ["Clavicle", "Scapula"], answer: "xương đòn và xương vai", findable: true, subdivisionIds: ["trap-middle-rhomboid", "trap-lower"], videoId: "cqr7UcXX1Fo" },
+  { id: "rhomboids", bones: ["Scapula"], answer: "xương vai", findable: false, subdivisionIds: ["trap-middle-rhomboid"], videoId: "cqr7UcXX1Fo" },
+  // Ribs, vertebrae and skull, differing by column.
+  { id: "erector-spinae", bones: [], answer: "", findable: false, subdivisionIds: ["erector-spinae"], videoId: "ng5ToMRptT0" },
+  { id: "biceps-brachii", bones: ["Radius"], answer: "xương quay", findable: true, subdivisionIds: ["biceps-long-head", "biceps-short-head"], videoId: "Os2zuEuGCIw" },
+  { id: "brachialis", bones: ["Ulna"], answer: "xương trụ", findable: false, subdivisionIds: ["brachialis-brachioradialis"], videoId: "Os2zuEuGCIw" },
+  { id: "brachioradialis", bones: ["Radius"], answer: "xương quay", findable: true, subdivisionIds: ["brachialis-brachioradialis"], videoId: "7F4dHDwwvhQ" },
+  { id: "triceps-brachii", bones: ["Ulna"], answer: "xương trụ", findable: true, subdivisionIds: ["triceps-long", "triceps-lateral-medial"], videoId: "Os2zuEuGCIw" },
+  { id: "rectus-abdominis", bones: ["Xiphoid process", "Costal cartilage of fifth rib", "Costal cartilage of sixth rib", "Costal cartilage of seventh rib"], answer: "mỏm mũi kiếm xương ức và sụn sườn 5–7", findable: true, subdivisionIds: ["rectus-upper-lower"], videoId: "vZQTtRrDFmY" },
 ];
 
 const muscles = new Map<string, RecallMuscle>();

@@ -151,6 +151,24 @@ test("a bone question uncovers the bones and hides names, and the learner's laye
   assert.equal(recallView(null, base, structures), base);
 });
 
+test("every muscle has its record, bones the model knows, words for the answer, real notes and a real video", () => {
+  const { RECALL_ITEMS } = load("src/lib/clinical/atlas-recall.ts");
+  const { VIDEO_LIBRARY } = load("src/lib/video-library.ts");
+  const { MUSCLE_GROUP_ATLAS } = load("src/lib/clinical/muscle-hypertrophy-atlas.ts");
+  const videos = new Set(VIDEO_LIBRARY.flatMap((group) => group.videos.map((video) => video.id)));
+  const parts = new Set(MUSCLE_GROUP_ATLAS.flatMap((group) => group.subdivisions.map((part) => part.id)));
+  assert.equal(new Set(RECALL_ITEMS.map((item) => item.id)).size, RECALL_ITEMS.length);
+  for (const item of RECALL_ITEMS) {
+    const muscle = recallMuscle(item.id);
+    assert.ok(muscle, `${item.id}: no record`);
+    assert.ok(muscle.record.claims.some((claim) => claim.id === "action" && claim.text), item.id);
+    for (const bone of item.bones) assert.ok(structures.some((s) => s.layer === "bone" && s.english === bone), `${item.id}: ${bone}`);
+    assert.equal(!!item.answer, item.bones.length > 0, item.id);
+    for (const part of item.subdivisionIds) assert.ok(parts.has(part), `${item.id}: ${part}`);
+    if (item.videoId) assert.ok(videos.has(item.videoId), `${item.id}: ${item.videoId}`);
+  }
+});
+
 test("coaching notes come from the muscle's own group, and the rotator cuff has none", () => {
   assert.equal(teachingNotes(recallMuscle("infraspinatus")), null);
   const notes = teachingNotes(recallMuscle("gluteus-medius"));

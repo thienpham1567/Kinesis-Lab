@@ -43,6 +43,27 @@ const FIBER_MAPPING = {
 };
 
 // Actual access scopes from docs/research/2026-10-28-atlas-individual-muscles.md.
+const RECALL_CHECKED_AT = "2026-12-23";
+// Loyola's one-muscle pages, by file name. Read in full; docs/research/2026-12-23-atlas-recall-muscles.md.
+const LOYOLA_PAGES: Readonly<Record<string, string>> = {
+  pcmj: "Pectoralis major",
+  delt: "Deltoid",
+  lat: "Latissimus dorsi",
+  tmj: "Teres major",
+  trap: "Trapezius",
+  rhmn: "Rhomboid minor",
+  rhmj: "Rhomboid major",
+  ili: "Erector spinae · iliocostalis",
+  long: "Erector spinae · longissimus",
+  spin: "Erector spinae · spinalis",
+  bb: "Biceps brachii",
+  brac: "Brachialis",
+  brds: "Brachioradialis",
+  tric: "Triceps",
+  reca: "Rectus abdominis",
+  // end of pages
+};
+
 const SOURCES: Readonly<Record<string, StructureAnatomySource>> = {
   openstaxAbdomen: {
     id: "openstaxAbdomen",
@@ -121,6 +142,41 @@ const SOURCES: Readonly<Record<string, StructureAnatomySource>> = {
     checkedAt: "2026-10-28",
     access: "Public HTML: all seven relevant muscle rows and associated notes. University teaching table, not a peer-reviewed clinical study or source-to-mesh validation.",
   },
+  ttuhscRecall: {
+    id: "ttuhscRecall",
+    title: "TTUHSC · Medical Gross Anatomy muscle tables",
+    url: "https://anatomy.ttuhscep.edu/anatomytables/muscles_alpha.html",
+    checkedAt: RECALL_CHECKED_AT,
+    access: "Public HTML: origin, insertion, action, innervation and notes in this muscle's rows. University teaching table, not a peer-reviewed clinical study or source-to-mesh validation.",
+  },
+  openstaxBack: {
+    id: "openstaxBack",
+    title: "OpenStax Anatomy and Physiology 2e §11.3",
+    url: "https://openstax.org/books/anatomy-and-physiology-2e/pages/11-3-axial-muscles-of-the-head-neck-and-back",
+    checkedAt: RECALL_CHECKED_AT,
+    access: "Public HTML: running text on the erector spinae and its three columns. Tables and figures not used.",
+  },
+  openstaxAbdominalWall: {
+    id: "openstaxAbdominalWall",
+    title: "OpenStax Anatomy and Physiology 2e §11.4",
+    url: "https://openstax.org/books/anatomy-and-physiology-2e/pages/11-4-axial-muscles-of-the-abdominal-wall-and-thorax",
+    checkedAt: RECALL_CHECKED_AT,
+    access: "Public HTML: running text on the rectus sheath, linea alba and rectus abdominis, and the Figure 11.16 caption. Position only.",
+  },
+  openstaxUpperLimb: {
+    id: "openstaxUpperLimb",
+    title: "OpenStax Anatomy and Physiology 2e §11.5",
+    url: "https://openstax.org/books/anatomy-and-physiology-2e/pages/11-5-muscles-of-the-pectoral-girdle-and-upper-limbs",
+    checkedAt: RECALL_CHECKED_AT,
+    access: "Public HTML: running text on the pectoral girdle, humerus and forearm muscles. Position only; tables and figures not used.",
+  },
+  ...Object.fromEntries(Object.entries(LOYOLA_PAGES).map(([page, title]) => [`loyola:${page}`, {
+    id: `loyola:${page}`,
+    title: `Loyola LUMEN · ${title}`,
+    url: `https://www.meddean.luc.edu/lumen/meded/grossanatomy/dissector/mml/${page}.htm`,
+    checkedAt: RECALL_CHECKED_AT,
+    access: "Full public short entry: origin, insertion, action and nerve.",
+  }])),
 };
 
 function createRecord(input: {
@@ -131,20 +187,41 @@ function createRecord(input: {
   claims: readonly StructureAnatomyClaim[];
   sourceDifferences: readonly string[];
   comparisonSourceIds?: readonly string[];
+  checkedAt?: string;
 }): StructureAnatomyEvidence {
-  const { sourceDifferences, comparisonSourceIds = [], ...record } = input;
+  const { sourceDifferences, comparisonSourceIds = [], checkedAt = "2026-10-28", ...record } = input;
   const sourceIds = [...new Set([...record.claims.flatMap((claim) => claim.sourceIds), ...comparisonSourceIds])];
   return {
     ...record,
     sources: sourceIds.map((id) => SOURCES[id]),
-    literatureCheckedAt: "2026-10-28",
+    literatureCheckedAt: checkedAt,
     reviewedBy: null,
     limitations: [...COMMON_LIMITATIONS, ...sourceDifferences],
     fiberMapping: FIBER_MAPPING,
   };
 }
 
-/** Seven bilateral families only; this does not upgrade catalog geometry evidence. */
+type SourcedText = readonly [text: string, ...sourceIds: string[]];
+const CLAIM_LABELS = [
+  ["position", "Vị trí và lớp"], ["origin", "Nguyên ủy"], ["insertion", "Bám tận"],
+  ["innervation", "Thần kinh"], ["action", "Chức năng chính"],
+] as const;
+
+/** A family for the Atlas questions: the claims in CLAIM_LABELS order, compared across the sources each one names. */
+const muscle = (
+  id: string,
+  name: string,
+  latin: string,
+  structureIds: readonly string[],
+  claims: readonly [SourcedText, SourcedText, SourcedText, SourcedText, SourcedText],
+  sourceDifferences: readonly string[],
+) => createRecord({
+  id, name, latin, structureIds, sourceDifferences,
+  checkedAt: RECALL_CHECKED_AT,
+  claims: claims.map(([text, ...sourceIds], index) => ({ id: CLAIM_LABELS[index][0], label: CLAIM_LABELS[index][1], text, sourceIds })),
+});
+
+/** Exact bilateral families only; this does not upgrade catalog geometry evidence. */
 export const STRUCTURE_ANATOMY_EVIDENCE: readonly StructureAnatomyEvidence[] = [
   createRecord({
     id: "internal-oblique",
@@ -442,6 +519,162 @@ export const STRUCTURE_ANATOMY_EVIDENCE: readonly StructureAnatomyEvidence[] = [
       "Không đưa động tác duỗi phụ trợ do OpenStax nêu vào mô tả cốt lõi.",
     ],
   }),
+  muscle("pectoralis-major", "Cơ ngực lớn", "Musculus pectoralis major", [
+    "za-3c0a9b09661f", "za-9ac365e0905b", // Clavicular head of pectoralis major muscle
+    "za-ef066e3635be", "za-33f3d0951bf3", // Sternocostal head of pectoralis major muscle
+    "za-2b3e1cd7bf55", "za-5b6bc3c090d7", // Abdominal part of pectoralis major muscle
+  ], [
+    ["Cơ dày hình quạt, phủ phần lớn vùng trước trên của lồng ngực.", "openstaxUpperLimb"],
+    ["Nửa trong xương đòn; cán và thân xương ức cùng các sụn sườn trên; phần thấp có thể nhận thêm sợi từ cân thành bụng trước.", "loyola:pcmj", "ttuhscRecall"],
+    ["Mép ngoài rãnh gian củ (mào củ lớn) xương cánh tay.", "loyola:pcmj", "ttuhscRecall"],
+    ["Thần kinh ngực trong và thần kinh ngực ngoài.", "loyola:pcmj", "ttuhscRecall"],
+    ["Khép và xoay trong cánh tay; phần đòn còn góp phần gấp cánh tay.", "loyola:pcmj", "ttuhscRecall"],
+  ], [
+    "Loyola nêu sáu sụn sườn trên, TTUHSC nêu sụn sườn 2–6; mô tả chỉ ghi các sụn sườn trên.",
+    "Hai nguồn khác nhau về rễ thần kinh (C6–C8 và C5–T1); mô tả chỉ nêu tên thần kinh.",
+  ]),
+  muscle("deltoid", "Cơ delta", "Musculus deltoideus", [
+    "za-50e681ac8f51", "za-bc88f0f42d61", // Clavicular part of deltoid muscle
+    "za-b74d57488ced", "za-dfbfb9194982", // Acromial part of deltoid muscle
+    "za-0378b861a51b", "za-3d3652cd3db0", // Scapular spinal part of deltoid muscle
+  ], [
+    ["Cơ dày tạo đường cong tròn của vai.", "openstaxUpperLimb"],
+    ["Phần ba ngoài xương đòn, mỏm cùng vai và gai xương vai.", "loyola:delt", "ttuhscRecall"],
+    ["Lồi củ delta, ở khoảng giữa mặt ngoài thân xương cánh tay.", "loyola:delt", "ttuhscRecall"],
+    ["Thần kinh nách, C5–C6.", "loyola:delt", "ttuhscRecall"],
+    ["Dạng cánh tay; các sợi trước gấp và xoay trong, các sợi sau duỗi và xoay ngoài cánh tay.", "loyola:delt", "ttuhscRecall"],
+  ], [
+    "TTUHSC ghi chú cơ này không tự khởi đầu động tác dạng; mô tả không đưa nhận định đó vào vì các nguồn khác đã đọc không nêu.",
+  ]),
+  muscle("latissimus-dorsi", "Cơ lưng rộng", "Musculus latissimus dorsi", [
+    "za-9f9ffda6d5ea", "za-bc7dbad5f968", // Latissimus dorsi muscle
+  ], [
+    ["Cơ rộng hình tam giác ở phần dưới của lưng.", "openstaxUpperLimb"],
+    ["Mỏm gai từ T7 tới xương cùng, phần ba sau mào chậu và ba hoặc bốn xương sườn dưới; có thể có thêm sợi từ góc dưới xương vai.", "loyola:lat", "ttuhscRecall"],
+    ["Đáy rãnh gian củ xương cánh tay.", "loyola:lat", "ttuhscRecall"],
+    ["Thần kinh ngực lưng.", "loyola:lat", "ttuhscRecall"],
+    ["Duỗi, khép và xoay trong cánh tay.", "loyola:lat"],
+  ], [
+    "TTUHSC nêu duỗi và xoay trong; động tác khép theo Loyola.",
+    "Hai nguồn khác nhau về rễ thần kinh (C6–C8 và C7–C8); mô tả chỉ nêu tên thần kinh.",
+    "OpenStax §11.5 viết cơ bám vào một cân; mô tả bám tận theo hai nguồn đại học.",
+  ]),
+  muscle("teres-major", "Cơ tròn lớn", "Musculus teres major", [
+    "za-15bfc90dc2bd", "za-74df36823559", // Teres major muscle
+  ], [
+    ["Cơ dày và dẹt, nằm phía dưới cơ tròn bé.", "openstaxUpperLimb"],
+    ["Mặt sau góc dưới xương vai.", "loyola:tmj", "ttuhscRecall"],
+    ["Mép trong rãnh gian củ (mào củ bé) xương cánh tay.", "loyola:tmj", "ttuhscRecall"],
+    ["Thần kinh dưới vai dưới, C5–C6.", "loyola:tmj", "ttuhscRecall"],
+    ["Khép và xoay trong cánh tay; hỗ trợ duỗi cánh tay.", "ttuhscRecall"],
+  ], [
+    "Loyola nêu khép, xoay trong và giữ vững khớp vai, không nêu duỗi; vai trò hỗ trợ duỗi theo TTUHSC.",
+  ]),
+  muscle("trapezius", "Cơ thang", "Musculus trapezius", [
+    "za-6b8257bf0a5d", "za-2ba0b1feac68", // Descending part of trapezius muscle
+    "za-053d1ef6d803", "za-a8729a66ef53", // Transverse part of trapezius muscle
+    "za-03d11aa52a6f", "za-70cdd4466a0d", // Ascending part of trapezius muscle
+  ], [
+    ["Cơ ở phía sau lồng ngực, thuộc nhóm định vị đai vai.", "openstaxUpperLimb"],
+    ["Phần ba trong đường gáy trên, dây chằng gáy và mỏm gai từ C7 tới T12.", "loyola:trap", "ttuhscRecall"],
+    ["Phần ba ngoài xương đòn, bờ trong mỏm cùng vai và gai xương vai.", "loyola:trap", "ttuhscRecall"],
+    ["Vận động: thần kinh phụ (XI); cảm giác bản thể: C3–C4.", "loyola:trap", "ttuhscRecall"],
+    ["Kéo xương vai về phía cột sống và xoay xương vai lên trên; tùy phần cơ co mà nâng hoặc hạ xương vai.", "ttuhscRecall"],
+  ], [
+    "Loyola gọi động tác xoay lên là xoay ngoài xương vai và không nêu hạ xương vai; phần nâng hoặc hạ theo TTUHSC.",
+  ]),
+  muscle("rhomboids", "Cơ trám", "Musculi rhomboidei", [
+    "za-9279372acee2", "za-8d4c18e9bb50", // Rhomboid major muscle
+    "za-52dfd085df84", "za-2dc23802e8ed", // Rhomboid minor muscle
+  ], [
+    ["Cơ trám lớn và cơ trám bé ở phía sau lồng ngực, thuộc nhóm định vị đai vai.", "openstaxUpperLimb"],
+    ["Cơ trám bé: phần dưới dây chằng gáy và mỏm gai C7–T1. Cơ trám lớn: mỏm gai T2–T5.", "loyola:rhmn", "loyola:rhmj", "ttuhscRecall"],
+    ["Bờ trong xương vai: cơ trám bé ở ngang gai xương vai, cơ trám lớn ở phía dưới gai.", "loyola:rhmn", "loyola:rhmj", "ttuhscRecall"],
+    ["Thần kinh lưng vai, C5.", "loyola:rhmn", "loyola:rhmj", "ttuhscRecall"],
+    ["Kéo xương vai về phía cột sống; góp phần nâng và xoay xương vai xuống dưới.", "ttuhscRecall"],
+  ], [
+    "Loyola mô tả động tác xoay là đưa xương vai về vị trí nghỉ và không nêu nâng xương vai; chiều xoay xuống và động tác nâng theo TTUHSC.",
+  ]),
+  muscle("erector-spinae", "Cơ dựng sống", "Musculus erector spinae", [
+    "za-aaf2d09625d4", "za-25db3825fa42", // Iliocostalis lumborum muscle
+    "za-324ebc574d79", "za-b4bec7145684", // Iliocostalis thoracis muscle
+    "za-ad4d8464ab41", "za-07e8fccea637", // Iliocostalis colli muscle
+    "za-b57bdaf59076", "za-f08db2401b5a", // Longissimus thoracis muscle
+    "za-75e184db2f93", "za-aa2dad20c9fe", // Longissimus colli muscle
+    "za-03f22370733b", "za-c26669712867", // Longissimus capitis muscle
+    "za-99f2d3d83068", "za-f209b2bc0b38", // Spinalis thoracis muscle
+    "za-82c25d53b10b", "za-a113e29caa5a", // Spinalis colli muscle
+    "za-ad194d5f032c", "za-1bb56769e28e", // Spinalis capitis muscle
+  ], [
+    ["Khối cơ lưng gồm ba cột: cơ chậu–sườn ở ngoài, cơ dài ở giữa và cơ gai ở trong.", "openstaxBack", "ttuhscRecall"],
+    ["Mào chậu, xương cùng, mỏm ngang và mỏm gai các đốt sống; khác nhau theo từng cột cơ.", "ttuhscRecall"],
+    ["Góc sườn, mỏm ngang và mỏm gai các đốt sống phía trên, phần trên cùng tới mặt sau hộp sọ; khác nhau theo từng cột cơ.", "ttuhscRecall"],
+    ["Các nhánh sau của thần kinh sống, theo từng đoạn.", "loyola:ili", "loyola:long", "loyola:spin", "ttuhscRecall"],
+    ["Duỗi và nghiêng cột sống.", "openstaxBack", "ttuhscRecall"],
+  ], [
+    "Loyola viết riêng cho từng cột và không thống nhất về động tác nghiêng; mô tả giữ chức năng của cả nhóm theo OpenStax và TTUHSC.",
+    "Đây là mô tả cả nhóm, không phải nơi bám riêng của từng bó trên mô hình.",
+  ]),
+  muscle("biceps-brachii", "Cơ nhị đầu cánh tay", "Musculus biceps brachii", [
+    "za-e51b14c43b3f", "za-9c0235353a40", // Long head of biceps brachii
+    "za-9324b86ccce8", "za-b13d4b0e56fa", // Short head of biceps brachii
+  ], [
+    ["Cơ hai đầu ở khoang trước cánh tay, đi qua cả khớp vai và khớp khuỷu.", "openstaxUpperLimb"],
+    ["Đầu dài: củ trên ổ chảo xương vai. Đầu ngắn: mỏm quạ xương vai.", "loyola:bb", "ttuhscRecall"],
+    ["Lồi củ xương quay; một phần qua cân cơ nhị đầu vào mạc cẳng tay.", "loyola:bb"],
+    ["Thần kinh cơ bì, C5–C6.", "loyola:bb", "ttuhscRecall"],
+    ["Gấp khuỷu và quay ngửa cẳng tay; góp phần gấp cánh tay tại khớp vai.", "loyola:bb", "ttuhscRecall"],
+  ], [
+    "TTUHSC chỉ nêu lồi củ xương quay; phần cân cơ nhị đầu theo Loyola.",
+  ]),
+  muscle("brachialis", "Cơ cánh tay", "Musculus brachialis", [
+    "za-51cf66ea75e4", "za-96ab3ac3accf", // Brachialis muscle
+  ], [
+    ["Nằm sâu hơn cơ nhị đầu cánh tay, ở khoang trước cánh tay.", "openstaxUpperLimb"],
+    ["Nửa dưới mặt trước xương cánh tay và các vách gian cơ.", "loyola:brac", "ttuhscRecall"],
+    ["Mỏm vẹt và lồi củ xương trụ.", "loyola:brac"],
+    ["Thần kinh cơ bì, C5–C6.", "loyola:brac", "ttuhscRecall"],
+    ["Gấp khuỷu.", "loyola:brac", "ttuhscRecall"],
+  ], [
+    "TTUHSC chỉ nêu mỏm vẹt; phần lồi củ xương trụ theo Loyola.",
+    "Loyola nêu thêm một nhánh nhỏ từ thần kinh quay (C7); mô tả giữ thần kinh chính mà hai nguồn cùng nêu.",
+  ]),
+  muscle("brachioradialis", "Cơ cánh tay quay", "Musculus brachioradialis", [
+    "za-507137502558", "za-2d3c7dfd5f1b", // Brachioradialis muscle
+  ], [
+    ["Cơ gấp cẳng tay, chạy từ phần dưới xương cánh tay tới đầu dưới xương quay.", "openstaxUpperLimb", "loyola:brds"],
+    ["Hai phần ba trên của gờ trên lồi cầu ngoài xương cánh tay.", "loyola:brds", "ttuhscRecall"],
+    ["Nền mỏm trâm xương quay.", "loyola:brds", "ttuhscRecall"],
+    ["Thần kinh quay.", "loyola:brds", "ttuhscRecall"],
+    ["Gấp khuỷu và đưa cẳng tay về tư thế trung gian giữa sấp và ngửa.", "loyola:brds", "ttuhscRecall"],
+  ], [
+    "Loyola nêu rễ C5–C6, TTUHSC không nêu rễ; mô tả chỉ nêu tên thần kinh.",
+  ]),
+  muscle("triceps-brachii", "Cơ tam đầu cánh tay", "Musculus triceps brachii", [
+    "za-13175c41cad9", "za-2b9227516bdc", // Long head of triceps brachii
+    "za-71505881f936", "za-8969933cb597", // Lateral head of triceps brachii
+    "za-f0a2b9e97a61", "za-57697192a9ea", // Medial head of triceps brachii
+  ], [
+    ["Cơ ba đầu ở mặt sau cánh tay, thuộc nhóm duỗi cẳng tay.", "openstaxUpperLimb", "loyola:tric"],
+    ["Đầu dài: củ dưới ổ chảo xương vai. Đầu ngoài: phần trên mặt sau xương cánh tay. Đầu trong: nửa dưới mặt sau xương cánh tay.", "loyola:tric", "ttuhscRecall"],
+    ["Mỏm khuỷu xương trụ.", "loyola:tric", "ttuhscRecall"],
+    ["Thần kinh quay.", "loyola:tric", "ttuhscRecall"],
+    ["Duỗi khuỷu; đầu dài còn tác động lên khớp vai.", "loyola:tric", "ttuhscRecall"],
+  ], [
+    "Vai trò của đầu dài tại khớp vai khác nhau: Loyola nêu giữ vững khớp, TTUHSC nêu duỗi và khép cánh tay; mô tả chỉ ghi phần chung.",
+  ]),
+  muscle("rectus-abdominis", "Cơ thẳng bụng", "Musculus rectus abdominis", [
+    "za-a45e813cd366", "za-f8e80e0f249b", // Rectus abdominis muscle
+  ], [
+    ["Cặp cơ dài ở phần giữa thành bụng trước, nằm trong bao cơ thẳng bụng, hai bên đường trắng.", "openstaxAbdominalWall"],
+    ["Mào mu và khớp mu.", "loyola:reca", "ttuhscRecall"],
+    ["Mỏm mũi kiếm xương ức và sụn sườn 5–7.", "loyola:reca", "ttuhscRecall"],
+    ["Các nhánh trước thần kinh ngực T7–T12.", "loyola:reca", "ttuhscRecall"],
+    ["Gấp thân; hỗ trợ thở ra gắng sức và tăng áp lực trong ổ bụng.", "loyola:reca"],
+  ], [
+    "TTUHSC chỉ nêu gấp thân; vai trò thở ra và áp lực ổ bụng theo Loyola.",
+    "OpenStax §11.4 chỉ hỗ trợ vị trí; không dùng các hàng bám cơ rút gọn trong Bảng 11.6.",
+  ]),
 ];
 
 // Adapt, rather than copy, the existing record so its source scopes and dates stay authoritative.

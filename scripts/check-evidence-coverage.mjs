@@ -34,7 +34,7 @@ const manifest = load("public/anatomy/3d/manifest.json");
 const audit = load("src/lib/clinical/catalog-evidence.json");
 const domains = [
   ["anatomy", load("src/lib/clinical/anatomy-atlas.ts").ANATOMY_REGIONS, 8],
-  ["structure", load("src/lib/clinical/structure-anatomy-evidence.ts").STRUCTURE_ANATOMY_FAMILIES, 8],
+  ["structure", load("src/lib/clinical/structure-anatomy-evidence.ts").STRUCTURE_ANATOMY_FAMILIES, 20],
   ["muscle", load("src/lib/clinical/muscle-hypertrophy-atlas.ts").MUSCLE_GROUP_ATLAS, 11],
   ["exercise", load("src/lib/clinical/muscle-hypertrophy-atlas.ts").HYPERTROPHY_EXERCISES, 13],
   ["trigger", load("src/lib/clinical/trigger-point-atlas.ts").TRIGGER_POINT_MUSCLES, 10],
@@ -50,7 +50,8 @@ for (const [domain, records, count] of domains) {
   assert.equal(new Set(recordIds).size, records.length, `${domain}: duplicate record IDs`);
   recordIds.forEach((id) => expected.add(id));
 }
-const individualFamilies = ["external-oblique", "gluteus-medius", "infraspinatus", "internal-oblique", "subscapularis", "supraspinatus", "teres-minor", "transversus-abdominis"];
+const individualFamilies = ["external-oblique", "gluteus-medius", "infraspinatus", "internal-oblique", "subscapularis", "supraspinatus", "teres-minor", "transversus-abdominis",
+  "pectoralis-major", "deltoid", "latissimus-dorsi", "teres-major", "trapezius", "rhomboids", "erector-spinae", "biceps-brachii", "brachialis", "brachioradialis", "triceps-brachii", "rectus-abdominis"].sort();
 assert.deepEqual(Array.from(EVIDENCE_INDEX.filter((entry) => entry.domain === "structure"), (entry) => entry.id).sort(), individualFamilies.map((id) => `structure:${id}`));
 assert.equal(EVIDENCE_INDEX.length, expected.size);
 assert.equal(new Set(EVIDENCE_INDEX.map((entry) => entry.id)).size, expected.size);
@@ -190,4 +191,4 @@ const unrelatedEvents = (await unrelated.text()).trim().split("\n").map((line) =
 assert.equal(calls.publicQueries.length, 1, "unmatched topics skip public retrieval");
 assert.equal(unrelatedEvents[0].publicSearch.skipped, true);
 assert.equal(unrelatedEvents[0].curated.length, 0);
-console.log(`Evidence coverage passed: ${EVIDENCE_INDEX.length} entries including 8 educational muscle families and ${manifest.structures.length.toLocaleString('en-US')} source-only catalog structures; bounded topic retrieval and truthful source/reviewer metadata checked.`);
+console.log(`Evidence coverage passed: ${EVIDENCE_INDEX.length} entries including ${individualFamilies.length} educational muscle families and ${manifest.structures.length.toLocaleString('en-US')} source-only catalog structures; bounded topic retrieval and truthful source/reviewer metadata checked.`);
