@@ -54,10 +54,11 @@ export const RECALL_ITEMS: readonly RecallItem[] = [
   // Ribs, vertebrae and skull, differing by column.
   { id: "erector-spinae", bones: [], answer: "", findable: false, subdivisionIds: ["erector-spinae"], videoId: "ng5ToMRptT0" },
   { id: "biceps-brachii", bones: ["Radius"], answer: "xương quay", findable: true, subdivisionIds: ["biceps-long-head", "biceps-short-head"], videoId: "Os2zuEuGCIw" },
-  { id: "brachialis", bones: ["Ulna"], answer: "xương trụ", findable: false, subdivisionIds: ["brachialis-brachioradialis"], videoId: "Os2zuEuGCIw" },
+  { id: "brachialis", bones: ["Ulna"], answer: "xương trụ", findable: true, subdivisionIds: ["brachialis-brachioradialis"], videoId: "Os2zuEuGCIw" },
   { id: "brachioradialis", bones: ["Radius"], answer: "xương quay", findable: true, subdivisionIds: ["brachialis-brachioradialis"], videoId: "7F4dHDwwvhQ" },
   { id: "triceps-brachii", bones: ["Ulna"], answer: "xương trụ", findable: true, subdivisionIds: ["triceps-long", "triceps-lateral-medial"], videoId: "Os2zuEuGCIw" },
-  { id: "rectus-abdominis", bones: ["Xiphoid process", "Costal cartilage of fifth rib", "Costal cartilage of sixth rib", "Costal cartilage of seventh rib"], answer: "mỏm mũi kiếm xương ức và sụn sườn 5–7", findable: true, subdivisionIds: ["rectus-upper-lower"], videoId: "vZQTtRrDFmY" },
+  // Covered by the rectus sheath on the model.
+  { id: "rectus-abdominis", bones: ["Xiphoid process", "Costal cartilage of fifth rib", "Costal cartilage of sixth rib", "Costal cartilage of seventh rib"], answer: "mỏm mũi kiếm xương ức và sụn sườn 5–7", findable: false, subdivisionIds: ["rectus-upper-lower"], videoId: "vZQTtRrDFmY" },
   { id: "gluteus-maximus", bones: ["Femur"], answer: "xương đùi; phần lớn cơ đi vào dải chậu–chày", findable: true, subdivisionIds: ["glute-maximus"], videoId: "RHJwCzzWqhE" },
   { id: "gluteus-minimus", bones: ["Femur"], answer: "xương đùi", findable: false, subdivisionIds: ["glute-medius-minimus"], videoId: "RHJwCzzWqhE" },
   { id: "rectus-femoris", bones: ["Patella", "Tibia"], answer: "xương bánh chè, tiếp nối tới xương chày", findable: true, subdivisionIds: ["quad-rectus-femoris"], videoId: "8trLEtQYDGw" },
@@ -108,13 +109,16 @@ export function chooseKind(next: RecallKind | undefined, available: readonly Rec
   return order.find((kind) => available.includes(kind)) ?? "action";
 }
 
-/** Where a due muscle opens: the current region if it holds the muscle and an answer, else one that does. */
+/** Where a due muscle opens: the current region if it holds the muscle and an answer, else the one with most of it. */
 export function reviewArea(item: RecallMuscle, structures: readonly AtlasStructure[], current: AtlasArea): AtlasArea {
+  const parts = (area: AtlasArea) =>
+    structures.filter((structure) => item.record.structureIds.includes(structure.id) && inArea(structure, area)).length;
   const fits = (area: AtlasArea) =>
-    structures.some((structure) => item.record.structureIds.includes(structure.id) && inArea(structure, area)) &&
+    parts(area) > 0 &&
     (!item.bones.length || structures.some((structure) => isAnswerBone(item, structure) && inArea(structure, area)));
   if (fits(current)) return current;
-  return ATLAS_AREAS.find((area) => area.id !== "full" && fits(area.id))?.id ?? "full";
+  return ATLAS_AREAS.map((area) => area.id).filter((area) => area !== "full" && fits(area))
+    .sort((a, b) => parts(b) - parts(a))[0] ?? "full";
 }
 
 /** ignore: the muscle being asked about. leave: not an answer, so the learner has moved on. */

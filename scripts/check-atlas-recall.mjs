@@ -120,6 +120,7 @@ test("a bone question is not asked where that bone is not loaded, and review ope
   assert.equal(reviewArea(lats, structures, "trunk"), "full");
   assert.equal(reviewArea(real, structures, "full"), "full");
   assert.equal(reviewArea(real, structures, "lower"), "upper");
+  assert.equal(reviewArea(recallMuscle("erector-spinae"), structures, "lower"), "trunk", "the neck only holds its top");
 });
 
 test("a muscle the learner just picked is never asked for by name", () => {
