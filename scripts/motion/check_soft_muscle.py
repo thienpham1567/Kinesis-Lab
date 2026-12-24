@@ -72,7 +72,8 @@ def bent(shift):
     """Runs in steps, as the elbow does."""
     body = make()
     for part in (1 / 3, 2 / 3, 1):
-        report = solve([body], [(still, moved(shift * part))], tension=.97)
+        # As in the elbow: the muscle that shortens pulls, the one that lengthens is passive.
+        report = solve([body], [(still, moved(shift * part))], tension=.9 if shift < 0 else 1.)
         assert report.converged, report
     return body
 
@@ -113,9 +114,9 @@ def test_muscle_goes_around_bone():
     # The ball starts 1 mm clear of the belly; pulling the far end sideways drags the muscle over it.
     bone = ball(np.array([.036, 0, .1]), .015)
     for part in (.25, .5, .75, 1):
-        report = solve([body], [(still, lambda x: x + [.05 * part, 0, 0])], [bone], tension=.97)
+        report = solve([body], [(still, lambda x: x + [.05 * part, 0, 0])], [bone], tension=.9)
     assert report.converged, report
-    _, deep = contacts(body, [bone])
+    _, deep, _ = contacts(body, [bone])
     assert deep < .001, deep
     assert body.surface()[np.abs(body.rest[:, 2] - .1) < .006][:, 0].mean() < .02
 
@@ -123,7 +124,7 @@ def test_muscle_goes_around_bone():
 def test_two_muscles_do_not_overlap():
     a, b = make(), make(shift=(.0405, 0, 0))
     for part in (.5, 1):
-        report = solve([a, b], [(still, moved(-.03 * part))] * 2, tension=.97)
+        report = solve([a, b], [(still, moved(-.03 * part))] * 2, tension=.9)
     assert report.converged, report
     deep = max(contacts(a, [b])[1], contacts(b, [a])[1])
     assert deep < .001, deep

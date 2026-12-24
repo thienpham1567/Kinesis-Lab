@@ -65,13 +65,63 @@ def tree(v, faces):
     return BVHTree.FromPolygons([Vector(p) for p in v], [tuple(map(int, f)) for f in faces])
 
 
-def signed_distance(points, bvh):
-    """Metres outside (+) or inside (-) an outward-wound surface."""
+def winding(points, triangles):
+    """How many times a closed surface wraps each point: 1 inside, 0 outside, also where it is folded."""
     out = np.empty(len(points))
-    for i, p in enumerate(points):
-        at, normal, _, d = bvh.find_nearest(p)
-        out[i] = d if (Vector(p) - at).dot(normal) >= 0 else -d
+    for k in range(0, len(points), 100):
+        a, b, c = np.moveaxis(triangles[None] - points[k:k + 100, None, None], 2, 0)
+        la, lb, lc = (np.sqrt((x * x).sum(2)) for x in (a, b, c))
+        up = (a * np.cross(b, c)).sum(2)
+        down = la * lb * lc + (a * b).sum(2) * lc + (b * c).sum(2) * la + (c * a).sum(2) * lb
+        out[k:k + 100] = np.arctan2(up, down).sum(1) / (2 * np.pi)
     return out
+
+
+class Surface:
+    """Nearest points on a closed surface, with the side told by angle-weighted vertex normals:
+    a plain face normal picks the wrong side when the nearest point lies on an edge or a corner."""
+
+    def __init__(self, v, faces):
+        self.v, self.faces, self.bvh = v, faces, tree(v, faces)
+        t = v[faces]
+        n = np.cross(t[:, 1] - t[:, 0], t[:, 2] - t[:, 0])
+        n /= np.maximum(np.linalg.norm(n, axis=1), 1e-20)[:, None]
+        self.normals = np.zeros_like(v)
+        for k in range(3):
+            a, b = t[:, (k + 1) % 3] - t[:, k], t[:, (k + 2) % 3] - t[:, k]
+            cos = (a * b).sum(1) / np.maximum(np.linalg.norm(a, axis=1) * np.linalg.norm(b, axis=1), 1e-20)
+            np.add.at(self.normals, faces[:, k], n * np.arccos(np.clip(cos, -1, 1))[:, None])
+
+    def nearest(self, points, reach=1e9, allowed=0.):
+        """Indices of the points within reach, their signed distance and the outward direction.
+        allowed: signed distance per point down to which being inside is expected and needs no second look."""
+        found = [(i, *hit) for i, hit in enumerate(self.bvh.find_nearest(p, reach) for p in points) if hit[0] is not None]
+        if not found:
+            return np.zeros(0, int), np.zeros(0), np.zeros((0, 3))
+        index = np.array([f[0] for f in found])
+        at = np.array([tuple(f[1]) for f in found])
+        face = self.faces[[f[3] for f in found]]
+        a, b, c = (self.v[face[:, k]] for k in range(3))
+        e, f, g = b - a, c - a, at - a
+        ee, ef, ff, ge, gf = ((x * y).sum(1) for x, y in ((e, e), (e, f), (f, f), (g, e), (g, f)))
+        det = np.maximum(ee * ff - ef * ef, 1e-30)
+        s, t = (ff * ge - ef * gf) / det, (ee * gf - ef * ge) / det
+        w = np.clip(np.stack([1 - s - t, s, t], 1), 0, 1)
+        normal = np.einsum("nk,nkj->nj", w, self.normals[face])
+        normal /= np.maximum(np.linalg.norm(normal, axis=1), 1e-20)[:, None]
+        away = points[index] - at
+        d = np.linalg.norm(away, axis=1)
+        side = np.where((away * normal).sum(1) >= 0, 1., -1.)
+        # The normal misjudges points beside a sharply bent tendon, so "deep inside" has to be confirmed.
+        deep = np.flatnonzero((side < 0) & (d > .0005 - np.broadcast_to(allowed, len(points))[index]))
+        side[deep[winding(points[index[deep]], self.v[self.faces]) < .5]] = 1
+        out = np.where((d > 1e-4)[:, None], away * (side / np.maximum(d, 1e-12))[:, None], normal)
+        return index, d * side, out
+
+
+def signed_distance(points, surface):
+    """Metres outside (+) or inside (-) an outward-wound surface."""
+    return surface.nearest(points)[1]
 
 
 def simplex_search(f, x, step, rounds=170):
@@ -102,7 +152,7 @@ def simplex_search(f, x, step, rounds=170):
 
 def find_axis(humerus, ulna, radius):
     """The hinge that keeps the joint gap most even from -10 to 120 degrees past the source pose."""
-    still = tree(humerus.v, humerus.faces)
+    still = Surface(humerus.v, humerus.faces)
     def facing(bone, reach):
         p = np.r_[bone.v, bone.v[bone.faces].mean(1)]
         return p[np.abs(signed_distance(p, still)) < reach]
@@ -173,11 +223,22 @@ def extract():
         m.origin = ends[0]
         m.insertion = np.zeros(0, int) if name in SHARED_TENDON else np.setdiff1d(ends[1], ends[0])
         muscles.append(m)
+    settle_in_bone(muscles, bones.values())
     point, direction = find_axis(bones["Humerus"], bones["Ulna"], bones["Radius"])
     data = dict(parts=muscles + list(bones.values()), axis_point=point, axis_dir=direction)
     SOURCE.parent.mkdir(parents=True, exist_ok=True)
     SOURCE.write_bytes(pickle.dumps(data))
     return data
+
+
+def settle_in_bone(muscles, bones):
+    """Flesh the source draws inside a forearm bone goes where that bone goes; it is out of sight either way."""
+    for m in muscles:
+        for bone in bones:
+            if bone.moves:
+                i, d, _ = Surface(bone.v, bone.faces).nearest(m.v, .02)
+                m.insertion = np.union1d(m.insertion, np.setdiff1d(i[d < -.0002], m.origin))
+        print("IN BONE", m.english, len(m.insertion), flush=True)
 
 
 def load_source(path=SOURCE):
@@ -199,7 +260,7 @@ def check(data):
         for end, held in (("origin", m.origin), ("insertion", m.insertion)):
             if end == "insertion" and m.english in SHARED_TENDON:
                 partner = by["Long head of " + m.english.split(" of ")[1]]
-                gap = np.abs(signed_distance(m.v, tree(partner.v, partner.faces))).min()
+                gap = np.abs(signed_distance(m.v, Surface(partner.v, partner.faces))).min()
                 assert gap < .002, (m.english, "does not reach the shared tendon", gap)
                 continue
             assert len(held) >= 3, (m.english, end)
@@ -208,7 +269,7 @@ def check(data):
             assert gap <= .003, (m.english, end, gap)
     hand = by["Lunate bone"].v.mean(0)
     assert rotate(hand[None], point, axis, 30)[0, 1] < hand[1], "flexion must bring the hand forward (-y)"
-    humerus = tree(by["Humerus"].v, by["Humerus"].faces)
+    humerus = Surface(by["Humerus"].v, by["Humerus"].faces)
     forearm = np.r_[by["Ulna"].v, by["Radius"].v]
     forearm = forearm[np.linalg.norm(forearm - point, axis=1) < .06]
     for degrees in range(-10, 121, 10):
