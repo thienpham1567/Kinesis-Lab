@@ -37,6 +37,15 @@ export function mergeProgress(a: RecallProgress, b: RecallProgress): RecallProgr
   return merged;
 }
 
+/**
+ * The server's reply already holds what was sent, with times ahead of its clock corrected: taking those over keeps an
+ * old answer from looking new on every sync. Only what was answered while waiting is still ours to merge.
+ */
+export function adoptReply(local: RecallProgress, sent: RecallProgress, reply: RecallProgress): RecallProgress {
+  const since = Object.fromEntries(Object.entries(local).filter(([id, entry]) => entry.at !== sent[id]?.at));
+  return mergeProgress({ ...local, ...reply }, since);
+}
+
 /** Null when anything in it is not a progress entry. */
 export function parseProgress(value: unknown): RecallProgress | null {
   if (!value || typeof value !== "object" || Array.isArray(value)) return null;

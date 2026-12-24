@@ -45,7 +45,8 @@ export type AtlasCanvasProps = {
   /** Highlighted targets normally take every tap; this leaves the rest of the model tappable. */
   pickBeyondTargets?: boolean;
   command: CameraCommand;
-  onSelect: (id: string) => void;
+  /** False: the tap was used up, so a double tap does not zoom in either. */
+  onSelect: (id: string) => boolean | void;
   /** Click on empty space (reframe false) or Esc on the canvas (reframe true). */
   onClear?: (reframe: boolean) => void;
 };

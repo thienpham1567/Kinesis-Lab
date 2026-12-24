@@ -110,6 +110,12 @@ for (const [query, id] of [["Internal Oblique", "internal-oblique"], ["Transvers
 }
 for (const [query, id] of [["cơ thang làm gì", "trapezius"], ["cơ thẳng đùi làm gì", "rectus-femoris"], ["cơ tròn lớn", "teres-major"]])
   assert.ok(selectCuratedEvidence(query).some((entry) => entry.id === `structure:${id}`), `${query}: accents must separate look-alike names`);
+for (const { id, name } of load("src/lib/clinical/structure-anatomy-evidence.ts").STRUCTURE_ANATOMY_FAMILIES) for (const query of [`${name} làm gì`, `${name} bám ở đâu`])
+  assert.ok(selectCuratedEvidence(query).some((entry) => entry.id === `structure:${id}`), `${query}: the muscle named must bring its own record`);
+{
+  const quads = selectCuratedEvidence("cơ tứ đầu đùi tập gì").map((entry) => entry.id);
+  assert.ok(quads.includes("structure:vasti") && !(quads.indexOf("structure:biceps-femoris") >= 0 && quads.indexOf("structure:biceps-femoris") < quads.indexOf("structure:vasti")), "two-letter words count");
+}
 for (const limit of [-5, 0, 1, 2, 6, 1000, NaN, Infinity]) {
   const selected = selectCuratedEvidence("ROM gối vai cơ gluteus medius thuốc insulin", limit);
   assert.ok(selected.length <= 6);

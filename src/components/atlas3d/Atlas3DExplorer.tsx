@@ -348,17 +348,19 @@ export default function Atlas3DExplorer({
     }
   }
 
-  function selectStructure(id: string, origin: "browse" | "search" = "browse") {
+  /** False when a question took the choice, so nothing else should follow from it. */
+  function selectStructure(id: string, origin: "browse" | "search" = "browse"): boolean {
     const structure = manifest?.structures.find((entry) => entry.id === id);
-    if (!structure) return;
+    if (!structure) return false;
     // Not for a lookup, nor for a structure whose details are already on screen.
-    if (recall.pick(id, origin === "browse" && id !== selectedId) === "handled") return;
+    if (recall.pick(id, origin === "browse" && id !== selectedId) === "handled") return false;
     closeSuggestions(!!searchContainer.current?.contains(document.activeElement));
     if (origin === "search") {
       focusSearchTargets([structure], "full");
-      return;
+      return true;
     }
     openStructure(structure);
+    return true;
   }
 
   function openStructure(structure: AtlasStructure) {
@@ -391,6 +393,8 @@ export default function Atlas3DExplorer({
   }
 
   function clearSelection(reframe: boolean) {
+    // The second half of a double tap; Esc always counts.
+    if (!reframe && !recall.settled()) return;
     if (recall.question && recall.question.phase !== "result") {
       // A tap beside the bone is not an answer. Esc gives up on the question.
       if (reframe) recall.skip();

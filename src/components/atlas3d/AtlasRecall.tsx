@@ -62,25 +62,25 @@ export function RecallPrompt({ recall, structures }: { recall: AtlasRecall; stru
       </p>
       <div className="flex flex-wrap justify-end gap-2">
         {phase === "ask" && kind === "action" && (
-          <button type="button" className={button} onClick={recall.reveal}>Xem đáp án</button>
+          <button type="button" className={button} onClick={() => recall.press(recall.reveal)}>Xem đáp án</button>
         )}
         {phase === "ask" && (
-          <button type="button" className={button} onClick={recall.skip}>Xem luôn</button>
+          <button type="button" className={button} onClick={() => recall.press(recall.skip)}>Xem luôn</button>
         )}
         {phase === "answer" && (
           <>
-            <button type="button" className={button} onClick={() => recall.grade(false)}>Chưa đúng</button>
-            <button type="button" className={button} onClick={() => recall.grade(true)}>Nhớ đúng</button>
+            <button type="button" className={button} onClick={() => recall.press(() => recall.grade(false))}>Chưa đúng</button>
+            <button type="button" className={button} onClick={() => recall.press(() => recall.grade(true))}>Nhớ đúng</button>
           </>
         )}
         {phase === "result" && mode === "review" && recall.hasNext && (
           <>
-            <button type="button" className={button} onClick={recall.stop}>Dừng</button>
-            <button type="button" className={button} onClick={recall.next}>Tiếp</button>
+            <button type="button" className={button} onClick={() => recall.press(recall.stop)}>Dừng</button>
+            <button type="button" className={button} onClick={() => recall.press(recall.next)}>Tiếp</button>
           </>
         )}
         {phase === "result" && !(mode === "review" && recall.hasNext) && (
-          <button type="button" className={button} onClick={recall.cancel}>Đóng</button>
+          <button type="button" className={button} onClick={() => recall.press(recall.cancel)}>Đóng</button>
         )}
       </div>
     </section>

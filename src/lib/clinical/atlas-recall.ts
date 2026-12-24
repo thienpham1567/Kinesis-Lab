@@ -121,6 +121,10 @@ export function reviewArea(item: RecallMuscle, structures: readonly AtlasStructu
     .sort((a, b) => parts(b) - parts(a))[0] ?? "full";
 }
 
+/** The part to select: a region's model can hold only some of a long muscle. */
+export const partIn = ({ record }: RecallMuscle, structures: readonly AtlasStructure[], area: AtlasArea): string =>
+  record.structureIds.find((id) => structures.some((structure) => structure.id === id && inArea(structure, area))) ?? record.structureIds[0];
+
 /** ignore: the muscle being asked about. leave: not an answer, so the learner has moved on. */
 export function judgePick(
   { item, kind }: Pick<RecallQuestion, "item" | "kind">,
@@ -171,7 +175,15 @@ export function recallView(
     const bones = structures.filter(
       (structure) => isAnswerBone(item, structure) && (!side || !structure.side || structure.side === side),
     );
-    return { ...base, searchTargetIds: new Set([base.selectedId, ...bones.map((bone) => bone.id)]) };
+    const ids = bones.map((bone) => bone.id);
+    return {
+      ...base,
+      // The answer has to be seen, even with the bones switched off or the muscle isolated.
+      layers: { ...base.layers, bone: true },
+      isolatedId: null,
+      hiddenIds: ids.some((id) => base.hiddenIds.has(id)) ? new Set([...base.hiddenIds].filter((id) => !ids.includes(id))) : base.hiddenIds,
+      searchTargetIds: new Set([base.selectedId, ...ids]),
+    };
   }
   if (kind === "action") return { ...marked, hideNames: true };
   const asked = new Set(item.record.structureIds);

@@ -6,6 +6,7 @@ import {
   availableKinds,
   chooseKind,
   judgePick,
+  partIn,
   recallMuscle,
   recallMuscleFor,
   reviewArea,
@@ -13,16 +14,16 @@ import {
   type RecallMuscle,
   type RecallQuestion,
 } from "@/lib/clinical/atlas-recall";
-import { dueDate, dueIds, isDue, mergeProgress, parseProgress, recordAnswer, type RecallProgress } from "@/lib/learning/recall";
+import { adoptReply, dueDate, dueIds, isDue, parseProgress, recordAnswer, type RecallProgress } from "@/lib/learning/recall";
 import { CODE_KEY, codeHeader } from "@/lib/owner-code-client";
 
 const PROGRESS_KEY = "atlas-recall";
 const ASK_KEY = "atlas-recall-ask";
 const REVIEW_SIZE = 3;
-/** The second half of a double tap must not close the result the first half brought up. */
-const SETTLE_MS = 400;
+/** The second half of a double tap must not answer, mark or close what the first half brought up. */
+const SETTLE_MS = 600;
 
-/** Lasts until the page is reloaded: skipped muscles, a put-off review, and everything if storage is blocked. */
+/** Lasts until the page is reloaded: skipped muscles, a put-off review, and whatever storage would not take. */
 const memory: Record<string, string | undefined> = {};
 const SKIPPED = "skipped";
 const POSTPONED = "postponed";
@@ -37,17 +38,18 @@ const subscribe = (listener: () => void) => {
 };
 function read(key: string): string {
   try {
-    return localStorage.getItem(key) ?? "";
+    return memory[key] ?? localStorage.getItem(key) ?? "";
   } catch {
-    return memory[key] ?? "";
+    return "";
   }
 }
 function write(key: string, value: string) {
-  memory[key] = value;
   try {
     localStorage.setItem(key, value);
+    delete memory[key];
   } catch {
     // storage blocked or full: it still counts until the page is reloaded
+    memory[key] = value;
   }
   listeners.forEach((listener) => listener());
 }
@@ -68,16 +70,17 @@ const skippedIds = () => (memory[SKIPPED] ?? "").split(" ");
 async function sync() {
   const code = read(CODE_KEY);
   if (!code) return;
+  const sent = parse(read(PROGRESS_KEY));
   try {
     const res = await fetch("/api/atlas-recall", {
       method: "POST",
       headers: { ...codeHeader(code), "Content-Type": "application/json" },
-      body: JSON.stringify(parse(read(PROGRESS_KEY))),
+      body: JSON.stringify(sent),
       keepalive: true,
     });
     const theirs = res.ok ? parseProgress(await res.json()) : null;
     // Merged with what is here now, not with what was sent: another answer may have come in meanwhile.
-    if (theirs) write(PROGRESS_KEY, JSON.stringify(mergeProgress(parse(read(PROGRESS_KEY)), theirs)));
+    if (theirs) write(PROGRESS_KEY, JSON.stringify(adoptReply(parse(read(PROGRESS_KEY)), sent, theirs)));
   } catch {
     // the next visit or answer tries again
   }
@@ -102,7 +105,8 @@ export function useAtlasRecall({
   const progress = useMemo(() => parse(raw), [raw]);
   const [question, setQuestion] = useState<RecallQuestion | null>(null);
   const [queue, setQueue] = useState<readonly string[]>([]);
-  const answeredAt = useRef(0);
+  const changedAt = useRef(0);
+  const settled = () => Date.now() - changedAt.current >= SETTLE_MS;
 
   useEffect(() => {
     void sync();
@@ -119,25 +123,25 @@ export function useAtlasRecall({
   }, [enabled, postponed, today, skipped, progress]);
 
   function begin(item: RecallMuscle, mode: RecallMode, where: AtlasArea) {
+    changedAt.current = Date.now();
     const kind = chooseKind(progress[item.id]?.next, availableKinds(item, structures, where, mode));
     setQuestion({ item, kind, mode, phase: "ask", correct: null, pickedId: null });
     return kind;
   }
-  const firstOf = (item: RecallMuscle) => item.record.structureIds[0];
   function review(id: string | undefined, rest: readonly string[]) {
     const item = id ? recallMuscle(id) : null;
     if (!item) return cancel();
     const where = reviewArea(item, structures, area);
     const kind = begin(item, "review", where);
     setQueue(rest);
-    onShow(kind === "find" ? null : firstOf(item), where);
+    onShow(kind === "find" ? null : partIn(item, structures, where), where);
   }
   function answer(asked: RecallQuestion, correct: boolean, pickedId: string | null) {
-    answeredAt.current = Date.now();
+    changedAt.current = Date.now();
     write(PROGRESS_KEY, JSON.stringify(recordAnswer(parse(read(PROGRESS_KEY)), asked.item.id, asked.kind, correct, new Date())));
     void sync();
     setQuestion({ ...asked, phase: "result", correct, pickedId });
-    if (asked.kind === "find") onShow(correct && pickedId ? pickedId : firstOf(asked.item), area);
+    if (asked.kind === "find") onShow(correct && pickedId ? pickedId : partIn(asked.item, structures, area), area);
   }
   function cancel() {
     setQuestion(null);
@@ -162,9 +166,16 @@ export function useAtlasRecall({
       write(ASK_KEY, on ? "" : "off");
       if (!on) cancel();
     },
+    settled,
+    /** For the buttons on the model: another one, or the model itself, may take the place of the one just pressed. */
+    press(act: () => void) {
+      if (!settled()) return;
+      changedAt.current = Date.now();
+      act();
+    },
     /** Every choice of a structure comes here first. "handled": it was an answer, so nothing else should happen. */
     pick(structureId: string, asks: boolean): "handled" | "open" {
-      if (Date.now() - answeredAt.current < SETTLE_MS) return "handled";
+      if (!settled()) return "handled";
       const structure = structures.find((entry) => entry.id === structureId);
       if (!structure) return "open";
       if (question && question.phase !== "result") {
@@ -192,7 +203,7 @@ export function useAtlasRecall({
     skip() {
       if (!question || question.phase === "result") return;
       remember(SKIPPED, `${memory[SKIPPED] ?? ""} ${question.item.id}`.trim());
-      if (question.kind === "find") onShow(firstOf(question.item), area);
+      if (question.kind === "find") onShow(partIn(question.item, structures, area), area);
       setQuestion(question.mode === "review" ? { ...question, phase: "result", correct: null } : null);
     },
     cancel,

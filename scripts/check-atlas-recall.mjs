@@ -7,7 +7,7 @@ import { createAppLoader } from "./lib/load-app-module.mjs";
 
 const plain = (value) => JSON.parse(JSON.stringify(value));
 const load = createAppLoader({ globals: { URLSearchParams }, mocks: NATIVE });
-const { recordAnswer, dueDate, isDue, dueIds, mergeProgress, parseProgress } = load("src/lib/learning/recall.ts");
+const { recordAnswer, dueDate, isDue, dueIds, mergeProgress, adoptReply, parseProgress } = load("src/lib/learning/recall.ts");
 const day = (d, h = 9) => new Date(2026, 0, d, h);
 
 test("correct answers space out 1, 3, 7, 14, 30, 30 days; a wrong one comes back tomorrow", () => {
@@ -59,7 +59,8 @@ test("damaged progress is refused", () => {
 const manifest = JSON.parse(readFileSync(new URL("../public/anatomy/3d/manifest.json", import.meta.url)));
 const { structures } = load("src/lib/clinical/atlas-catalog.ts").resolveAtlasManifest(manifest);
 const recall = load("src/lib/clinical/atlas-recall.ts");
-const { recallMuscle, availableKinds, chooseKind, reviewArea, judgePick, recallView, teachingNotes } = recall;
+const { recallMuscle, availableKinds, chooseKind, reviewArea, partIn, judgePick, recallView, teachingNotes } = recall;
+const { isStructureVisible } = load("src/lib/clinical/atlas-3d.ts");
 const one = (english, side = "left") => {
   const found = structures.find((s) => s.english === english && (s.side === side || s.side === null));
   assert.ok(found, english);
@@ -242,6 +243,7 @@ test("the first tap on a muscle asks, the bone answers, and a double tap keeps t
   const { hook, storage, clock } = recallHook();
   assert.equal(hook().pick(medius, true), "open");
   assert.equal(hook().question.kind, "insertion");
+  clock.now += 1000;
   assert.equal(hook().pick(femur, true), "handled");
   const result = hook().question;
   assert.equal(result.phase, "result");
@@ -288,8 +290,9 @@ test("nothing is asked on a lookup, after a skip, or when switched off", () => {
 });
 
 test("moving on to another muscle drops the question unrecorded", () => {
-  const { hook, storage } = recallHook();
+  const { hook, storage, clock } = recallHook();
   hook().pick(medius, true);
+  clock.now += 1000;
   assert.equal(hook().pick(one("Soleus muscle").id, true), "open");
   assert.notEqual(hook().question?.item.id, "gluteus-medius");
   assert.equal(storage["atlas-recall"], undefined);
@@ -298,6 +301,7 @@ test("moving on to another muscle drops the question unrecorded", () => {
 test("blocked or damaged browser storage never gets in the way", () => {
   const blocked = recallHook({ storage: "blocked" });
   assert.equal(blocked.hook().pick(medius, true), "open");
+  blocked.clock.now += 1000;
   assert.equal(blocked.hook().pick(femur, true), "handled");
   blocked.clock.now += 1000;
   blocked.hook().pick(medius, true);
@@ -319,6 +323,7 @@ test("a review takes the three longest overdue, one after another", () => {
   assert.equal(hook().question.kind, "find");
   assert.deepEqual(shown.at(-1), [null, "full"]);
   const right = one("Infraspinatus muscle", "right").id;
+  clock.now += 1000;
   assert.equal(hook().pick(right, true), "handled");
   assert.deepEqual(shown.at(-1), [right, "full"]);
   clock.now += 1000;
@@ -336,7 +341,7 @@ test("sync sends the code encoded, merges with newer local answers, and survives
   const calls = [];
   let release;
   const reply = new Promise((resolve) => { release = resolve; });
-  const { hook, storage } = recallHook({
+  const { hook, storage, clock } = recallHook({
     storage: { "vietsub-code": code },
     fetchRecall: async (url, init) => { calls.push({ url, ...init }); await reply; return Response.json(past("infraspinatus", 5)); },
   });
@@ -344,6 +349,7 @@ test("sync sends the code encoded, merges with newer local answers, and survives
   assert.equal(calls[0].url, "/api/atlas-recall");
   assert.equal(calls[0].headers["x-vietsub-code"], encodeURIComponent(code));
   hook().pick(medius, true);
+  clock.now += 1000;
   hook().pick(femur, true);
   release();
   await settle();
@@ -352,6 +358,7 @@ test("sync sends the code encoded, merges with newer local answers, and survives
   for (const fetchRecall of [async () => { throw new Error("offline"); }, async () => new Response("{}", { status: 401 })]) {
     const failed = recallHook({ storage: { "vietsub-code": code }, fetchRecall });
     failed.hook().pick(medius, true);
+    failed.clock.now += 1000;
     failed.hook().pick(femur, true);
     await settle();
     assert.equal(saved(failed.storage)["gluteus-medius"].streak, 1);
@@ -366,8 +373,9 @@ const texts = (tree) => tree.flatMap((node) => [node.props.children].flat()).fil
 const panel = (tree) => nodes(tree.find((node) => node.type === "AtlasLearningInspector").props.knowledge);
 
 test("tapping a muscle in Atlas asks before the panel tells", async () => {
-  const { render } = await atlasExplorer();
+  const { render, clock } = await atlasExplorer();
   canvas(render()).onSelect(medius);
+  clock.now += 1000;
   let tree = render();
   assert.equal(canvas(tree).selectedId, medius);
   assert.equal(canvas(tree).hideNames, true);
@@ -418,16 +426,100 @@ test("a link to a muscle or a search suggestion opens it without asking", async 
 });
 
 test("reviewing where a muscle is opens the right region with nothing selected, and a right tap selects it", async () => {
-  const { render, location } = await atlasExplorer({ storage: { "atlas-recall": JSON.stringify(past("infraspinatus", 3, "find")) } });
+  const { render, location, clock } = await atlasExplorer({ storage: { "atlas-recall": JSON.stringify(past("infraspinatus", 3, "find")) } });
   render().find((node) => node.type === "RecallDueBar").props.recall.startReview();
   let tree = render();
   assert.equal(location.searchParams.get("area"), "upper");
   assert.equal(canvas(tree).selectedId, null);
   assert.equal(canvas(tree).hideNames, true);
   const id = one("Infraspinatus muscle").id;
+  clock.now += 1000;
   canvas(tree).onSelect(id);
   tree = render();
   assert.equal(canvas(tree).selectedId, id);
   assert.equal(canvas(tree).hideNames, false);
   assert.ok(has(panel(tree), "RecallResult"));
+});
+
+test("the second half of a double tap never answers, marks or closes anything", async () => {
+  const { hook, storage, clock } = recallHook();
+  hook().pick(medius, true);
+  clock.now += 250;
+  assert.equal(hook().pick(one("Tibia").id, true), "handled");
+  assert.equal(hook().question.phase, "ask", "the question had only just opened");
+  assert.equal(storage["atlas-recall"], undefined);
+  const recalling = recallHook({ storage: { "atlas-recall": JSON.stringify(past("gluteus-medius", 5)) } });
+  recalling.hook().pick(medius, true);
+  recalling.clock.now += 1000;
+  recalling.hook().press(recalling.hook().reveal);
+  recalling.clock.now += 250;
+  recalling.hook().press(() => recalling.hook().grade(false));
+  assert.equal(recalling.hook().question.phase, "answer", "the marks took the place of the button just pressed");
+  recalling.clock.now += 1000;
+  recalling.hook().press(() => recalling.hook().grade(true));
+  assert.equal(recalling.hook().question.correct, true);
+
+  const { render, clock: time } = await atlasExplorer();
+  assert.notEqual(canvas(render()).onSelect(one("Tibia").id), false);
+  canvas(render()).onSelect(medius);
+  assert.equal(canvas(render()).onSelect(medius), false, "no zooming in on a tap the question took");
+  time.now += 1000;
+  canvas(render()).onSelect(femur);
+  canvas(render()).onClear(false);
+  assert.ok(has(panel(render()), "RecallResult"), "the result stays up");
+  time.now += 1000;
+  canvas(render()).onClear(false);
+  assert.ok(!has(panel(render()), "RecallResult"));
+});
+
+test("a full browser storage keeps the answer until the page is reloaded", () => {
+  const { hook, storage, clock } = recallHook({ storage: { "atlas-recall": JSON.stringify(past("gluteus-medius", 5, "insertion")) }, full: true });
+  const before = storage["atlas-recall"];
+  hook().pick(medius, true);
+  clock.now += 1000;
+  hook().pick(femur, true);
+  assert.equal(storage["atlas-recall"], before);
+  assert.equal(hook().question.correct, true);
+  assert.ok(hook().nextDue > new Date(clock.now));
+  assert.equal(hook().due.length, 0);
+  hook().setEnabled(false);
+  assert.equal(hook().enabled, false);
+});
+
+test("a review selects a part of the muscle that the open region holds", () => {
+  const inNeck = new Set(structures.filter((s) => s.areas.includes("neck")).map((s) => s.id));
+  const { hook, shown } = recallHook({ area: "neck", storage: { "atlas-recall": JSON.stringify(past("erector-spinae", 3)) } });
+  hook().startReview();
+  assert.equal(shown.at(-1)[1], "neck");
+  assert.ok(inNeck.has(shown.at(-1)[0]));
+  const { ATLAS_AREAS } = load("src/lib/clinical/atlas-3d.ts");
+  for (const { id } of load("src/lib/clinical/atlas-recall.ts").RECALL_ITEMS) for (const { id: from } of ATLAS_AREAS) {
+    const area = reviewArea(recallMuscle(id), structures, from);
+    const part = structures.find((s) => s.id === partIn(recallMuscle(id), structures, area));
+    assert.ok(area === "full" || part.areas.includes(area), `${id} from ${from}`);
+  }
+});
+
+test("the answer bone shows even if the learner had isolated the muscle or hidden the bones", () => {
+  const q = { ...ask("gluteus-medius", "insertion"), phase: "result", correct: false };
+  const hidden = { ...base, isolatedId: base.selectedId, layers: { ...base.layers, bone: false }, hiddenIds: new Set([femur, one("Tibia").id]) };
+  const view = recallView(q, hidden, structures);
+  assert.ok(isStructureVisible(one("Femur"), view.layers, view.hiddenIds, view.isolatedId));
+  assert.ok(isStructureVisible(one("Gluteus medius muscle"), view.layers, view.hiddenIds, view.isolatedId));
+  assert.ok(view.hiddenIds.has(one("Tibia").id), "the rest stays as it was");
+});
+
+test("a device with a fast clock takes over the server's time, so its old answer does not win again", async () => {
+  const { store, post } = vault();
+  const hour = (h) => new Date(Date.now() - h * 36e5).toISOString();
+  const sent = { soleus: { streak: 0, at: new Date(Date.now() + 864e5).toISOString(), next: "find" } };
+  const phone = adoptReply(sent, sent, await (await post(sent)).json());
+  assert.ok(phone.soleus.at <= new Date().toISOString());
+  const laptop = { soleus: { streak: 3, at: new Date(Date.now() + 5).toISOString(), next: "action" } };
+  await new Promise((resolve) => setTimeout(resolve, 10));
+  await post(laptop);
+  assert.equal(adoptReply(phone, phone, await (await post(phone)).json()).soleus.streak, 3);
+  assert.equal(JSON.parse(store.file).soleus.streak, 3);
+  const later = { ...phone, deltoid: { streak: 1, at: hour(0), next: "find" }, soleus: { streak: 1, at: hour(-1), next: "find" } };
+  assert.deepEqual(plain(adoptReply(later, phone, laptop)), later, "answers given while waiting stay");
 });

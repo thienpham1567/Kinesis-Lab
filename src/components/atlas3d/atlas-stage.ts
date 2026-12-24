@@ -475,9 +475,11 @@ export class AtlasStage {
   }
   private surfaceDoubleClick = (event: MouseEvent) => {
     if (event.button !== 0) return;
+    const { hideNames, command } = this.props;
+    // The tap that opened a question also moves the camera, and the second press stopped it half way.
+    if (hideNames && command.type === "focus") return this.command(command);
     const hit = this.hitAt(event.clientX, event.clientY);
-    if (!hit) return;
-    this.props.onSelect(hit.object.userData.structureId);
+    if (!hit || this.props.onSelect(hit.object.userData.structureId) === false) return;
     const box = new THREE.Box3().setFromObject(hit.object);
     this.applySurfacePose(
       surfaceFocusPose(

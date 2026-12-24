@@ -122,7 +122,8 @@ export const EVIDENCE_INDEX: EvidenceIndexEntry[] = [
 export function normalizeEvidenceQuery(text: string) {
   return text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d").replace(/Đ/g, "D").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 }
-const accentedWords = (text: string) => new Set(text.normalize("NFC").toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []);
+const accentedWords = (text: string): string[] => text.normalize("NFC").toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
+const phrase = (text: string) => ` ${accentedWords(text).join(" ")} `;
 const stopWords = new Set("the and with from that this for are what how can please about nguon thong tin bang chung cac nhung cua cho voi trong mot nhieu duoc khong toi ban hay gi the nao va la co khi ve de".split(" "));
 const aliases: Partial<Record<EvidenceDomain, string>> = {
   medication: "medication medicine drug metformin insulin sglt2 beta blocker statin anticoagulant thuoc chong dong ha glucose",
@@ -135,7 +136,8 @@ const aliases: Partial<Record<EvidenceDomain, string>> = {
 const retrievalIndex = EVIDENCE_INDEX.filter((item) => item.domain !== "catalog" && item.domain !== "pain-site").map((item) => ({
   item,
   label: normalizeEvidenceQuery(`${item.id} ${item.label}`),
-  accented: accentedWords(item.label),
+  accented: new Set(accentedWords(item.label)),
+  name: phrase(item.label.split(" · ")[0]),
   aliases: normalizeEvidenceQuery(aliases[item.domain] ?? ""),
 }));
 
@@ -145,12 +147,15 @@ export function selectCuratedEvidence(query: string, limit = 4): EvidenceIndexEn
   const terms = Array.from(new Set(normalizeEvidenceQuery(query.slice(0, 4000)).split(" ").filter((term) => term.length >= 3 && !stopWords.has(term))));
   if (!terms.length || boundedLimit === 0) return [];
   // "Cơ thang" and "cơ thẳng" are the same word without accents: the one typed as written goes first.
-  const typed = [...accentedWords(query.slice(0, 4000))].filter((word) => terms.includes(normalizeEvidenceQuery(word)));
-  const ranked = retrievalIndex.map(({ item, label, accented, aliases: aliasText }) => {
+  // Two-letter words such as "bé" and "tứ" tell muscles apart too; "cơ" is in nearly every name.
+  const typed = [...new Set(accentedWords(query.slice(0, 4000)))].filter((word) => word.length >= 2 && word !== "cơ" && !stopWords.has(normalizeEvidenceQuery(word)));
+  const asked = phrase(query.slice(0, 4000));
+  const ranked = retrievalIndex.map(({ item, label, accented, name, aliases: aliasText }) => {
     const words = new Set(label.split(" "));
     const aliasWords = new Set(aliasText.split(" "));
-    const score = terms.reduce((sum, term) => sum + (words.has(term) ? 5 : aliasWords.has(term) ? 2 : 0), 0)
-      + typed.reduce((sum, word) => sum + (accented.has(word) ? 1 : 0), 0);
+    const matched = terms.reduce((sum, term) => sum + (words.has(term) ? 5 : aliasWords.has(term) ? 2 : 0), 0);
+    // These only order what matched. A full name counts most: "cơ cánh tay" is also part of longer names.
+    const score = matched && matched + typed.reduce((sum, word) => sum + (accented.has(word) ? 1 : 0), 0) + (asked.includes(name) ? 6 : 0);
     return { item, score };
   }).filter(({ score }) => score > 0).sort((a, b) => b.score - a.score || a.item.id.localeCompare(b.item.id));
   const selected: EvidenceIndexEntry[] = [];

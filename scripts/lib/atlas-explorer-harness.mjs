@@ -46,8 +46,8 @@ function fakeReact() {
   };
 }
 
-/** storage: what localStorage starts with, or "blocked". clock.now can be moved. */
-function browser({ storage = {}, fetchRecall = async () => { throw new Error("offline"); } } = {}) {
+/** storage: what localStorage starts with, or "blocked"; full: it can be read but takes nothing more. clock.now can be moved. */
+function browser({ storage = {}, full = false, fetchRecall = async () => { throw new Error("offline"); } } = {}) {
   const clock = { now: Date.now() };
   class Clock extends Date {
     constructor(...args) { if (args.length) super(...args); else super(clock.now); }
@@ -56,7 +56,7 @@ function browser({ storage = {}, fetchRecall = async () => { throw new Error("of
   const blocked = () => { throw new Error("blocked"); };
   const localStorage = storage === "blocked" ? { getItem: blocked, setItem: blocked, removeItem: blocked } : {
     getItem: key => storage[key] ?? null,
-    setItem: (key, value) => { storage[key] = String(value); },
+    setItem: (key, value) => { if (full) throw new Error("full"); storage[key] = String(value); },
     removeItem: key => { delete storage[key]; },
   };
   return { clock, storage, globals: { URLSearchParams, Date: Clock, localStorage, fetch: fetchRecall,
