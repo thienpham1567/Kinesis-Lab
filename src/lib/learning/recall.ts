@@ -8,6 +8,8 @@ export type RecallEntry = { streak: number; at: string; next: RecallKind };
 export type RecallProgress = Readonly<Record<string, RecallEntry>>;
 
 const MAX_ENTRIES = 100;
+/** Header with the sending device's own time, so answers given on a fast clock can be dated right. */
+export const DEVICE_TIME = "x-device-time";
 
 export function recordAnswer(all: RecallProgress, id: string, kind: RecallKind, correct: boolean, now: Date): RecallProgress {
   const next = RECALL_KINDS[(RECALL_KINDS.indexOf(kind) + 1) % RECALL_KINDS.length];
@@ -35,6 +37,19 @@ export function mergeProgress(a: RecallProgress, b: RecallProgress): RecallProgr
   const merged: Record<string, RecallEntry> = { ...a };
   for (const [id, entry] of Object.entries(b)) if (!merged[id] || entry.at > merged[id].at) merged[id] = entry;
   return merged;
+}
+
+/**
+ * Takes off how far the device's clock runs ahead, or an old answer that arrives late would look like the newest.
+ * A slow clock is left alone: entries that came from the server already carry its time, and must never look newer.
+ */
+export function correctTimes(sent: RecallProgress, deviceTime: string | null, now: number): RecallProgress {
+  const ahead = Math.max(0, Date.parse(deviceTime ?? "") - now) || 0;
+  return Object.fromEntries(Object.entries(sent).map(([id, entry]) => {
+    // Never past the server's own time either: the clock may have been set right since the answer.
+    const at = Math.min(now, Math.max(0, Date.parse(entry.at) - ahead));
+    return [id, { ...entry, at: new Date(at).toISOString() }];
+  }));
 }
 
 /**

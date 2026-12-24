@@ -192,11 +192,11 @@ function vault({ file, downloadError } = {}) {
     globals: { process: { env: { VIETSUB_CODE: code } }, setTimeout: (fn) => setTimeout(fn, 0) },
     mocks: { "@/lib/supabase/server": { hasSupabase: () => true, supabase: () => ({ storage: { from: () => bucket } }) } },
   })("src/app/api/atlas-recall/route.ts");
-  const post = (body, given = code) => route.POST({
-    headers: new Headers(given === null ? {} : { "x-vietsub-code": encodeURIComponent(given) }),
+  const post = (body, given = code, deviceTime = null) => route.POST({
+    headers: new Headers({ ...(given !== null && { "x-vietsub-code": encodeURIComponent(given) }), ...(deviceTime !== null && { "x-device-time": deviceTime }) }),
     json: async () => { if (body === undefined) throw new Error("no body"); return body; },
   });
-  return { store, post };
+  return { store, post, code };
 }
 const answered = (id, d) => plain(recordAnswer({}, id, "action", true, day(d)));
 
@@ -522,4 +522,83 @@ test("a device with a fast clock takes over the server's time, so its old answer
   assert.equal(JSON.parse(store.file).soleus.streak, 3);
   const later = { ...phone, deltoid: { streak: 1, at: hour(0), next: "find" }, soleus: { streak: 1, at: hour(-1), next: "find" } };
   assert.deepEqual(plain(adoptReply(later, phone, laptop)), later, "answers given while waiting stay");
+});
+
+test("a double tap that answers does not zoom, but one on the muscle in question later still does", async () => {
+  const { render, clock } = await atlasExplorer({ storage: { "atlas-recall": JSON.stringify(past("gluteus-maximus", 3, "find")) } });
+  render().find((node) => node.type === "RecallDueBar").props.recall.startReview();
+  const maximus = one("Gluteus maximus muscle").id;
+  clock.now += 1000;
+  assert.equal(canvas(render()).onSelect(maximus), false, "answered");
+  assert.equal(canvas(render()).onSelect(maximus), false, "the other half of the same double tap");
+  assert.equal(canvas(render()).onClear(false), false);
+  assert.ok(has(panel(render()), "RecallResult"));
+
+  const open = await atlasExplorer();
+  canvas(open.render()).onSelect(medius);
+  assert.equal(canvas(open.render()).onSelect(medius), false, "it opened the question");
+  open.clock.now += 1000;
+  assert.notEqual(canvas(open.render()).onSelect(medius), false, "getting closer is the learner's own choice");
+  assert.equal(canvas(open.render()).hideNames, true, "and leaves the question open");
+});
+
+test("setting the device's clock back does not freeze the question", () => {
+  const { hook, clock } = recallHook();
+  hook().pick(medius, true);
+  clock.reset(-864e5);
+  assert.equal(hook().settled(), false);
+  clock.now += 1000;
+  assert.equal(hook().settled(), true);
+  assert.equal(hook().pick(femur, true), "handled");
+  assert.equal(hook().question.phase, "result");
+});
+
+test("coming back to an open tab takes in what other devices answered, and the new day", async () => {
+  let kept = {};
+  let requests = 0;
+  const { hook, clock, comeBack } = recallHook({
+    storage: { "vietsub-code": "ma-rieng-thu-nghiem", "atlas-recall": JSON.stringify(past("soleus", 3)) },
+    fetchRecall: async () => { requests++; return Response.json(kept); },
+  });
+  hook();
+  await settle();
+  assert.deepEqual(plain(hook().due.map((item) => item.id)), ["soleus"]);
+  kept = { soleus: { streak: 2, at: new Date(clock.now).toISOString(), next: "find" } };
+  comeBack();
+  await settle();
+  await settle();
+  assert.equal(requests, 2);
+  assert.equal(hook().due.length, 0);
+});
+
+test("answers from a device with a fast clock are dated when they were given, not when they arrive", async () => {
+  const { store, post, code } = vault();
+  const DAY = 864e5;
+  const at = (ms) => new Date(Date.now() + ms).toISOString();
+  const laptop = { soleus: { streak: 3, at: at(-DAY), next: "action" } };
+  await post(laptop);
+  // Two days ahead, answered a day and a half ago without a connection.
+  const phone = { soleus: { streak: 0, at: at(DAY / 2), next: "find" }, deltoid: { streak: 1, at: at(DAY), next: "find" } };
+  const reply = await (await post(phone, code, at(2 * DAY))).json();
+  assert.equal(reply.soleus.streak, 3);
+  assert.ok(Math.abs(Date.parse(reply.deltoid.at) - (Date.now() - DAY)) < 5000);
+  const before = store.file;
+  await post(reply, code, at(2 * DAY));
+  assert.equal(store.file, before, "times already corrected are not moved again");
+  await post(laptop, code, at(-DAY));
+  assert.equal(store.file, before, "a slow clock makes nothing look newer");
+  for (const odd of ["", "soon", "+275760-09-13T00:00:00.000Z"])
+    assert.equal((await post({ gracilis: { streak: 1, at: at(-DAY), next: "find" } }, code, odd)).status, 200);
+  assert.ok(parseProgress(JSON.parse(store.file)), "whatever the clock says, the store stays readable");
+});
+
+test("the hook tells the server what time the device thinks it is", async () => {
+  const calls = [];
+  const { hook, clock } = recallHook({
+    storage: { "vietsub-code": "ma-rieng-thu-nghiem" },
+    fetchRecall: async (_url, init) => { calls.push(init); return Response.json({}); },
+  });
+  hook();
+  await settle();
+  assert.equal(calls[0].headers["x-device-time"], new Date(clock.now).toISOString());
 });

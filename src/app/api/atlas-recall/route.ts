@@ -1,4 +1,4 @@
-import { mergeProgress, parseProgress, type RecallProgress } from "@/lib/learning/recall";
+import { correctTimes, DEVICE_TIME, mergeProgress, parseProgress, type RecallProgress } from "@/lib/learning/recall";
 import { fail, PRIVATE_BUCKET, PRIVATE_HEADERS, refuse } from "@/lib/owner-code";
 import { supabase } from "@/lib/supabase/server";
 
@@ -13,11 +13,7 @@ export async function POST(req: Request) {
   if (refused) return refused;
   const sent = parseProgress(await req.json().catch(() => null));
   if (!sent) return fail("Kết quả ôn không hợp lệ.", 400);
-  // A device whose clock runs ahead would otherwise win every merge until that time comes.
-  const now = new Date().toISOString();
-  const mine: RecallProgress = Object.fromEntries(
-    Object.entries(sent).map(([id, entry]) => [id, entry.at > now ? { ...entry, at: now } : entry]),
-  );
+  const mine = correctTimes(sent, req.headers.get(DEVICE_TIME), Date.now());
 
   const store = supabase().storage.from(PRIVATE_BUCKET);
   // ponytail: read, merge, write without a lock. Every device keeps its own full copy, so answers lost to two

@@ -14,7 +14,7 @@ import {
   type RecallMuscle,
   type RecallQuestion,
 } from "@/lib/clinical/atlas-recall";
-import { adoptReply, dueDate, dueIds, isDue, parseProgress, recordAnswer, type RecallProgress } from "@/lib/learning/recall";
+import { adoptReply, DEVICE_TIME, dueDate, dueIds, isDue, parseProgress, recordAnswer, type RecallProgress } from "@/lib/learning/recall";
 import { CODE_KEY, codeHeader } from "@/lib/owner-code-client";
 
 const PROGRESS_KEY = "atlas-recall";
@@ -74,7 +74,7 @@ async function sync() {
   try {
     const res = await fetch("/api/atlas-recall", {
       method: "POST",
-      headers: { ...codeHeader(code), "Content-Type": "application/json" },
+      headers: { ...codeHeader(code), "Content-Type": "application/json", [DEVICE_TIME]: new Date().toISOString() },
       body: JSON.stringify(sent),
       keepalive: true,
     });
@@ -105,11 +105,20 @@ export function useAtlasRecall({
   const progress = useMemo(() => parse(raw), [raw]);
   const [question, setQuestion] = useState<RecallQuestion | null>(null);
   const [queue, setQueue] = useState<readonly string[]>([]);
-  const changedAt = useRef(0);
-  const settled = () => Date.now() - changedAt.current >= SETTLE_MS;
+  // Not the time of day: that can be set back while the page is open.
+  const changedAt = useRef(-Infinity);
+  const settled = () => performance.now() - changedAt.current >= SETTLE_MS;
 
   useEffect(() => {
     void sync();
+    // A tab left open: another device may have answered since, and the day may have changed.
+    const comeBack = () => {
+      if (document.visibilityState !== "visible") return;
+      listeners.forEach((listener) => listener());
+      void sync();
+    };
+    document.addEventListener("visibilitychange", comeBack);
+    return () => document.removeEventListener("visibilitychange", comeBack);
   }, []);
 
   const due = useMemo(() => {
@@ -123,7 +132,7 @@ export function useAtlasRecall({
   }, [enabled, postponed, today, skipped, progress]);
 
   function begin(item: RecallMuscle, mode: RecallMode, where: AtlasArea) {
-    changedAt.current = Date.now();
+    changedAt.current = performance.now();
     const kind = chooseKind(progress[item.id]?.next, availableKinds(item, structures, where, mode));
     setQuestion({ item, kind, mode, phase: "ask", correct: null, pickedId: null });
     return kind;
@@ -137,7 +146,7 @@ export function useAtlasRecall({
     onShow(kind === "find" ? null : partIn(item, structures, where), where);
   }
   function answer(asked: RecallQuestion, correct: boolean, pickedId: string | null) {
-    changedAt.current = Date.now();
+    changedAt.current = performance.now();
     write(PROGRESS_KEY, JSON.stringify(recordAnswer(parse(read(PROGRESS_KEY)), asked.item.id, asked.kind, correct, new Date())));
     void sync();
     setQuestion({ ...asked, phase: "result", correct, pickedId });
@@ -170,7 +179,7 @@ export function useAtlasRecall({
     /** For the buttons on the model: another one, or the model itself, may take the place of the one just pressed. */
     press(act: () => void) {
       if (!settled()) return;
-      changedAt.current = Date.now();
+      changedAt.current = performance.now();
       act();
     },
     /** Every choice of a structure comes here first. "handled": it was an answer, so nothing else should happen. */

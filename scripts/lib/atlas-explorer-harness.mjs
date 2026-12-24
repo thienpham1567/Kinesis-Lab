@@ -46,9 +46,16 @@ function fakeReact() {
   };
 }
 
-/** storage: what localStorage starts with, or "blocked"; full: it can be read but takes nothing more. clock.now can be moved. */
+/** storage: what localStorage starts with, or "blocked"; full: it can be read but takes nothing more. clock.now can be moved; clock.reset(ms) sets the device's time without time passing. comeBack(): the tab is shown again. */
 function browser({ storage = {}, full = false, fetchRecall = async () => { throw new Error("offline"); } } = {}) {
-  const clock = { now: Date.now() };
+  let resets = 0;
+  const clock = { now: Date.now(), reset(ms) { clock.now += ms; resets += ms; } };
+  const shown = new Set();
+  const document = {
+    visibilityState: "visible",
+    addEventListener: (type, listener) => { if (type === "visibilitychange") shown.add(listener); },
+    removeEventListener: (_type, listener) => { shown.delete(listener); },
+  };
   class Clock extends Date {
     constructor(...args) { if (args.length) super(...args); else super(clock.now); }
     static now() { return clock.now; }
@@ -59,7 +66,8 @@ function browser({ storage = {}, full = false, fetchRecall = async () => { throw
     setItem: (key, value) => { if (full) throw new Error("full"); storage[key] = String(value); },
     removeItem: key => { delete storage[key]; },
   };
-  return { clock, storage, globals: { URLSearchParams, Date: Clock, localStorage, fetch: fetchRecall,
+  return { clock, storage, comeBack: () => shown.forEach(listener => listener()), globals: { URLSearchParams, Date: Clock, localStorage, fetch: fetchRecall,
+    document, performance: { now: () => clock.now - resets },
     window: { addEventListener() {}, removeEventListener() {} } } };
 }
 

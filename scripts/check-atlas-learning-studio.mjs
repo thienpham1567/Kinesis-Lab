@@ -215,6 +215,31 @@ test("regional foundation references resolve to their own source records", () =>
     }
 });
 
+test("a camera move stopped by a tap can carry on from where it was", () => {
+  frames.clear();
+  now = 0;
+  const transition = new CameraTransition();
+  assert.equal(transition.cancel(), null, "nothing was moving");
+  const progress = [];
+  transition.run((value) => progress.push(value), false);
+  tick(0);
+  tick(140);
+  const resume = transition.cancel();
+  assert.equal(transition.cancel(), null);
+  now = 1000;
+  resume();
+  tick(1000);
+  assert.equal(progress.at(-1), 0.875, "no jump back to the start");
+  tick(1140);
+  assert.equal(progress.at(-1), 1);
+  assert.equal(frames.size, 0);
+  transition.run(() => {}, false);
+  const old = transition.cancel();
+  transition.run(() => {}, true);
+  old();
+  assert.equal(frames.size, 0, "a newer move is not undone");
+});
+
 test("camera easing completes finitely, cancels and replaces pending transitions", () => {
   frames.clear();
   now = 0;

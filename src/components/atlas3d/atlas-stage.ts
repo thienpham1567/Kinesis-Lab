@@ -59,6 +59,8 @@ export class AtlasStage {
   );
   private aspect = 1;
   private transition = new CameraTransition();
+  /** Carries on the camera move that the current press stopped. */
+  private interrupted: (() => void) | null = null;
   private reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
   private framed = false;
   private renderer: THREE.WebGLRenderer;
@@ -141,7 +143,7 @@ export class AtlasStage {
       this.props.onSelect(id),
     );
     // Capture before OrbitControls handles input, including keyboard pan and zoom.
-    canvas.addEventListener("pointerdown", this.transition.cancel, true);
+    canvas.addEventListener("pointerdown", this.interrupt, true);
     canvas.addEventListener("wheel", this.transition.cancel, true);
     canvas.addEventListener("keydown", this.transition.cancel, true);
     canvas.addEventListener("pointerdown", this.pointerDown);
@@ -360,6 +362,9 @@ export class AtlasStage {
       immediate || !this.props.learningMode || this.reducedMotion.matches,
     );
   }
+  private interrupt = () => {
+    this.interrupted = this.transition.cancel();
+  };
   private pointerDown = (event: PointerEvent) => {
     this.hideHover();
     if (!event.isPrimary || event.button !== 0) {
@@ -454,8 +459,11 @@ export class AtlasStage {
     this.pointer = null;
     if (!start || start.id !== event.pointerId || this.dragged) return;
     const hit = this.hitAt(event.clientX, event.clientY);
-    if (hit) this.props.onSelect(hit.object.userData.structureId);
-    else this.props.onClear?.(false);
+    const taken = hit
+      ? this.props.onSelect(hit.object.userData.structureId)
+      : this.props.onClear?.(false);
+    // The second half of a double tap does nothing, so the move the first half began goes on.
+    if (taken === false) this.interrupted?.();
   };
   private hitAt(clientX: number, clientY: number) {
     const bounds = this.renderer.domElement.getBoundingClientRect();
@@ -475,9 +483,6 @@ export class AtlasStage {
   }
   private surfaceDoubleClick = (event: MouseEvent) => {
     if (event.button !== 0) return;
-    const { hideNames, command } = this.props;
-    // The tap that opened a question also moves the camera, and the second press stopped it half way.
-    if (hideNames && command.type === "focus") return this.command(command);
     const hit = this.hitAt(event.clientX, event.clientY);
     if (!hit || this.props.onSelect(hit.object.userData.structureId) === false) return;
     const box = new THREE.Box3().setFromObject(hit.object);
@@ -799,7 +804,7 @@ export class AtlasStage {
     this.decoder.dispose();
     this.study.dispose();
     const canvas = this.renderer.domElement;
-    canvas.removeEventListener("pointerdown", this.transition.cancel, true);
+    canvas.removeEventListener("pointerdown", this.interrupt, true);
     canvas.removeEventListener("wheel", this.transition.cancel, true);
     canvas.removeEventListener("keydown", this.transition.cancel, true);
     canvas.removeEventListener("pointerdown", this.pointerDown);
