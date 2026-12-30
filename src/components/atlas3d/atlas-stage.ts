@@ -19,6 +19,7 @@ import {
 } from "./atlas-camera";
 import {
   createTissueMaterial,
+  setTissueChange,
   setTissueSelection,
   setTissueHover,
   setTissueOpacity,
@@ -32,7 +33,9 @@ import { findSurfaceFocus, surfaceFocusPose } from "./surface-focus.mjs";
 import { resolveRenderQuality, shouldUseOcclusion } from "./render-policy";
 import { atlasSearchAppearance, isStructureVisible } from "@/lib/clinical/atlas-3d";
 import { atlasStructureName } from "@/lib/clinical/atlas-names";
-import type { AtlasCanvasProps, CameraCommand } from "./types";
+import { AtlasMotion } from "./motion/atlas-motion";
+import { changeOf, type JointMotion } from "./motion/joint-motion";
+import type { AtlasCanvasProps, CameraCommand, MotionTrack } from "./types";
 
 type Mesh = THREE.Mesh<THREE.BufferGeometry, THREE.MeshPhysicalMaterial>;
 function release(root: THREE.Object3D) {
@@ -89,6 +92,14 @@ export class AtlasStage {
   private studyRetry = 0;
   private frameTimings: number[] = [];
   private renderCount = 0;
+  private motion: AtlasMotion | null = null;
+  private track: MotionTrack | null = null;
+  /** A motion that did not fit this model: not tried again on every update. */
+  private refused: JointMotion | null = null;
+  private bounds = new THREE.Box3();
+  private seekFrame: number | null = null;
+  /** Labels cost several ray casts, so they wait until the limb has come to rest. */
+  private resting: ReturnType<typeof setTimeout> | null = null;
   private study = new TissueStudyResources((status) => {
     if (this.disposed) return;
     this.props.onStudyStatus(status);
@@ -225,7 +236,7 @@ export class AtlasStage {
       this.callouts.update(
         (!!this.props.learningMode ||
           !!this.props.searchTargetIds?.size ||
-          !!this.props.selectedId) && !!this.props.showStructureLabels && !this.props.hideNames,
+          !!this.props.selectedId) && !!this.props.showStructureLabels && !this.props.hideNames && this.resting === null,
         this.props.selectedId,
         this.props.structures,
         this.meshes,
@@ -525,12 +536,64 @@ export class AtlasStage {
     );
   }
 
+  private moveJoint = () => {
+    if (this.resting !== null) clearTimeout(this.resting);
+    this.resting = setTimeout(() => {
+      this.resting = null;
+      this.render();
+    }, 150);
+    this.seekFrame ??= requestAnimationFrame(() => {
+      this.seekFrame = null;
+      if (this.disposed || !this.motion || !this.track) return;
+      const started = performance.now();
+      this.motion.seek(this.track.t);
+      this.renderer.domElement.dataset.motionCpuMs = (performance.now() - started).toFixed(2);
+      this.hideHover();
+      this.studio.invalidateShadows();
+      this.render();
+    });
+  };
+  /** Starts, ends or swaps the motion so that it is the one asked for. */
+  private bindMotion() {
+    const { motion: wanted } = this.props;
+    if (!this.root) return;
+    if (this.motion && (this.motion.motion !== wanted?.data || this.motion.side !== wanted.side)) {
+      this.motion.restore();
+      this.motion = null;
+      this.studio.setBounds(this.bounds);
+    }
+    if (this.track !== (wanted?.track ?? null)) {
+      if (this.track) this.track.moved = undefined;
+      this.track = wanted?.track ?? null;
+    }
+    if (!wanted) this.refused = null;
+    if (!wanted || this.motion || this.refused === wanted.data) return;
+    try {
+      this.motion = new AtlasMotion(wanted.data, wanted.side, this.meshes);
+    } catch (error) {
+      console.error(error);
+      this.refused = wanted.data;
+      this.props.onMotionError?.();
+      return;
+    }
+    // The limb leaves the box of the standing model: shadows have to reach it there too.
+    this.motion.seek(1);
+    const box = this.bounds.clone();
+    for (const mesh of this.motion.meshes) box.expandByObject(mesh);
+    if (!this.bounds.containsBox(box)) this.studio.setBounds(box);
+    this.motion.seek(wanted.track.t);
+    this.studio.invalidateShadows();
+  }
+
   update(props: AtlasCanvasProps) {
     this.props = props;
+    this.bindMotion();
+    if (this.track) this.track.moved = this.moveJoint;
     this.setProjection(props.projection);
     this.studio.setPresentation(props.presentation);
     this.study.setEnabled(
       props.materialStudy &&
+        !props.motion &&
         props.structures.some(
           (structure) =>
             this.meshes.has(structure.id) &&
@@ -592,10 +655,13 @@ export class AtlasStage {
             appearance.highlighted,
             props.searchTargetIds?.size ? 1 : 0.65,
           );
+        const role = this.motion?.roles.get(id);
+        if (role && props.motion?.direction && mesh.userData.tissueKind === "muscle")
+          setTissueChange(mesh.material, changeOf(role, props.motion.direction), appearance.highlighted);
         mesh.userData.highlighted = appearance.highlighted;
         if (id === this.hoveredId && !appearance.highlighted)
           setTissueHover(mesh.material, true);
-        setThicknessView(mesh.material, id === props.thicknessId);
+        setThicknessView(mesh.material, id === props.thicknessId && !props.motion);
       }
     }
     const highlightedIds = props.searchTargetIds?.size
@@ -684,7 +750,8 @@ export class AtlasStage {
     this.root = gltf.scene;
     this.scene.add(gltf.scene);
     gltf.scene.updateMatrixWorld(true);
-    this.studio.setBounds(new THREE.Box3().setFromObject(gltf.scene));
+    this.bounds.setFromObject(gltf.scene);
+    this.studio.setBounds(this.bounds);
     this.update(this.props);
     const { command } = this.props;
     // A pending zoom step is relative to the old view: frame the new bundle instead.
@@ -718,6 +785,13 @@ export class AtlasStage {
         box.expandByObject(mesh);
       // Contextual camera framing only: no source geometry is clipped or cut.
       if (!box.isEmpty()) box.expandByScalar(0.09);
+    } else if (command.type === "joint" && this.motion) {
+      // Straight, halfway and bent, so that the limb stays in view while it moves.
+      for (const t of [0, 0.5, 1]) {
+        this.motion.seek(t);
+        for (const mesh of this.motion.meshes) box.expandByObject(mesh);
+      }
+      this.motion.seek(this.track?.t ?? 0);
     } else if (
       (command.type === "focus" || command.type === "muscle") &&
       this.props.selectedId
@@ -753,6 +827,7 @@ export class AtlasStage {
       direction.set(-0.65, 0.12, -1).normalize();
     if (command.type === "left") direction.set(1, 0, 0);
     if (command.type === "right") direction.set(-1, 0, 0);
+    if (command.type === "joint") direction.set(this.motion?.side === "right" ? -0.8 : 0.8, 0.12, 0.7).normalize();
     if (command.type === "hip") direction.set(1, 0.15, -0.15).normalize();
     if (command.type === "focus" || command.type === "search")
       direction
@@ -814,6 +889,9 @@ export class AtlasStage {
     canvas.removeEventListener("pointerleave", this.hideHover);
     canvas.removeEventListener("keydown", this.zoomKey);
     if (this.hoverFrame !== null) cancelAnimationFrame(this.hoverFrame);
+    if (this.seekFrame !== null) cancelAnimationFrame(this.seekFrame);
+    if (this.resting !== null) clearTimeout(this.resting);
+    if (this.track) this.track.moved = undefined;
     this.hoverLabel.remove();
     canvas.removeEventListener("dblclick", this.surfaceDoubleClick);
     if (this.root) release(this.root);

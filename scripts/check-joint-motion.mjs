@@ -29,12 +29,12 @@ test("the elbow moves exactly as it did in its own frame", () => {
   const muscles = elbow.parts.filter(part => part.level === "solved");
   assert.equal(muscles.length, 8);
   for (const part of muscles) {
-    const before = was.parts.find(({ id }) => id === part.id);
+    const before = was.parts.find(({ id }) => id === part.ids[0]);
     for (let i = 0; i <= 24; i++) {
       const out = new Float32Array(part.vertices * 3);
       poseVertices(was, before, i / 24, out);
       const far = apart(out, pose(elbow, part, i / 24));
-      assert.ok(far <= (i % 2 ? 0.0002 : 0.0001), `${part.id} ${i / 24}: ${far}`);
+      assert.ok(far <= (i % 2 ? 0.0002 : 0.0001), `${part.ids} ${i / 24}: ${far}`);
     }
   }
 });
@@ -42,6 +42,6 @@ test("the elbow moves exactly as it did in its own frame", () => {
 test("at the source pose nothing has moved", () => {
   for (const part of elbow.parts) {
     const far = apart(Float32Array.from(part.rest, q => q * elbow.quantum), pose(elbow, part, restT(elbow)));
-    assert.ok(far <= 0.0001, `${part.id}: ${far}`);
+    assert.ok(far <= 0.0001, `${part.ids}: ${far}`);
   }
 });

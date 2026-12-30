@@ -209,6 +209,22 @@ export function setTissueSelection(
   material.emissiveIntensity = selected ? 0.3 : 0;
 }
 
+/** What a muscle does in the movement shown. Keep in step with the swatches in JointMotionPanel.tsx. */
+export const CHANGE_COLORS = { shorter: 0xd9772e, longer: 0x3f7fbf };
+const QUIET = new THREE.Color(0xb5aaa0);
+
+/** Several muscles share a colour, so the others step back from the selected one. */
+export function setTissueChange(
+  material: THREE.MeshPhysicalMaterial,
+  change: keyof typeof CHANGE_COLORS,
+  selected: boolean,
+) {
+  material.color.set(CHANGE_COLORS[change]);
+  if (!selected) material.color.lerp(QUIET, 0.25);
+  material.emissive.set(selected ? CHANGE_COLORS[change] : 0);
+  material.emissiveIntensity = selected ? 0.2 : 0;
+}
+
 /** Pointer preview: a faint selection-coloured glow, without the selection's colour shift.
  * Callers skip meshes that are already highlighted, whose emissive belongs to the selection. */
 export function setTissueHover(

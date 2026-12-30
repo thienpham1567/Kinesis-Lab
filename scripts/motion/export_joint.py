@@ -33,6 +33,14 @@ def hinge(name, point, axis, angles):
                 turns=[[*(yup(axis) * math.sin(h)).round(9).tolist(), round(math.cos(h), 9)] for h in half])
 
 
+def ids_of(part):
+    """[left id, right id] of a structure. part: anything with .id and .english."""
+    listed = json.loads((ROOT / "public/anatomy/3d/manifest.json").read_text())["structures"]
+    pair = {s["side"]: s["id"] for s in listed if s["english"] == part.english}
+    assert part.id in pair.values() and None not in pair, part.english
+    return [pair.get("left"), pair.get("right")]
+
+
 class File:
     """Collects the parts of one joint and writes the pair of files."""
 
@@ -53,9 +61,10 @@ class File:
 
     def add(self, part, level, *, role=None, segment=0, share=None, poses=None, carry=None, held=None):
         """share: 0..1 per point. poses: the shape per angle (source axes). carry(points, angle): where the segment takes points."""
-        rest = self.quantise(yup(part.v))
+        shape = yup(part.v)
+        rest = self.quantise(np.stack([shape.min(0), shape.max(0)]) if level == "rigid" else shape)
         offsets = dict(rest=self.store(rest, "<i2"))
-        entry = dict(id=part.id, english=part.english, level=level, role=role, segment=segment, vertices=len(part.v), offsets=offsets)
+        entry = dict(ids=ids_of(part), english=part.english, level=level, role=role, segment=segment, vertices=len(rest), offsets=offsets)
         if share is not None:
             share = np.rint(share * 255)
             offsets["weight"] = self.store(share, "u1")

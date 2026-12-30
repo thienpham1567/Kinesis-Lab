@@ -6,12 +6,13 @@ export type MotionRole = "flexor" | "extensor";
 /** A bone, or bones that move as one. One placement per stored angle: x' = turn · (x − centre) + centre + shift. */
 export type Segment = { name: string; centre: Vec3; turns: Quat[]; shifts: Vec3[] };
 export type JointPart = {
-  /** The left-hand structure; the file holds the left limb. */
-  id: string;
+  /** The structure on either side; null where the model has it on one side only. Shapes are those of the left limb. */
+  ids: [left: string | null, right: string | null];
   level: "solved" | "light" | "carried" | "rigid";
   /** What it does at this joint, where a source says so. */
   role: MotionRole | null;
   segment: number;
+  /** Rigid parts keep only two points, the lowest and highest corner of their box: enough to tell the model is the same. */
   vertices: number;
   rest: Int16Array;
   /** 0 stays still, 255 goes with the segment. Null: all of it goes along. */
