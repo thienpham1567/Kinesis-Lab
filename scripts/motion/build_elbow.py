@@ -24,6 +24,8 @@ BODIES = {
     "anconeus": (("Anconeus muscle",), .0025),
 }
 PASSIVE = ("triceps", "anconeus")
+# Stands off the elbow like a bowstring (Murray 2000: 7.7 cm lever); a sleeve would tie it to both bones.
+LOOSE = ("brachioradialis",)
 
 
 def merge(parts):
@@ -68,8 +70,8 @@ def make_bodies(data, names):
         members, cell = BODIES[name]
         v, f, tendon, origin, insertion, group = merge([by[m] for m in members])
         start = time.time()
-        body = SoftBody(v, f, tendon, origin, insertion, cell, name=name, group=group,
-                        hold=np.clip(2 * np.abs(2 * forearm_share(v, data) - 1) - 1, 0, 1))  # free where it crosses the joint
+        hold = np.clip(2 * np.abs(2 * forearm_share(v, data) - 1) - 1, 0, 1)  # free where it crosses the joint
+        body = SoftBody(v, f, tendon, origin, insertion, cell, name=name, group=group, hold=None if name in LOOSE else hold)
         if name == "biceps":
             share = distal_taper(body)
             body.taper = lambda _: share
@@ -89,6 +91,7 @@ def main():
     options.add_argument("--step", type=float, default=STEP)
     options.add_argument("--settle", type=int, default=48)
     options.add_argument("--limit", type=int, default=3000)
+    options.add_argument("--tolerance", type=float, default=1e-4)
     options.add_argument("--pull", type=float, default=.10)
     o = options.parse_args(sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else [])
     data = load_source()
@@ -125,7 +128,7 @@ def main():
         way = np.linspace(before, angle, max(1, round(abs(angle - before) / o.step)) + 1)
         for a, b in zip(way[:-2], way[1:-1]):
             move(a, b, max_iterations=o.settle)
-        report = move(way[-2], angle, max_iterations=o.limit)
+        report = move(way[-2], angle, max_iterations=o.limit, tolerance=o.tolerance)
         ratios = [round(b.volume() / b.volume(b.nodes), 3) for b in bodies]
         loose = [round(1000 * float(np.linalg.norm(b.surface() - b.goal, axis=1)[b.held_vertices].max()), 2) for b in bodies]
         turned = [int((np.linalg.det(b.deform()) < 0).sum()) for b in bodies]

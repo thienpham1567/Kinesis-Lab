@@ -14,7 +14,7 @@ from elbow_source import EXTENSORS, FLEXORS, load_source, rotate
 
 ROOT = Path(__file__).resolve().parents[2]
 POSES, OUT = ROOT / ".data/motion/poses", ROOT / "public/anatomy/3d/motion"
-LAST = 110      # past this the brachioradialis buckles; see docs/superpowers/reviews/2026-12-24-elbow-motion.md
+LAST = 110      # past this the brachialis, pressed by the biceps, does not come to rest; see docs/superpowers/reviews/2026-12-24-elbow-motion.md
 SHOWN = [a for a in ANGLES if a <= LAST]
 QUANTUM = 5e-5  # metres per step: Int16 then spans 1.6 m either way
 

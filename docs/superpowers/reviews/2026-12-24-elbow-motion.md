@@ -61,3 +61,35 @@ The owner chose to put the motion on the website up to 110° with the remaining 
 points (at most 4.1% of a muscle's points per step from 60° on, 11.0 mm at worst), tendon length, and moment arms.
 `scripts/check-elbow-motion.mjs` now holds the abrupt points at what they were that day instead of at 4 mm.
 A comparison with video of a real arm has still not been made.
+
+## Brachioradialis, second version (2026-12-30)
+
+**Cause of the hugging, tested.** At 110° the straight line between its ends is 68% of the rest length, but the muscle ran along 84%.
+The sideways hold ("sleeve") that keeps the biceps tendon in its groove also tied this muscle to the humerus and the forearm.
+Alone, without the sleeve, its lever rose from 3.8 to 5.4 cm. Pulling 2.5 times harder or changing how evenly the belly shortens added
+little, and a harder pull balled the belly up, so neither was kept. Only the brachioradialis now goes without the sleeve (`LOOSE`).
+
+**One walk.** The poses were made in two separate runs before. Where a muscle rests depends a little on the way it came, so the halves
+did not meet: without the sleeve the seam at 60–70° showed as a 10 mm jump. 70° to 110° now continue from 60°. After that 60° and 70°
+were settled further, to 0.02 mm instead of 0.1 mm (`--angles 60,60 --resume … --tolerance 2e-5`).
+
+| Quantity | First web version | Now | Published or level |
+|---|---|---|---|
+| Brachioradialis, peak lever | 3.5 cm | 5.7 cm | 7.7 cm (Murray 2000), level ±20% |
+| Biceps long head, peak lever | about 3.6, one step 4.5 cm | 3.4–4.0, one step 4.3 cm | 4.7 cm (Murray 2000) |
+| Worst abrupt point, any muscle | 11.0 mm | 8.3 mm | 4 mm |
+| Brachioradialis points over 4 mm | at most 4.1% | 8–9% at 60° and 70° | 0 |
+| Other muscles, points over 4 mm | at most 4.1% | at most 1.3% | 0 |
+| More than 1 mm deeper into a neighbour | none | none | none |
+
+Still not met: the brachioradialis lever (26% low), abrupt points, tendon length. The brachialis belly thins by 0.015 mm from 80° to
+90°, less than one stored step; the check now ignores changes that small.
+
+Tendon length depends on how it is read. Over the elements that are more than 90% tendon, at 110°: brachialis origin side 54% longer
+as a weighted mean (56% before), 21% at most as a median (13% before); medial triceps origin side 20% (27% before); triceps insertion
+side 9% (9% before). The earlier table's 11 to 14% matches the median and hid a few elements that stretch far. They sit deep in the crease, where the
+brachialis now also looks wrinkled because the brachioradialis no longer covers it.
+
+120° was tried again: the brachioradialis no longer buckles, but the brachialis, pressed by the biceps, did not come to rest, so the
+motion still ends at 110°. No comparison with video of a real arm has been made. The owner saw the film and these figures and chose to
+publish this version on 2026-12-30.

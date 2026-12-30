@@ -294,13 +294,13 @@ export default function ElbowMotion({
             <p className="font-semibold text-ink">Những chỗ còn chưa giống thật</p>
             <ul className="list-disc space-y-1 pl-4">
               <li>
-                Cơ cánh tay quay ôm sát khuỷu hơn thực tế, đầu dài cơ nhị đầu cũng vậy nhưng ít hơn. Trên mẫu chi thật, đường kéo
-                của hai cơ này nằm xa trục khuỷu hơn (
+                Cơ cánh tay quay còn nằm gần khuỷu hơn thực tế, đầu dài cơ nhị đầu cũng vậy nhưng ít hơn. Trên mẫu chi thật, đường
+                kéo của hai cơ này nằm xa trục khuỷu hơn (
                 <a className={link} href="https://pubmed.ncbi.nlm.nih.gov/10828324/" target="_blank" rel="noreferrer">Murray 2000</a>, đọc
                 phần tóm tắt 24/12/2026).
               </li>
               <li>Gân cơ tam đầu và phần gân đầu trên của cơ cánh tay giãn nhiều hơn mức cho phép của mô phỏng.</li>
-              <li>Khi gập sâu, vài chỗ nằm trong nếp khuỷu còn xê dịch hơi gắt.</li>
+              <li>Quãng giữa của động tác, cơ cánh tay quay trượt hơi nhanh. Khi gập sâu, vài chỗ trong nếp khuỷu còn nhăn hoặc xê dịch hơi gắt.</li>
             </ul>
             {answer && (
               <p>
