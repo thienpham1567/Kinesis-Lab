@@ -137,6 +137,7 @@ export default function ElbowMotion({
       last = now;
       if (playing === "once" && seconds >= period) {
         setT(0);
+        setDirection("flex"); // what the answer above the legend is about
         setPlaying(null);
         return;
       }
@@ -202,6 +203,18 @@ export default function ElbowMotion({
         )}
       </div>
       <div className="space-y-3 border-t border-rule px-4 py-3 text-sm text-ink">
+        {/* Always there, so that a screen reader notices when it fills. */}
+        <div role="status" className="empty:hidden">
+          {answer?.said && answer.name === name && (
+            <p className="flex items-start gap-2 font-semibold">
+              <Icon
+                name={answer.said === truth ? "check" : "alert"}
+                className={`mt-0.5 size-4 shrink-0 ${answer.said === truth ? "text-cleared" : "text-caution"}`}
+              />
+              {answer.said === truth ? "Đúng" : "Chưa đúng"}: {lowerFirst(name)} {CHANGE[truth].label.toLowerCase()} khi gập khuỷu.
+            </p>
+          )}
+        </div>
         {!answer ? (
           <div role="group" aria-labelledby="elbow-motion-question" className="flex flex-wrap items-center gap-x-4 gap-y-2">
             <p id="elbow-motion-question" className="min-w-0 grow basis-60 font-semibold">
@@ -215,16 +228,8 @@ export default function ElbowMotion({
           </div>
         ) : (
           <>
-            {answer.said && answer.name === name && (
-              <p role="status" className="flex items-start gap-2 font-semibold">
-                <Icon
-                  name={answer.said === truth ? "check" : "alert"}
-                  className={`mt-0.5 size-4 shrink-0 ${answer.said === truth ? "text-cleared" : "text-caution"}`}
-                />
-                {answer.said === truth ? "Đúng" : "Chưa đúng"}: {lowerFirst(name)} {CHANGE[truth].label.toLowerCase()} khi gập khuỷu.
-              </p>
-            )}
-            <ul className="space-y-1 text-xs leading-5">
+            <p className="text-xs text-slate">Khi {direction === "flex" ? "gập" : "duỗi"} khuỷu:</p>
+            <ul className="!mt-1 space-y-1 text-xs leading-5">
               {GROUPS.map((group) => {
                 const { label, swatch } = CHANGE[changeOf(group.role, direction)];
                 return (
@@ -289,7 +294,8 @@ export default function ElbowMotion({
             <p className="font-semibold text-ink">Những chỗ còn chưa giống thật</p>
             <ul className="list-disc space-y-1 pl-4">
               <li>
-                Cơ cánh tay quay ôm sát khuỷu hơn thực tế. Trên mẫu chi thật, đường kéo của cơ này nằm xa trục khuỷu hơn (
+                Cơ cánh tay quay ôm sát khuỷu hơn thực tế, đầu dài cơ nhị đầu cũng vậy nhưng ít hơn. Trên mẫu chi thật, đường kéo
+                của hai cơ này nằm xa trục khuỷu hơn (
                 <a className={link} href="https://pubmed.ncbi.nlm.nih.gov/10828324/" target="_blank" rel="noreferrer">Murray 2000</a>, đọc
                 phần tóm tắt 24/12/2026).
               </li>

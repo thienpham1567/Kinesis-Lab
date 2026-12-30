@@ -35,6 +35,7 @@ export class MotionStage {
   private disposed = false;
   /** The learner has turned or zoomed the view, so a resize leaves it alone. */
   private moved = false;
+  private gesture = false;
   /** Points the view has to hold, over the whole movement. */
   private extent: THREE.Vector3[] = [];
   private pressed: { x: number; y: number } | null = null;
@@ -55,7 +56,7 @@ export class MotionStage {
     canvas.tabIndex = 0;
     canvas.setAttribute(
       "aria-label",
-      "Cánh tay 3D đang gập duỗi. Kéo để xoay, giữ Shift cùng phím mũi tên để xoay bằng bàn phím, chạm vào một cơ để chọn cơ đó.",
+      "Cánh tay 3D đang gập duỗi. Kéo để xoay, giữ Shift cùng phím mũi tên để xoay bằng bàn phím, phím + và − để thu phóng, chạm vào một cơ để chọn cơ đó.",
     );
     host.appendChild(canvas);
     this.controls = new OrbitControls(this.camera, canvas);
@@ -64,10 +65,12 @@ export class MotionStage {
     this.controls.enablePan = false;
     this.controls.minDistance = 0.15;
     this.controls.maxDistance = 4;
+    // Before the controls' own listener, which would swallow the plain arrow keys that scroll the page.
+    canvas.addEventListener("keydown", this.key);
     this.controls.listenToKeyEvents(canvas);
-    this.controls.addEventListener("change", this.invalidate);
-    this.controls.addEventListener("start", this.hold);
-    canvas.addEventListener("keydown", this.holdKey);
+    this.controls.addEventListener("change", this.changed);
+    this.controls.addEventListener("start", this.gestureStart);
+    this.controls.addEventListener("end", this.gestureEnd);
     canvas.addEventListener("pointerdown", this.press);
     canvas.addEventListener("pointerup", this.release);
     this.observer = new ResizeObserver(this.resize);
@@ -182,7 +185,9 @@ export class MotionStage {
       poseVertices(motion, part, t, position.array as Float32Array);
       position.needsUpdate = true;
       mesh.geometry.computeVertexNormals();
+      // Both, or taps miss whatever has left the box of an earlier pose.
       mesh.geometry.computeBoundingSphere();
+      mesh.geometry.computeBoundingBox();
     }
     const point = new THREE.Vector3(...motion.axis.point);
     this.forearm.quaternion.setFromAxisAngle(new THREE.Vector3(...motion.axis.dir).normalize(), THREE.MathUtils.degToRad(angleAt(motion, t)));
@@ -217,12 +222,31 @@ export class MotionStage {
     else this.reframe();
   };
 
-  private hold = () => {
-    this.moved = true;
+  // A press alone, such as a tap on a muscle, does not count as moving the view.
+  private gestureStart = () => {
+    this.gesture = true;
   };
-  /** Turning by keyboard does not reach the controls' "start" event. */
-  private holdKey = (event: KeyboardEvent) => {
-    if (event.key.startsWith("Arrow") && event.shiftKey) this.hold();
+  private gestureEnd = () => {
+    this.gesture = false;
+  };
+  private changed = () => {
+    if (this.gesture) this.moved = true;
+    this.invalidate();
+  };
+  private key = (event: KeyboardEvent) => {
+    if (event.key.startsWith("Arrow")) {
+      if (event.shiftKey) this.moved = true;
+      else event.stopImmediatePropagation();
+      return;
+    }
+    const closer = event.key === "+" || event.key === "=";
+    if ((!closer && event.key !== "-") || event.ctrlKey || event.metaKey || event.altKey) return;
+    event.preventDefault();
+    this.moved = true;
+    const { target } = this.controls;
+    this.camera.position.sub(target).multiplyScalar(closer ? 0.8 : 1.25).add(target);
+    this.controls.update(); // keeps to the nearest and farthest distance
+    this.invalidate();
   };
   private press = (event: PointerEvent) => {
     this.pressed = event.isPrimary && event.button === 0 ? { x: event.clientX, y: event.clientY } : null;
@@ -243,11 +267,12 @@ export class MotionStage {
     if (this.pending !== null) cancelAnimationFrame(this.pending);
     this.pending = null;
     this.observer.disconnect();
-    this.controls.removeEventListener("change", this.invalidate);
-    this.controls.removeEventListener("start", this.hold);
+    this.controls.removeEventListener("change", this.changed);
+    this.controls.removeEventListener("start", this.gestureStart);
+    this.controls.removeEventListener("end", this.gestureEnd);
     this.controls.dispose();
     const canvas = this.renderer.domElement;
-    canvas.removeEventListener("keydown", this.holdKey);
+    canvas.removeEventListener("keydown", this.key);
     canvas.removeEventListener("pointerdown", this.press);
     canvas.removeEventListener("pointerup", this.release);
     this.arm.traverse((object) => {

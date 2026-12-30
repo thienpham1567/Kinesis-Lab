@@ -38,6 +38,8 @@ import {
   matchingGroupStructures,
   trainingGroupForStructure,
 } from "@/lib/clinical/training-atlas";
+// Not lazy: without a connection a lazy panel would take the whole page down. It loads three.js and the data itself.
+import ElbowMotion from "./motion/ElbowMotion";
 import { motionMuscle } from "./motion/elbow-motion";
 import HipMaterialStudyControls from "./HipMaterialStudyControls";
 import { HIP_STUDY_SAMPLES, type HipStudySample } from "./hip-material-policy";
@@ -52,15 +54,6 @@ const Atlas3DCanvas = dynamic(() => import("./Atlas3DCanvas"), {
       role="status"
     >
       <LoadingIndicator>Đang mở không gian 3D…</LoadingIndicator>
-    </div>
-  ),
-});
-
-const ElbowMotion = dynamic(() => import("./motion/ElbowMotion"), {
-  ssr: false,
-  loading: () => (
-    <div className="flex min-h-80 items-center justify-center text-sm text-slate" role="status">
-      <LoadingIndicator>Đang mở chuyển động…</LoadingIndicator>
     </div>
   ),
 });
@@ -562,7 +555,8 @@ export default function Atlas3DExplorer({
   const { question } = recall;
   const asking = question !== null && question.phase !== "result";
   // Not while a question is open: which muscles move together would give the answer away.
-  const canMove = !asking && !!selected && motionMuscle(selected.id) !== null;
+  const moving = !asking && selected ? motionMuscle(selected.id) : null;
+  const canMove = moving !== null;
   const inMotion = motionOpen && canMove;
   // Closed for good once left, so that coming back to the muscle later shows the Atlas first.
   if (motionOpen && !canMove) setMotionOpen(false);
@@ -807,8 +801,9 @@ export default function Atlas3DExplorer({
       <div className="grid min-w-0 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_320px] xl:grid-cols-[minmax(0,1fr)_360px]">
         <div className="min-w-0 space-y-3">
           <div id="atlas-3d-model" tabIndex={-1} className="panel min-w-0 scroll-mt-5">
-            {inMotion && (
+            {inMotion && selected && (
               <ElbowMotion
+                key={moving.side}
                 structureId={selected.id}
                 onSelect={(id) => selectStructure(id, "motion")}
                 onClose={() => {

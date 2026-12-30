@@ -4,6 +4,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import * as THREE from "three";
 import * as surface from "../src/components/atlas3d/tissue-study-surface.mjs";
+// A lazy panel would replace the page with an error when its code cannot be fetched.
+assert.match(readFileSync(new URL("../src/components/atlas3d/Atlas3DExplorer.tsx", import.meta.url), "utf8"), /^import ElbowMotion from/m);
 import { atlasExplorer, elbowMotion, NATIVE, nodes } from "./lib/atlas-explorer-harness.mjs";
 import { angles, bin, info, muscles, norm, quantum, shapes, sub } from "./lib/elbow-shapes.mjs";
 import { createAppLoader } from "./lib/load-app-module.mjs";
@@ -87,7 +89,9 @@ function stage(side = "left") {
     setPresentation() {} setBounds() {} configure() {} resize() {} setSelection(meshes) { studio.selected = meshes; }
     invalidateShadows() { studio.shadows++; } render() { studio.renders++; } dispose() { studio.disposed = true; }
   }
-  class Controls { target = new THREE.Vector3(); constructor() { Object.assign(this, target("controls")); } update() {} listenToKeyEvents() {} dispose() { studio.controls = true; } }
+  class Controls { target = new THREE.Vector3(); handlers = {};
+    constructor() { Object.assign(this, target("controls")); const add = this.addEventListener; this.addEventListener = (type, f) => { this.handlers[type] = f; add(type, f); }; }
+    emit(type) { this.handlers[type](); } update() {} listenToKeyEvents() {} dispose() { studio.controls = true; } }
   const observer = { on: false };
   const load = createAppLoader({
     mocks: {
@@ -161,6 +165,39 @@ test("the whole movement fits the view on both sides, and a tap finds the muscle
   }
 });
 
+test("taps reach a muscle wherever the bend has taken it", () => {
+  const s = stage(), wrap = s.made.muscles.find(({ part }) => part.english === "Brachioradialis muscle");
+  const ray = new THREE.Raycaster();
+  for (const t of [0, 0.5, 0.75, 1]) {
+    s.made.seek(t); s.draw();
+    s.made.arm.updateMatrixWorld(true);
+    const { position } = wrap.mesh.geometry.attributes, eye = s.made.camera.position;
+    let aimed = 0;
+    for (let i = 0; i < position.count; i += 40) {
+      const at = new THREE.Vector3().fromBufferAttribute(position, i);
+      ray.set(eye, at.clone().sub(eye).normalize());
+      if (ray.intersectObject(wrap.mesh).length) aimed++;
+    }
+    assert.ok(aimed / Math.ceil(position.count / 40) > 0.9, `${t}: ${aimed} of ${Math.ceil(position.count / 40)}`);
+  }
+});
+test("a tap leaves the view free to refit; turning or zooming it does not", () => {
+  const s = stage(), { made } = s;
+  made.controls.emit("start"); made.controls.emit("end");
+  assert.equal(made.moved, false);
+  made.controls.emit("start"); made.controls.emit("change"); made.controls.emit("end");
+  assert.equal(made.moved, true);
+  made.reframe();
+  assert.equal(made.moved, false);
+  const press = (key, more) => { const event = { key, stopped: false, prevented: false, stopImmediatePropagation() { this.stopped = true; }, preventDefault() { this.prevented = true; }, ...more }; s.canvas.handlers.keydown(event); return event; };
+  assert.ok(press("ArrowDown").stopped, "the page scrolls");
+  assert.ok(!press("ArrowDown", { shiftKey: true }).stopped);
+  const far = made.camera.position.distanceTo(made.controls.target);
+  press("+");
+  assert.ok(made.camera.position.distanceTo(made.controls.target) < far);
+  assert.ok(!press("-", { metaKey: true }).prevented, "browser zoom stays the browser's");
+});
+
 const network = async path => ({ ok: true, json: async () => info, arrayBuffer: async () => bytes, path });
 const slider = tree => tree.find(node => node.type === "input");
 test("the panel: ask, play once, then the learner drives", async () => {
@@ -179,6 +216,7 @@ test("the panel: ask, play once, then the learner drives", async () => {
   assert.ok(peak >= 99);
   assert.equal(m.frames.size, 0, "one bend, then still");
   assert.equal(slider(tree).props.value, 0);
+  assert.ok(tree.some(node => text(node) === "Khi gập khuỷu:"), "the legend agrees with the answer above it");
   button(tree, "Chạy").props.onClick(); m.render();
   for (let i = 0; i < 10; i++) tree = m.frame(100);
   const reached = slider(tree).props.value;
@@ -219,6 +257,24 @@ test("the panel: a failed or broken download says so, and trying again downloads
   assert.ok(!button(await m.settle(), "Thử lại"));
   assert.equal(m.closed(), 2);
 });
+test("the panel: closing or running out of time ends the download and shows nothing late", async () => {
+  for (const end of ["unmount", "expire"]) {
+    const signals = [], waiting = [];
+    const m = elbowMotion({ structure: LEFT_BICEPS, load: (path, { signal }) => { signals.push(signal); return new Promise(resolve => waiting.push(() => resolve(network(path)))); } });
+    await m.settle();
+    m[end]();
+    await new Promise(resolve => setImmediate(resolve));
+    assert.ok(signals.length === 2 && signals.every(signal => signal.aborted), end);
+    waiting.forEach(go => go());
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(m.stages.length, 0, end);
+    if (end === "expire") assert.ok(button(m.render(), "Thử lại"));
+  }
+  const m = elbowMotion({ structure: LEFT_BICEPS, load: network });
+  await m.settle();
+  m.unmount();
+  assert.ok(m.stages[0].disposed);
+});
 test("the panel: reduced motion does not play by itself but still can", async () => {
   const m = elbowMotion({ structure: LEFT_BICEPS, load: network, reduced: true });
   button(await m.settle(), "Ngắn lại").props.onClick();
@@ -250,6 +306,14 @@ test("in the Atlas: offered only for these muscles and never during a question",
   assert.ok(!has(tree, "ElbowMotion") && offered(tree));
   assert.equal(tree.find(node => node.props.id === "atlas-3d-stage").props.hidden, false);
   assert.equal(JSON.stringify(storage), kept);
+  // The other arm is a new panel, with its own loading and question.
+  offered(tree).props.onClick();
+  const shown = () => atlas.render().find(node => node.type === "ElbowMotion");
+  assert.equal(shown().key, "left");
+  shown().props.onSelect(RIGHT_BICEPS);
+  assert.equal(shown().key, "right");
+  shown().props.onClose();
+  tree = atlas.render();
   // Leaving by picking something else closes it for good.
   offered(tree).props.onClick();
   const canvas = () => atlas.render().find(node => node.type === "Atlas3DCanvas").props;

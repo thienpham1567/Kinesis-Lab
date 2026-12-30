@@ -41,6 +41,7 @@ function fakeReact() {
       useMemo: compute => compute(),
       useSyncExternalStore: (_subscribe, get) => get(),
     },
+    unmount() { slots.forEach(slot => slot?.cleanup?.()); },
     run(body) {
       cursor = 0;
       const result = body();
@@ -91,8 +92,9 @@ export function recallHook({ structures = manifest.structures, area = "full", ..
  * animation frame pass; stages lists what each opened scene was told.
  */
 export function elbowMotion({ structure, load: network, reduced = false }) {
-  const { react, run } = fakeReact();
-  const load = createAppLoader();
+  const { react, run, unmount } = fakeReact();
+  const deadlines = [];
+  const load = createAppLoader({ globals: { setTimeout: callback => deadlines.push(callback), clearTimeout() {} } });
   const file = "src/components/atlas3d/motion/ElbowMotion.tsx";
   const { outputText } = ts.transpileModule(readFileSync(file, "utf8"), {
     fileName: file,
@@ -118,7 +120,7 @@ export function elbowMotion({ structure, load: network, reduced = false }) {
     "./motion-stage": { MotionStage },
   };
   vm.runInNewContext(outputText, {
-    exports, AbortController, setTimeout, clearTimeout, fetch: network,
+    exports, AbortController, fetch: network,
     requestAnimationFrame: callback => { frames.set(++ids, callback); return ids; },
     cancelAnimationFrame: id => frames.delete(id),
     window: { innerHeight: 800, matchMedia: () => ({ matches: reduced }) },
@@ -131,7 +133,9 @@ export function elbowMotion({ structure, load: network, reduced = false }) {
     return nodes(tree);
   });
   return {
-    render, stages, picked, frames, props,
+    render, unmount, stages, picked, frames, props,
+    /** The 30 seconds for the latest download are up. */
+    expire: () => deadlines.at(-1)(),
     closed: () => closed,
     async settle() { render(); for (let i = 0; i < 5; i++) await new Promise(resolve => setImmediate(resolve)); return render(); },
     frame(ms) { now += ms; const due = [...frames.values()]; frames.clear(); due.forEach(callback => callback(now)); return render(); },
@@ -142,7 +146,7 @@ export async function atlasExplorer({ area = "hip", structure = null, ...options
   const env = browser(options);
   const { react, run } = fakeReact();
   const load = createAppLoader({ mocks: { ...NATIVE, react }, globals: env.globals });
-  const jsx = (type, props) => ({ type, props });
+  const jsx = (type, props, key) => ({ type, props, key });
   const exports = {};
   const location = new URL(`http://localhost/atlas?area=${area}`);
   const file = "src/components/atlas3d/Atlas3DExplorer.tsx";
@@ -153,7 +157,8 @@ export async function atlasExplorer({ area = "hip", structure = null, ...options
   const modules = {
     react,
     "react/jsx-runtime": { jsx, jsxs: jsx },
-    "next/dynamic": { default: loader => /\/(\w+)"\)/.exec(loader.toString())[1] },
+    "next/dynamic": { default: () => "Atlas3DCanvas" },
+    "./motion/ElbowMotion": { default: "ElbowMotion" },
     "@/lib/chat/study-context": { publishStudyContext() {} },
     "@/components/ThemeProvider": { useTheme: () => ({ resolved: "light" }) },
     "@/lib/clinical/atlas-catalog": { resolveAtlasManifest: data => data },
