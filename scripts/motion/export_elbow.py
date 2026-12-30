@@ -74,8 +74,15 @@ def main():
             deltas = []
             for a in SHOWN:
                 carried = z + (share / 255)[:, None] * (rotate(z, point, axis, a) - z)
-                deltas.append(quantise(yup(poses[a][body][where] - carried)))
-            offsets["deltas"] = store(np.array(deltas), "<i2")
+                deltas.append(yup(poses[a][body][where] - carried))
+            # Every angle was settled on its own, so single points can rest a little apart from one angle to the next.
+            # Two fifths of each correction come from its neighbours; the source pose and both ends stay as they are.
+            d = np.array(deltas)
+            inner = [i for i, a in enumerate(SHOWN) if 0 < i < len(SHOWN) - 1 and a != 0]
+            even = d.copy()
+            for i in inner:
+                even[i] = (d[i - 1] + 3 * d[i] + d[i + 1]) / 5
+            offsets["deltas"] = store(quantise(even), "<i2")
             entry["held"] = dict(origin=p.origin.tolist(), insertion=p.insertion.tolist())
         parts.append(entry)
 

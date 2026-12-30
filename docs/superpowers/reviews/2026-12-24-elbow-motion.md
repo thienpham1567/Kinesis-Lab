@@ -93,3 +93,38 @@ brachialis now also looks wrinkled because the brachioradialis no longer covers 
 120° was tried again: the brachioradialis no longer buckles, but the brachialis, pressed by the biceps, did not come to rest, so the
 motion still ends at 110°. No comparison with video of a real arm has been made. The owner saw the film and these figures and chose to
 publish this version on 2026-12-30.
+
+## Brachialis tendon, third version (2026-12-30)
+
+**Cause of the crumpling.** The tendon was slack. The brachialis is fixed along a long patch of the humerus, and its pull started from
+that whole patch, so it ran 38° (median) off the long axis and pressed the muscle against the bone. Started from the top quarter of the
+patch it runs 10° off (`LENGTHWISE`). It also shortens harder now (`HARDER`, 3.5): twice was not enough to take up the slack, five and
+seven times made the belly lump. Removing its sleeve, changing how evenly it shortens, or pulling harder in the old direction did not help.
+The thicker brachialis pushed the brachioradialis towards the elbow (peak lever 4.4 cm), so that muscle pulls 1.5 times harder.
+Both values are tuned for this model, not measured.
+
+**Evening between angles.** 20° to 110° were made again in one walk from 10°. In the raw poses single points still jumped, more than in
+the second version: 18 mm at worst (medial triceps at 70°), and half the brachioradialis points over 4 mm at 100°. The export now takes a
+fifth of each correction from the angle before and a fifth from the angle after; 0° and both ends stay as settled. The lower jump figures
+below come from this step, not from the simulation. Evening more put the long triceps 1.1 mm into its lateral head, evening less left
+jumps of 8.8 mm.
+
+| Quantity | Second version | Now | Published or level |
+|---|---|---|---|
+| Tendon crumple at 60° / 90° / 110° (25.3° at rest) | 31.7 / 35.5 / 38.3° | 27.3 / 31.2 / 33.8° | none |
+| Brachialis origin side tendon, mean stretch at 110° (raw poses) | 54% | 19% | 3% |
+| Brachioradialis, peak lever | 5.7 cm | 5.3 cm | 7.7 cm (Murray 2000), level ±20% |
+| Biceps long head, peak lever | 3.4–4.0, one step 4.3 cm | 3.8 cm | 4.7 cm (Murray 2000) |
+| Worst abrupt point, any muscle | 8.3 mm | 7.2 mm | 4 mm |
+| Brachioradialis points over 4 mm | 8–9% at 60° and 70° | at most 1.2%, at 100° | 0 |
+| Other muscles, points over 4 mm | at most 1.3% | at most 0.4% | 0 |
+| More than 1 mm deeper into a neighbour | none | none | none |
+
+Crumple is the mean angle between neighbouring faces of the brachialis tendon in the exported file.
+
+Still not met: the brachioradialis lever (31% low, a little worse than before), abrupt points, tendon length. From about 90° the tendon
+still makes one fold in the crease. From 100° to 110° the middle of the brachialis thins by 0.13 mm (0.7%) under the biceps although it
+shortens; the check allows this for that muscle and step only. The check on abrupt points was tightened to the new figures.
+
+120° was tried again and the brachialis still did not come to rest, so the motion ends at 110°. No comparison with video of a real arm has
+been made. The owner saw the film, old beside new, with these figures, and chose to publish this version on 2026-12-30.

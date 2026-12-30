@@ -79,8 +79,9 @@ def scatter(index, values, n):
 
 
 class SoftBody:
-    def __init__(self, v, faces, tendon_mask, origin, insertion, cell=.003, *, name="", group=None, taper=None, hold=None):
+    def __init__(self, v, faces, tendon_mask, origin, insertion, cell=.003, *, name="", group=None, taper=None, hold=None, start=None):
         """tendon_mask: per vertex. group: per vertex, heads that shorten on their own. taper: see `shortening`.
+        start: the part of the origin the line of pull runs from, if not all of it.
         hold: per vertex, how much fascia keeps its cross-section from drifting sideways, 0 to 1."""
         self.name, self.rest, self.faces, self.h, self.taper = name, v, faces, cell, taper
         self.held_vertices = np.r_[origin, insertion].astype(int)
@@ -128,7 +129,7 @@ class SoftBody:
         self.stiff = self.amount * (1 + LAYER * self.tendon)
 
         self.held = np.zeros(n, int)                          # 1 origin, 2 insertion
-        self.held[self.ride[origin].ravel()] = 1
+        self.held[self.ride[origin if start is None else start].ravel()] = 1
         free_end = self.ride[insertion].ravel()
         self.held[free_end[self.held[free_end] == 0]] = 2
         self.ends = (np.asarray(origin, int), np.asarray(insertion, int))

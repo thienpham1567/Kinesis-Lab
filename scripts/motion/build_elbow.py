@@ -26,6 +26,10 @@ BODIES = {
 PASSIVE = ("triceps", "anconeus")
 # Stands off the elbow like a bowstring (Murray 2000: 7.7 cm lever); a sleeve would tie it to both bones.
 LOOSE = ("brachioradialis",)
+# Fixed to the bone all along its belly. Pulled from that whole area it would press flat against the humerus, so its pull starts
+# at the top quarter and runs lengthwise. It also has to shorten harder, or its tendon goes slack and crumples in the crease.
+# Thicker then, it pushes the brachioradialis aside; that one pulls a little harder to keep its distance from the elbow.
+LENGTHWISE, HARDER = ("brachialis",), {"brachialis": 3.5, "brachioradialis": 1.5}
 
 
 def merge(parts):
@@ -69,15 +73,17 @@ def make_bodies(data, names):
     for name in names:
         members, cell = BODIES[name]
         v, f, tendon, origin, insertion, group = merge([by[m] for m in members])
-        start = time.time()
+        began = time.time()
         hold = np.clip(2 * np.abs(2 * forearm_share(v, data) - 1) - 1, 0, 1)  # free where it crosses the joint
-        body = SoftBody(v, f, tendon, origin, insertion, cell, name=name, group=group, hold=None if name in LOOSE else hold)
+        start = origin[v[origin][:, 2] >= np.quantile(v[origin][:, 2], .75)] if name in LENGTHWISE else None
+        body = SoftBody(v, f, tendon, origin, insertion, cell, name=name, group=group, start=start,
+                        hold=None if name in LOOSE else hold)
         if name == "biceps":
             share = distal_taper(body)
             body.taper = lambda _: share
         body.members = [by[m] for m in members]
         print("BODY", name, "nodes", len(body.nodes), "tets", len(body.tets), "tendon", round(tendon.mean(), 2),
-              "lattice volume", round(body.volume(body.nodes) / volume(v, f), 3), round(time.time() - start, 1), "s", flush=True)
+              "lattice volume", round(body.volume(body.nodes) / volume(v, f), 3), round(time.time() - began, 1), "s", flush=True)
         bodies.append(body)
     return bodies
 
@@ -119,7 +125,7 @@ def main():
         effort = np.clip(angle / 60, 0, 1)
         effort = o.pull * effort * effort * (3 - 2 * effort)
         return solve(bodies, [place] * len(bodies), [b for _, b in bones],
-                     tension=[1 - effort * (b.name not in PASSIVE) for b in bodies],
+                     tension=[1 - effort * (b.name not in PASSIVE) * HARDER.get(b.name, 1) for b in bodies],
                      log=(lambda n, move, deep: print(f"   {n}: {move * 1000:.3f} mm", flush=True)) if limits["max_iterations"] == o.limit else None, **limits)
 
     def settle(angle, before):

@@ -300,7 +300,7 @@ export default function ElbowMotion({
                 phần tóm tắt 24/12/2026).
               </li>
               <li>Gân cơ tam đầu và phần gân đầu trên của cơ cánh tay giãn nhiều hơn mức cho phép của mô phỏng.</li>
-              <li>Quãng giữa của động tác, cơ cánh tay quay trượt hơi nhanh. Khi gập sâu, vài chỗ trong nếp khuỷu còn nhăn hoặc xê dịch hơi gắt.</li>
+              <li>Khi gập sâu, gân cơ cánh tay còn gấp nếp trong khuỷu và vài chỗ quanh khuỷu xê dịch hơi gắt.</li>
             </ul>
             {answer && (
               <p>
