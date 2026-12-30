@@ -53,3 +53,11 @@ stand off the joint. The cause has not been tested.
   holds this tendon ([StatPearls NBK537018](https://www.ncbi.nlm.nih.gov/books/NBK537018/); whether it is a separate ligament is
   debated), and fascia encloses the arm muscles ([Elsevier](https://www.elsevier.com/resources/anatomy/connective-tissue/fasciae/brachial-fascia/20441)).
   Both read as search summaries only. The strength is tuned for this model, not measured.
+
+## Decision and web version (2026-12-30)
+
+The owner chose to put the motion on the website up to 110° with the remaining differences stated there. The exported file holds
+13 angles, −10° to 110° (1.8 MB). At this range thickness and overlap meet their levels. Not met: the 4 mm level for abrupt
+points (at most 4.1% of a muscle's points per step from 60° on, 11.0 mm at worst), tendon length, and moment arms.
+`scripts/check-elbow-motion.mjs` now holds the abrupt points at what they were that day instead of at 4 mm.
+A comparison with video of a real arm has still not been made.

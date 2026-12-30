@@ -14,6 +14,8 @@ from elbow_source import EXTENSORS, FLEXORS, load_source, rotate
 
 ROOT = Path(__file__).resolve().parents[2]
 POSES, OUT = ROOT / ".data/motion/poses", ROOT / "public/anatomy/3d/motion"
+LAST = 110      # past this the brachioradialis buckles; see docs/superpowers/reviews/2026-12-24-elbow-motion.md
+SHOWN = [a for a in ANGLES if a <= LAST]
 QUANTUM = 5e-5  # metres per step: Int16 then spans 1.6 m either way
 
 
@@ -25,7 +27,7 @@ def main():
     data = load_source()
     point, axis = data["axis_point"], data["axis_dir"]
     poses = {}
-    for a in ANGLES:
+    for a in SHOWN:
         pose = pickle.loads((POSES / f"{a}.pickle").read_bytes())
         assert pose["report"]["converged"], f"{a} degrees did not settle"
         poses[a] = pose["surface"]
@@ -70,7 +72,7 @@ def main():
             back = rest * QUANTUM                      # the viewer starts from the rounded rest shape
             z = np.stack([back[:, 0], -back[:, 2], back[:, 1]], 1)
             deltas = []
-            for a in ANGLES:
+            for a in SHOWN:
                 carried = z + (share / 255)[:, None] * (rotate(z, point, axis, a) - z)
                 deltas.append(quantise(yup(poses[a][body][where] - carried)))
             offsets["deltas"] = store(np.array(deltas), "<i2")
@@ -80,7 +82,7 @@ def main():
     source = json.loads((ROOT / "public/anatomy/3d/manifest.json").read_text())["source"]
     OUT.mkdir(parents=True, exist_ok=True)
     (OUT / "elbow-left.bin").write_bytes(blob)
-    info = dict(version=1, angles=ANGLES, axis=dict(point=yup(point).round(6).tolist(), dir=yup(axis).round(6).tolist()),
+    info = dict(version=1, angles=SHOWN, axis=dict(point=yup(point).round(6).tolist(), dir=yup(axis).round(6).tolist()),
                 quantum=QUANTUM, parts=parts, license="CC-BY-SA-4.0",
                 source={k: source[k] for k in ("repository", "commit") if k in source},
                 method="soft-tissue simulation for illustration; bulge and contact are estimated, not measured",

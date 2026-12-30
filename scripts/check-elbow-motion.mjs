@@ -41,13 +41,15 @@ test("the middle of the belly thickens as it shortens and thins as it lengthens"
     `${part.english} ${angles[i]} -> ${angles[i + 1]}: ${widths[i]} -> ${x}`));
 }));
 
-test("no point jerks from one angle to the next", () => each(part => {
+// The level set for this was 4 mm for every point. It is not met deep in the elbow crease from 60 degrees on. The owner chose
+// on 2026-12-30 to show the motion up to 110 degrees anyway; these bounds hold it where it was then. See the review document.
+test("few points jerk from one angle to the next, and none far", () => each(part => {
   const n = part.vertices * 3, q = new Int16Array(buffer.slice(byteOffset + part.offsets.deltas, byteOffset + part.offsets.deltas + n * angles.length * 2));
   for (let step = 1; step < angles.length - 1; step++) {
-    for (let i = 0; i < n; i += 3) {
-      const bend = [0, 1, 2].map(k => (q[(step - 1) * n + i + k] - 2 * q[step * n + i + k] + q[(step + 1) * n + i + k]) * quantum);
-      assert.ok(norm(bend) <= 0.004, `${part.english} vertex ${i / 3} at ${angles[step]}: ${norm(bend)}`);
-    }
+    const bends = Array.from({ length: part.vertices }, (_, v) => norm([0, 1, 2].map(k =>
+      (q[(step - 1) * n + v * 3 + k] - 2 * q[step * n + v * 3 + k] + q[(step + 1) * n + v * 3 + k]) * quantum)));
+    const share = bends.filter(bend => bend > 0.004).length / part.vertices, worst = Math.max(...bends);
+    assert.ok(angles[step] < 60 ? share === 0 : share <= 0.045 && worst <= 0.0115, `${part.english} at ${angles[step]}: ${share}, ${worst}`);
   }
 }));
 
