@@ -1,6 +1,6 @@
 # Atlas 3D: chuyển động ngay trên mô hình toàn thân
 
-Ngày 2026-12-30. **Trạng thái: chờ duyệt.** Nối tiếp [bản khuỷu](2026-12-24-atlas-chuyen-dong-khuyu-design.md).
+Ngày 2026-12-30. **Trạng thái: đã duyệt 2026-12-30.** Nối tiếp [bản khuỷu](2026-12-24-atlas-chuyen-dong-khuyu-design.md).
 
 Ký hiệu: **[Bạn]** là điều người dùng đã quyết. **[Đề xuất]** là lựa chọn của Claude, sửa được khi duyệt. **[Đã đo]** là số đo ngày 2026-12-30 trên file đang dùng.
 
@@ -70,7 +70,7 @@ Chuyển động hiện chỉ có ở khuỷu và nằm trong một khung riêng
 | Lún thêm vào xương so với mô hình gốc | ≤ 3 mm | ≤ 1 mm |
 | Giữa hai góc liền nhau | không điểm nào giật quá 4 mm | không điểm nào giật quá 4 mm |
 | Chiều ngắn lại, dài ra | đúng với nguồn ở mọi bước | đúng với nguồn ở mọi bước |
-| Dữ liệu tải thêm mỗi khớp | ≤ 1 MB | ≤ 3 MB |
+| Dữ liệu tải thêm mỗi khớp | ≤ 3 MB (bản duyệt ghi 1 MB; tính lại lúc lập kế hoạch thì gối cần khoảng 2 MB) | ≤ 3 MB |
 
 Khuỷu dùng lại bản mức kỹ đang có. Những mức nó chưa đạt, cùng cách kiểm tra riêng của nó, giữ nguyên như đã ghi trong [bản soát](../reviews/2026-12-24-elbow-motion.md). Cơ và dây chằng khuỷu chưa được mô phỏng thì dùng mức nhẹ.
 
