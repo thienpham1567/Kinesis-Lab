@@ -1,0 +1,123 @@
+export type Vec3 = [number, number, number];
+export type Quat = [x: number, y: number, z: number, w: number];
+export type JointId = "elbow" | "knee";
+export type MotionDirection = "flex" | "extend";
+export type MotionRole = "flexor" | "extensor";
+/** A bone, or bones that move as one. One placement per stored angle: x' = turn · (x − centre) + centre + shift. */
+export type Segment = { name: string; centre: Vec3; turns: Quat[]; shifts: Vec3[] };
+export type JointPart = {
+  /** The left-hand structure; the file holds the left limb. */
+  id: string;
+  level: "solved" | "light" | "carried" | "rigid";
+  /** What it does at this joint, where a source says so. */
+  role: MotionRole | null;
+  segment: number;
+  vertices: number;
+  rest: Int16Array;
+  /** 0 stays still, 255 goes with the segment. Null: all of it goes along. */
+  weight: Uint8Array | null;
+  /** One correction per stored angle. */
+  deltas: Int16Array | null;
+};
+export type JointMotion = { joint: JointId; angles: number[]; quantum: number; segments: Segment[]; parts: JointPart[] };
+
+type StoredPart = Omit<JointPart, "rest" | "weight" | "deltas"> & { offsets: { rest: number; weight?: number; deltas?: number } };
+type Stored = Omit<JointMotion, "parts"> & { version: number; parts: StoredPart[] };
+
+/** Reads motion/<joint>-left.{json,bin}. Throws on another version or a download that was cut short. */
+export function decodeJoint(info: unknown, bin: ArrayBuffer): JointMotion {
+  const stored = info as Stored;
+  if (stored?.version !== 2) throw new Error("Unknown motion file");
+  const { joint, angles, quantum, segments } = stored;
+  let end = 0;
+  const parts = stored.parts.map(({ offsets, ...part }): JointPart => {
+    const size = part.vertices * 3;
+    // The constructors throw by themselves when the bytes run out.
+    const views = {
+      rest: new Int16Array(bin, offsets.rest, size),
+      weight: offsets.weight === undefined ? null : new Uint8Array(bin, offsets.weight, part.vertices),
+      deltas: offsets.deltas === undefined ? null : new Int16Array(bin, offsets.deltas, size * angles.length),
+    };
+    for (const view of Object.values(views)) if (view) end = Math.max(end, view.byteOffset + view.byteLength);
+    return { ...part, ...views };
+  });
+  if (end !== bin.byteLength) throw new Error("Motion file does not match its description");
+  return { joint, angles, quantum, segments, parts };
+}
+
+const clamp = (t: number) => (t > 0 ? Math.min(1, t) : 0); // NaN counts as the start
+
+/** The four stored poses around t and how much each counts: a smooth curve through poses that need not be evenly spaced. */
+function around({ angles }: JointMotion, t: number) {
+  const last = angles.length - 1, angle = angles[0] + clamp(t) * (angles[last] - angles[0]);
+  let step = 0;
+  while (step < last - 1 && angle >= angles[step + 1]) step++;
+  const gap = angles[step + 1] - angles[step], f = (angle - angles[step]) / gap;
+  // Past either end the end pose is repeated, one gap further on.
+  const before = gap / (gap + (step ? angles[step] - angles[step - 1] : gap));
+  const after = gap / (gap + (step + 2 <= last ? angles[step + 2] - angles[step + 1] : gap));
+  const leave = f * (1 - f) * (1 - f) * before, arrive = f * f * (f - 1) * after, far = f * f * (3 - 2 * f);
+  return {
+    step, f,
+    at: [Math.max(0, step - 1), step, step + 1, Math.min(last, step + 2)],
+    mix: [-leave, 1 - far - arrive, far + leave, arrive],
+  };
+}
+
+/** The t of the source pose. */
+export const restT = ({ angles }: JointMotion) => -angles[0] / (angles[angles.length - 1] - angles[0]);
+
+export function segmentPose(motion: JointMotion, segment: number, t: number): { turn: Quat; centre: Vec3; shift: Vec3 } {
+  const { centre, turns, shifts } = motion.segments[segment];
+  const { step, f, at, mix } = around(motion, t);
+  const a = turns[step], b = turns[step + 1];
+  const dot = a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3];
+  const between = Math.acos(Math.min(1, Math.abs(dot)));
+  const small = between < 1e-6;
+  const ka = small ? 1 - f : Math.sin((1 - f) * between) / Math.sin(between);
+  const kb = (small ? f : Math.sin(f * between) / Math.sin(between)) * (dot < 0 ? -1 : 1);
+  return {
+    turn: a.map((x, i) => ka * x + kb * b[i]) as Quat,
+    centre,
+    shift: [0, 1, 2].map((k) => at.reduce((sum, pose, i) => sum + mix[i] * shifts[pose][k], 0)) as Vec3,
+  };
+}
+
+/** Where a part's points are at t: carried by its segment by their weight, plus a correction blended between stored poses. */
+export function poseJointPart(motion: JointMotion, part: JointPart, t: number, out: Float32Array) {
+  const { quantum } = motion;
+  const { rest, weight, deltas } = part;
+  const { at, mix } = around(motion, t);
+  const { turn: [x, y, z, w], centre: [cx, cy, cz], shift: [sx, sy, sz] } = segmentPose(motion, part.segment, t);
+  // The turn as a matrix, less the identity: what is left is how far a point goes.
+  const xx = -2 * (y * y + z * z), xy = 2 * (x * y - w * z), xz = 2 * (x * z + w * y);
+  const yx = 2 * (x * y + w * z), yy = -2 * (x * x + z * z), yz = 2 * (y * z - w * x);
+  const zx = 2 * (x * z - w * y), zy = 2 * (y * z + w * x), zz = -2 * (x * x + y * y);
+  const size = part.vertices * 3;
+  const [a, b, c, d] = at.map((pose) => pose * size), [ka, kb, kc, kd] = mix.map((k) => k * quantum);
+  for (let i = 0, v = 0; i < size; i += 3, v++) {
+    const px = rest[i] * quantum, py = rest[i + 1] * quantum, pz = rest[i + 2] * quantum;
+    const share = weight ? weight[v] / 255 : 1;
+    const rx = px - cx, ry = py - cy, rz = pz - cz;
+    out[i] = px + share * (xx * rx + xy * ry + xz * rz + sx);
+    out[i + 1] = py + share * (yx * rx + yy * ry + yz * rz + sy);
+    out[i + 2] = pz + share * (zx * rx + zy * ry + zz * rz + sz);
+    if (deltas)
+      for (let k = i; k < i + 3; k++) out[k] += ka * deltas[a + k] + kb * deltas[b + k] + kc * deltas[c + k] + kd * deltas[d + k];
+  }
+}
+
+export function changeOf(role: MotionRole, direction: MotionDirection): "shorter" | "longer" {
+  return (role === "flexor") === (direction === "flex") ? "shorter" : "longer";
+}
+
+const PERIOD = 4;
+/** Bent and straight again in four seconds, easing at both ends. */
+export function cycle(seconds: number, speed: 1 | 0.5): number {
+  return (1 - Math.cos((2 * Math.PI * seconds * speed) / PERIOD)) / 2;
+}
+/** The seconds at which `cycle` passes t in that direction, so that playing starts from where the limb is. */
+export function cycleTime(t: number, direction: MotionDirection, speed: 1 | 0.5): number {
+  const half = (Math.acos(1 - 2 * clamp(t)) / (2 * Math.PI)) * PERIOD;
+  return (direction === "flex" ? half : PERIOD - half) / speed;
+}
