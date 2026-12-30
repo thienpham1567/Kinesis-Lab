@@ -37,15 +37,13 @@ test("flexors shorten and the triceps lengthens at every step", () => each((part
 
 test("the middle of the belly thickens as it shortens and thins as it lengthens", () => each((part, poses) => {
   const widths = poses.map(p => thickness(part, p));
-  // A change smaller than one stored step (0.05 mm) is not a change. In the last step the biceps presses the brachialis 0.13 mm
-  // (0.7%) thinner; the owner accepted that on 2026-12-30, for this muscle and step only.
-  const slack = i => part.english === "Brachialis muscle" && angles[i + 1] === 110 ? 0.00015 : quantum;
-  widths.slice(1).forEach((x, i) => assert.ok(part.role === "flexor" ? x > widths[i] - slack(i) : x < widths[i] + quantum,
+  // A change smaller than one stored step (0.05 mm) is not a change.
+  widths.slice(1).forEach((x, i) => assert.ok(part.role === "flexor" ? x > widths[i] - quantum : x < widths[i] + quantum,
     `${part.english} ${angles[i]} -> ${angles[i + 1]}: ${widths[i]} -> ${x}`));
 }));
 
-// The level set for this was 4 mm for every point. It is not met by a few points when the elbow is bent far. The owner
-// chose on 2026-12-30 to show the motion anyway, having seen the film and these figures; the bounds hold it where it was then.
+// The level set for this was 4 mm for every point. It is just missed by a few points when the elbow is bent far. The
+// owner chose on 2026-12-30 to show the motion anyway, having seen the film and these figures; the bounds hold it there.
 // See the review document.
 test("few points jerk from one angle to the next, and none far", () => each(part => {
   const n = part.vertices * 3, q = new Int16Array(buffer.slice(byteOffset + part.offsets.deltas, byteOffset + part.offsets.deltas + n * angles.length * 2));
@@ -53,7 +51,7 @@ test("few points jerk from one angle to the next, and none far", () => each(part
     const bends = Array.from({ length: part.vertices }, (_, v) => norm([0, 1, 2].map(k =>
       (q[(step - 1) * n + v * 3 + k] - 2 * q[step * n + v * 3 + k] + q[(step + 1) * n + v * 3 + k]) * quantum)));
     const share = bends.filter(bend => bend > 0.004).length / part.vertices, worst = Math.max(...bends);
-    assert.ok(angles[step] < 60 ? share === 0 : share <= 0.015 && worst <= 0.0075, `${part.english} at ${angles[step]}: ${share}, ${worst}`);
+    assert.ok(angles[step] < 60 ? share === 0 : share <= 0.002 && worst <= 0.0045, `${part.english} at ${angles[step]}: ${share}, ${worst}`);
   }
 }));
 

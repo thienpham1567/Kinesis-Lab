@@ -128,3 +128,36 @@ shortens; the check allows this for that muscle and step only. The check on abru
 
 120° was tried again and the brachialis still did not come to rest, so the motion ends at 110°. No comparison with video of a real arm has
 been made. The owner saw the film, old beside new, with these figures, and chose to publish this version on 2026-12-30.
+
+## Brachialis tendon in deep flexion, fourth version (2026-12-30)
+
+**Cause of the fold.** At 110° about 4.6 cm of free tendon had only about 2.5 cm of room between the insertion and the end of the belly.
+The brachialis is fixed to the humerus down to 2.2–2.4 cm above the hinge, so the belly could not draw up and the tendon folded.
+Releasing the lowest attachments removed the fold but let the origin drift 27–37 mm; pulling harder in the lower belly made lumps.
+Now every attachment stays, and the tissue beside the lowest tenth of them is soft (`LOOSE`, 3% of the firmness, fading from 7 to 14 mm),
+so the belly slides up past it. It keeps its volume: a first try that softened that as well collapsed into what looked like a torn flap.
+This layer and its values are a modelling choice tuned by eye and by the figures below, not measured tissue.
+
+**How it was made.** 20° to 110° in one walk from 10°, as before. 110° did not come to rest that way (the brachialis was caught in the
+biceps), so it was walked again from 100° with `--step .625 --settle 32`. All angles made again settled within 0.05 mm. The evening between angles
+is unchanged.
+
+| Quantity | Third version | Now | Published or level |
+|---|---|---|---|
+| Sharpest turn of the tendon at 90° / 110° (raw poses) | 66 / 93° | 42 / 52° | none |
+| Tendon crumple at 60° / 90° / 110° (25.3° at rest) | 27.3 / 31.2 / 33.8° | 27.1 / 29.8 / 31.4° | none |
+| Brachialis origin side tendon, mean stretch at 90° / 110° (raw poses) | 19 / 19% | 55 / 22% | 3% |
+| Worst abrupt point, any muscle | 7.2 mm | 4.2 mm (medial triceps, 100°) | 4 mm |
+| Points over 4 mm, any muscle | at most 1.2% | at most 0.1% | 0 |
+| Brachioradialis, peak lever | 5.3 cm | 5.0 cm | 7.7 cm (Murray 2000), level ±20% |
+| Biceps long head, peak lever | 3.8 cm | 3.6 cm | 4.7 cm (Murray 2000) |
+| Brachialis belly thickness from 100° to 110° | 0.7% thinner | thicker | thicker at every step |
+| More than 1 mm deeper into a neighbour | none | none | none |
+
+The check on belly thickness is strict again for every muscle and step, and the check on abrupt points was tightened to the new figures.
+
+Still not met: the brachioradialis lever (35% low, a little worse than before), the biceps lever (about 23% low), tendon length, and by a
+hair the abrupt points. The tendon stretch at 90° comes from a few elements: the median there is under 5%. From about 80° a small dark
+patch shows at the lower inner edge of the brachialis, where the muscle is drawn thin over its lowest attachments. The motion still ends
+at 110°; 120° was not tried with this version. No comparison with video of a real arm has been made. The owner saw the film, old beside
+new, with the main figures (not the stretch at 90°, which was read afterwards), and chose to publish this version on 2026-12-30.

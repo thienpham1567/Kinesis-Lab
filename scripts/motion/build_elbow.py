@@ -29,6 +29,8 @@ LOOSE = ("brachioradialis",)
 # Fixed to the bone all along its belly. Pulled from that whole area it would press flat against the humerus, so its pull starts
 # at the top quarter and runs lengthwise. It also has to shorten harder, or its tendon goes slack and crumples in the crease.
 # Thicker then, it pushes the brachioradialis aside; that one pulls a little harder to keep its distance from the elbow.
+# Its lowest tenth is fixed so near the elbow that the belly could not draw up past it, and in deep flexion the tendon folded.
+# That part stays on the bone, with loose tissue between it and the belly.
 LENGTHWISE, HARDER = ("brachialis",), {"brachialis": 3.5, "brachioradialis": 1.5}
 
 
@@ -75,8 +77,11 @@ def make_bodies(data, names):
         v, f, tendon, origin, insertion, group = merge([by[m] for m in members])
         began = time.time()
         hold = np.clip(2 * np.abs(2 * forearm_share(v, data) - 1) - 1, 0, 1)  # free where it crosses the joint
-        start = origin[v[origin][:, 2] >= np.quantile(v[origin][:, 2], .75)] if name in LENGTHWISE else None
-        body = SoftBody(v, f, tendon, origin, insertion, cell, name=name, group=group, start=start,
+        start, loose = None, ()
+        if name in LENGTHWISE:
+            height = v[origin][:, 2]
+            start, loose = origin[height >= np.quantile(height, .75)], origin[height < np.quantile(height, .1)]
+        body = SoftBody(v, f, tendon, origin, insertion, cell, name=name, group=group, start=start, loose=loose,
                         hold=None if name in LOOSE else hold)
         if name == "biceps":
             share = distal_taper(body)

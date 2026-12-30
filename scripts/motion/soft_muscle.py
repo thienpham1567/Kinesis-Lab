@@ -19,6 +19,7 @@ TETS = (np.array([[0, 1, 2, 4], [3, 2, 1, 7], [5, 1, 4, 7], [6, 4, 2, 7], [1, 2,
 VOLUME, TENDON, CONTACT, ATTACH = 100., 80., 4., 600.
 LAYER = -.6    # tendon is this much softer than belly across the pull, so its layers can slide and bend
 CORD = 400.    # tendon against being stretched along the pull
+LOOSE, NEAR = .03, .007  # tissue beside `loose` vertices: how firmly it keeps its shape, and metres to where that starts to fade
 FASCIA = .03   # sideways hold of the sleeve around a muscle
 SLACK = .1     # tendon pushes back this much less than it pulls
 EVEN = .5      # 1: every bundle of a head shortens alike; 0: each follows its own length, so a strap can bend
@@ -79,9 +80,10 @@ def scatter(index, values, n):
 
 
 class SoftBody:
-    def __init__(self, v, faces, tendon_mask, origin, insertion, cell=.003, *, name="", group=None, taper=None, hold=None, start=None):
+    def __init__(self, v, faces, tendon_mask, origin, insertion, cell=.003, *, name="", group=None, taper=None, hold=None, start=None, loose=()):
         """tendon_mask: per vertex. group: per vertex, heads that shorten on their own. taper: see `shortening`.
         start: the part of the origin the line of pull runs from, if not all of it.
+        loose: attached vertices with loose tissue beside them, so that the flesh above can slide past.
         hold: per vertex, how much fascia keeps its cross-section from drifting sideways, 0 to 1."""
         self.name, self.rest, self.faces, self.h, self.taper = name, v, faces, cell, taper
         self.held_vertices = np.r_[origin, insertion].astype(int)
@@ -126,7 +128,11 @@ class SoftBody:
             head[i:i + 2000] = group[np.argmin(d, 1)]
         self.tendon, self.head = np.clip(tendon * 1.5 - .25, 0, 1), head
         self.amount = size_of * np.maximum(fill[owner], .1)
-        self.stiff = self.amount * (1 + LAYER * self.tendon)
+        easy = 1.
+        if len(loose):                                        # it still keeps its volume, or it would collapse into a torn flap
+            far = np.sqrt(((middle[:, None] - v[loose][None]) ** 2).sum(2)).min(1)
+            easy = LOOSE ** np.clip(2 - far / NEAR, 0, 1)
+        self.stiff = self.amount * (1 + LAYER * self.tendon) * easy
 
         self.held = np.zeros(n, int)                          # 1 origin, 2 insertion
         self.held[self.ride[origin if start is None else start].ravel()] = 1
@@ -179,7 +185,7 @@ class SoftBody:
         # Flesh that joins the two bones directly has no room for a tendon: it must be able to stretch.
         reach = np.clip((cell / np.maximum(length[:, 0], 1e-9) - .03) / .04, 0, 1)
         self.tendon *= reach
-        self.stiff = self.amount * (1 + LAYER * self.tendon)
+        self.stiff = self.amount * (1 + LAYER * self.tendon) * easy
         # Tendon resists being stretched along the pull but bends freely, like a strap.
         self.cord = self.amount * self.tendon * CORD * (length[:, 0] > 1e-9)
         self.lead = np.einsum("mji,mj->mi", self.grad, self.pull)
