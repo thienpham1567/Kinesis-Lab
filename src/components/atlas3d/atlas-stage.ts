@@ -34,7 +34,7 @@ import { resolveRenderQuality, shouldUseOcclusion } from "./render-policy";
 import { atlasSearchAppearance, isStructureVisible } from "@/lib/clinical/atlas-3d";
 import { atlasStructureName } from "@/lib/clinical/atlas-names";
 import { AtlasMotion } from "./motion/atlas-motion";
-import { changeOf, type JointMotion } from "./motion/joint-motion";
+import { atRest, changeOf, type JointMotion } from "./motion/joint-motion";
 import type { AtlasCanvasProps, CameraCommand, MotionTrack } from "./types";
 
 type Mesh = THREE.Mesh<THREE.BufferGeometry, THREE.MeshPhysicalMaterial>;
@@ -236,7 +236,7 @@ export class AtlasStage {
       this.callouts.update(
         (!!this.props.learningMode ||
           !!this.props.searchTargetIds?.size ||
-          !!this.props.selectedId) && !!this.props.showStructureLabels && !this.props.hideNames && this.resting === null,
+          !!this.props.selectedId) && !!this.props.showStructureLabels && !this.props.hideNames && this.resting === null && (!this.motion || !this.track || atRest(this.motion.motion, this.track.t)),
         this.props.selectedId,
         this.props.structures,
         this.meshes,
@@ -584,9 +584,11 @@ export class AtlasStage {
       return;
     }
     // The limb leaves the box of the standing model: shadows have to reach it there too.
-    this.motion.seek(1);
     const box = this.bounds.clone();
-    for (const mesh of this.motion.meshes) box.expandByObject(mesh);
+    for (const end of [0, 1]) {
+      this.motion.seek(end);
+      for (const mesh of this.motion.meshes) box.expandByObject(mesh);
+    }
     if (!this.bounds.containsBox(box)) this.studio.setBounds(box);
     this.motion.seek(wanted.track.t);
     this.studio.invalidateShadows();

@@ -8,7 +8,7 @@ import { length, near, norm, readShapes, sub, sunk, volume } from "./lib/joint-s
 import { createAppLoader } from "./lib/load-app-module.mjs";
 
 const load = createAppLoader();
-const { decodeJoint, poseJointPart, restT } = load("src/components/atlas3d/motion/joint-motion.ts");
+const { atRest, decodeJoint, poseJointPart, restT } = load("src/components/atlas3d/motion/joint-motion.ts");
 const read = name => {
   const at = new URL(`../public/anatomy/3d/motion/${name}`, import.meta.url), bin = readFileSync(`${at.pathname}.bin`);
   return { info: JSON.parse(readFileSync(`${at.pathname}.json`)), bytes: bin.buffer.slice(bin.byteOffset, bin.byteOffset + bin.length) };
@@ -32,6 +32,16 @@ test("at the source pose nothing has moved", () => {
     const far = apart(Float32Array.from(part.rest, q => q * elbow.quantum), pose(elbow, part, restT(elbow)));
     assert.ok(far <= 0.0001, `${part.ids}: ${far}`);
   }
+});
+
+test("name tags may show only at the source pose, wherever that is on the slider", () => {
+  for (const angles of [[0, 70], [-15, 0, 40], [-60, 0, 60], [-20, 110]]) {
+    const motion = { ...elbow, angles }, stop = Math.round(restT(motion) * 100);
+    const free = Array.from({ length: 101 }, (_, i) => i).filter(i => atRest(motion, i / 100));
+    assert.ok(free.includes(stop) && free.length <= 2, `${angles}: ${free}`);
+  }
+  // The drawing itself asks this.
+  assert.match(readFileSync(new URL("../src/components/atlas3d/atlas-stage.ts", import.meta.url), "utf8"), /showStructureLabels && .*atRest\(this\.motion\.motion, this\.track\.t\)/);
 });
 
 test("between poses nothing jumps, and out-of-range values stop at the ends", () => {

@@ -72,6 +72,8 @@ function around({ angles }: JointMotion, t: number) {
 
 /** The t of the source pose. */
 export const restT = ({ angles }: JointMotion) => -angles[0] / (angles[angles.length - 1] - angles[0]);
+/** As near to the source pose as one step of the slider can bring it. Name tags stay away from a joint that is anywhere else. */
+export const atRest = (motion: JointMotion, t: number) => Math.abs(t - restT(motion)) <= 0.0051;
 
 export function segmentPose(motion: JointMotion, segment: number, t: number): { turn: Quat; centre: Vec3; shift: Vec3 } {
   const { centre, turns, shifts } = motion.segments[segment];
