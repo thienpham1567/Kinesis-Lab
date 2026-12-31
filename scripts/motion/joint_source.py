@@ -16,6 +16,8 @@ ROOT = Path(__file__).resolve().parents[2]
 EXTENSOR, FLEXOR = "Common extensor tendon.ol", "Common flexor tendon.ol"
 FOREARM = dict(still=(EXTENSOR,), beyond=.12)
 CALF = ("Soleus muscle", "Medial head of gastrocnemius", "Lateral head of gastrocnemius", "Calcaneal tendon")
+FCU = ("Humeral head of flexor carpi ulnaris", "Ulnar head of flexor carpi ulnaris")
+ECU = ("Humeral head of extensor carpi ulnaris", "Ulnar head of extensor carpi ulnaris")
 # light: body -> (cell size: fine enough for its tendon, coarse enough for about 3,000 points; members). A member's ends: patches on the bone that stays, patches on the bones that move, and from
 # how far past the joint everything is tied down. The forearm muscles run on over the wrist, which does not move here.
 JOINTS = {
@@ -72,7 +74,7 @@ JOINTS = {
                **{x: "flexor" for x in ("Long head of biceps femoris", "Short head of biceps femoris", "Semimembranosus muscle", "Semitendinosus muscle",
                                         "Gracilis muscle", "Popliteus muscle", "Medial head of gastrocnemius",
                                         "Lateral head of gastrocnemius", "Plantaris muscle")}}),
-    # sliding: muscle -> what it shares a tendon with, None if it has its own; straight: no sheath holds it to the bones.
+    # sliding: muscle -> what it shares a tendon with, None if it has its own, all of them where they slide as one; straight: no sheath holds it to the bones.
     "ankle": dict(
         area="lower", height=.0865, beside=0, still="Tibia", fixed=("Tibia", "Fibula"),
         moving=("Talus", "Calcaneus", "Navicular bone", "Cuboid bone", "Medial cuneiform bone", "Intermediate cuneiform bone", "Lateral cuneiform bone",
@@ -93,12 +95,11 @@ JOINTS = {
                 "Third metacarpal bone", "Fourth metacarpal bone", "Fifth metacarpal bone", "Scaphoid bone", "Lunate bone", "Triquetrum bone"),
         segment={"Scaphoid bone": "scaphoid", "Lunate bone": "lunate", "Triquetrum bone": "triquetrum", "Pisiform bone": "pisiform"}, solved=(), light={}, rigid=(), stays=("Radius", "Ulna", "Humerus", "Brachioradialis muscle"),
         sliding={**{x: None for x in ("Flexor carpi radialis", "Palmaris longus muscle", "Flexor digitorum profundus", "Flexor pollicis longus",
-                                      "Humero-ulnar head of flexor digitorum superficialis", "Humeral head of flexor carpi ulnaris", "Humeral head of extensor carpi ulnaris",
+                                      "Humero-ulnar head of flexor digitorum superficialis",
                                       "Extensor carpi radialis longus", "Extensor carpi radialis brevis", "Extensor digitorum", "Extensor digiti minimi", "Extensor indicis",
                                       "Extensor pollicis longus", "Extensor pollicis brevis", "Abductor pollicis longus")},
                  "Radial head of flexor digitorum superficialis": "Humero-ulnar head of flexor digitorum superficialis",
-                 "Ulnar head of flexor carpi ulnaris": "Humeral head of flexor carpi ulnaris",
-                 "Ulnar head of extensor carpi ulnaris": "Humeral head of extensor carpi ulnaris"},
+                 **{x: FCU for x in FCU}, **{x: ECU for x in ECU}},
         straight=(),
         carried=("Flexor retinaculum of wrist", "Extensor retinaculum of wrist"),
         roles={**{x: "flexor" for x in ("Flexor carpi radialis", "Palmaris longus muscle", "Humeral head of flexor carpi ulnaris", "Ulnar head of flexor carpi ulnaris",
@@ -123,6 +124,8 @@ class Piece:
 
 ATTACHED = re.compile(r"\.([oe])\d*l$")
 FIXED = .0006          # metres: a ligament point, or flesh, this close to a bone is on it
+
+CLUSTER = 6            # points within a centimetre of each other that make a place where flesh grows from bone
 
 
 def sort_sliding(plan, pieces, by, patches):
@@ -149,10 +152,13 @@ def sort_sliding(plan, pieces, by, patches):
                 p.held[side] = held
             # Flesh that lies on the still bone above the joint grows from it, whether or not the source marks the place.
             red = np.setdiff1d(p.faces[p.kind == "muscle"], p.faces[p.kind == "tendon"])
-            red = red[p.v[red, 2] > plan["height"] + .06]
+            red = red[p.v[red, 2] > plan["height"] + .14]
             on = np.min([far(p.v[red], n, .01) for n in plan["fixed"]], 0) < FIXED if len(red) else np.zeros(0, bool)
             top = np.flatnonzero(p.v[:, 2] > high - .008) if high > plan["height"] + .06 and (p.kind == "muscle").any() else []
-            p.held["still"] = np.setdiff1d(np.union1d(np.union1d(p.held["still"], red[on]), top), p.held["moving"]).astype(int)
+            on = np.union1d(p.held["still"], red[on]).astype(int)
+            # Only where points lie close together: a lone one would hold back all the flesh round it, which in life slides past.
+            on = on[[(np.linalg.norm(p.v[on] - p.v[i], axis=1) < .01).sum() >= CLUSTER for i in on]] if len(on) else on
+            p.held["still"] = np.setdiff1d(np.union1d(on, top), p.held["moving"]).astype(int)
             if name == "Calcaneal tendon":
                 p.held["moving"] = np.flatnonzero(far(p.v, "Calcaneus", .01) < FIXED)
             if len(p.held["moving"]) and plan["segment"]:     # each place goes with the bone it is on

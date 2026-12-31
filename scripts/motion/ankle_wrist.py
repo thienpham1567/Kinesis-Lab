@@ -18,7 +18,7 @@ import numpy as np
 
 sys.path.insert(0, str(File(__file__).parent))
 from elbow_source import Surface, rotation, volume
-from tendon_slide import Path, pose, smooth
+from tendon_slide import GRIP, PIN, Path, pose, smooth
 
 ANGLES = {"ankle": [-15, -7.5, 0, 10, 20, 30, 40], "wrist": [-60, -40, -20, 0, 20, 40, 60]}
 SEGMENTS = {"ankle": ("moving",), "wrist": ("moving", "scaphoid", "lunate", "triquetrum", "pisiform")}
@@ -27,7 +27,7 @@ SHARES = {"moving": (1, 1), "scaphoid": (.99, .73), "lunate": (.68, .46), "triqu
 CLEAR = .0004          # how much deeper than in the source two wrist bones may meet
 
 SOFT = .008            # metres: how gently a tendon close to both bones turns from one to the other
-HEEL_TOP = .20         # above this height the calf does not follow the heel
+HEEL_TOP = .29         # above this height the calf does not follow the heel
 
 
 def axis_of(joint, by):
@@ -100,7 +100,8 @@ class Bend:
         self.moving = [Surface(by[n].v, by[n].faces) for n in plan["moving"] if n not in plan["segment"]]
         if joint == "ankle":                                  # the Achilles tendon: straight from the heel to the end of the flesh above it
             heel = by["Calcaneal tendon"]
-            self.heel, self.top = heel.v[heel.held["moving"]].mean(0), HEEL_TOP
+            on = heel.v[heel.held["moving"]]
+            self.heel, self.top = on[on[:, 2] > np.percentile(on[:, 2], 75)].mean(0), HEEL_TOP   # it leaves the bone at the upper edge
 
     def share(self, x):
         def off(surfaces):
@@ -122,7 +123,7 @@ class Bend:
     def straight(self, x, angle):
         """Drawn along with the heel, less and less towards the calf. Only right above the heel does it turn with it."""
         full, drawn = np.full(len(x), float(angle)), self.turn(self.heel[None], np.array([float(angle)])) - self.heel
-        flat = 1 - smooth((x[:, 2] - self.heel[2]) / .03)[:, None]
+        flat = 1 - smooth((x[:, 2] - self.heel[2]) / .012)[:, None]
         return x + self.straight_share(x)[:, None] * (flat * (self.turn(x, full) - x) + (1 - flat) * drawn)
 
 
@@ -158,7 +159,7 @@ def settle(joint, pieces, angles=None, only=None):
         # The path starts at the top of this head, not of the one it shares the tendon with; the tendon alone is led by its muscle.
         lead = own if own.kind.tolist().count("muscle") else members[1]
         first = 0 if lead is own else start[1]
-        path = Path(v, faces, red, np.flatnonzero(share > .97), top=first + int(np.argmax(np.where(np.isin(np.arange(len(lead.v)), lead.faces), lead.v[:, 2], -9))), upright=is_straight)
+        path = Path(v, faces, red, np.flatnonzero(share > .97), top=first + int(np.argmax(np.where(np.isin(np.arange(len(lead.v)), lead.faces), lead.v[:, 2], -9))), upright=isinstance(tendon, tuple))
         rest = {}
         for n, s in bones.items():
             i, d, _ = s.nearest(path.p, .02)
@@ -171,7 +172,7 @@ def settle(joint, pieces, angles=None, only=None):
             if a == 0:
                 shapes.append(own.v.copy())
                 continue
-            held = [(np.concatenate([m.held.get(side, np.zeros(0)) + s for m, s in zip(members, start)]).astype(int), (lambda x: x) if side == "still" else lambda x, at=placed[a][side]: carry(x, at))
+            held = [(np.concatenate([m.held.get(side, np.zeros(0)) + s for m, s in zip(members, start)]).astype(int), (lambda x: x) if side == "still" else lambda x, at=placed[a][side]: carry(x, at), GRIP if side == "still" else PIN)
                     for side in dict.fromkeys(s for m in members for s in m.held)]
             solid = []
             for n, s in bones.items():

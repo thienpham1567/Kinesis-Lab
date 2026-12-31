@@ -10,7 +10,8 @@ import numpy as np
 
 STEP = .005        # between two cross-sections
 SPUR = 4           # sections: a shorter side branch is part of the surface, not a strand
-PIN = .012         # metres over which flesh gives way beside a place that is fixed to bone
+PIN = .012         # metres over which a tendon gives way beside the bone it ends on
+GRIP = .020        # and flesh beside the bone it grows from
 ROOM = .0008       # how much deeper than in the source a point may lie in a bone before it is moved out
 EASE = 8           # rounds of evening out the slide between neighbours
 
@@ -212,22 +213,21 @@ class Path:
 
 
 def pose(path, carry, held=(), bones=(), thick=1.):
-    """The muscle at one angle. carry(points): where a point beside the bones goes. held: (vertices, carry of their bone).
+    """The muscle at one angle. carry(points): where a point beside the bones goes. held: (vertices, carry of their bone, metres over which it fades).
     bones: (surface, carry back into the surface's own place, signed distance of every welded point at rest)."""
     out = carry(path.slide(carry, thick))
 
     def pin(out):
-        if not held:
-            return out
-        at = np.concatenate([path.key[i] for i, _ in held])
-        off = np.concatenate([go(path.p[path.key[i]]) - out[path.key[i]] for i, go in held])
-        change = np.zeros_like(out)
-        for k in range(0, len(out), 500):
-            d = np.linalg.norm(path.p[k:k + 500, None] - path.p[at][None], axis=2)
-            pull = np.exp(-(d / (PIN / 4)) ** 2) + 1e-12
-            change[k:k + 500] = (pull @ off) / pull.sum(1, keepdims=True) * (1 - smooth(d.min(1) / PIN))[:, None]
+        change, places = np.zeros_like(out), [(path.key[i], go(path.p[path.key[i]]), reach) for i, go, reach in held if len(i)]
+        for at, goal, reach in places:
+            off = goal - out[at]
+            for k in range(0, len(out), 500):
+                d = np.linalg.norm(path.p[k:k + 500, None] - path.p[at][None], axis=2)
+                pull = 1 / (d + 1e-4) ** 4                    # the nearest places count, so nothing steps at their edge
+                change[k:k + 500] += (pull @ off) / pull.sum(1, keepdims=True) * (1 - smooth(d.min(1) / reach))[:, None]
         out = out + change
-        out[at] += np.concatenate([go(path.p[path.key[i]]) for i, go in held]) - out[at]
+        for at, goal, _ in places:
+            out[at] = goal
         return out
 
     out = pin(out)
