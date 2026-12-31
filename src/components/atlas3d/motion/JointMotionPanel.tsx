@@ -6,12 +6,13 @@ import { Icon } from "@/components/WorkspaceUI";
 import { withLoadDeadline } from "../load-deadline";
 import type { AtlasMotionProps, MotionTrack } from "../types";
 import {
+  atRest,
   changeOf,
   cycle,
   cycleTime,
   decodeJoint,
   JOINTS,
-  motionOf,
+  motionsOf,
   restT,
   type Joint,
   type JointId,
@@ -29,8 +30,14 @@ const CHANGE = {
   longer: { label: "Dài ra", swatch: "bg-[#3f7fbf]" },
 };
 const ROLES: MotionRole[] = ["flexor", "extensor"];
-const bendLabel = (t: number) =>
-  t <= 0.1 ? "Duỗi" : t < 0.35 ? "Gập ít" : t <= 0.65 ? "Gập một nửa" : t < 0.98 ? "Gập nhiều" : "Gập hết phần minh hoạ";
+const bendLabel = (motion: JointMotion, [back, forth]: [string, string], t: number) => {
+  const rest = restT(motion);
+  // The elbow and the knee start straight, or as good as.
+  if (rest > 0.2 && atRest(motion, t)) return "Tư thế gốc";
+  if (rest <= 0.2 && t <= 0.1) return back;
+  const [way, far] = rest <= 0.2 ? [forth, t] : t < rest ? [back, (rest - t) / rest] : [forth, (t - rest) / (1 - rest)];
+  return `${way} ${far < 0.35 ? "ít" : far <= 0.65 ? "một nửa" : far < 0.98 ? "nhiều" : "hết phần minh hoạ"}`;
+};
 const link = "text-cobalt underline underline-offset-2";
 const button = "button-secondary !min-h-11";
 
@@ -77,7 +84,7 @@ export default function JointMotionPanel({
     <section
       ref={root}
       tabIndex={-1}
-      aria-label={`Chuyển động ở khớp ${JOINTS.find(({ id }) => id === joint)!.bends}`}
+      aria-label={`Chuyển động ở khớp ${lowerFirst(JOINTS.find(({ id }) => id === joint)!.label)}`}
       className="border-t border-rule text-sm text-ink outline-none"
     >
       <header className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b max-sm:gap-x-2 border-rule px-4 py-2">
@@ -106,10 +113,9 @@ export default function JointMotionPanel({
 
 function JointMotionControls({ target, selectedId, askFirst, refused, onShow, onReplied }: Props & { onReplied: () => void }) {
   const joint = JOINTS.find(({ id }) => id === target.joint)!;
-  const { file, bends } = joint;
+  const { file, ends, flexing } = joint;
   const { side } = target;
-  const found = selectedId ? motionOf(selectedId) : null;
-  const muscle = found?.joint === target.joint && found.side === side ? found : null;
+  const muscle = motionsOf(selectedId ?? "").find((own) => own.joint === target.joint && own.side === side) ?? null;
   const [track] = useState<MotionTrack>(() => ({ t: 0 }));
   const [data, setData] = useState<JointMotion | null>(null);
   const [failed, setFailed] = useState(false);
@@ -228,14 +234,14 @@ function JointMotionControls({ target, selectedId, askFirst, refused, onShow, on
                 name={answer.said === truth ? "check" : "alert"}
                 className={`mt-0.5 size-4 shrink-0 ${answer.said === truth ? "text-cleared" : "text-caution"}`}
               />
-              {answer.said === truth ? "Đúng" : "Chưa đúng"}: {lowerFirst(muscle.name)} {CHANGE[truth].label.toLowerCase()} khi gập {bends}.
+              {answer.said === truth ? "Đúng" : "Chưa đúng"}: {lowerFirst(muscle.name)} {CHANGE[truth].label.toLowerCase()} khi {flexing}.
             </p>
           )}
         </div>
         {asking ? (
           <div role="group" aria-labelledby="joint-motion-question" className="flex flex-wrap items-center gap-x-4 gap-y-2">
             <p id="joint-motion-question" className="min-w-0 grow basis-60 font-semibold">
-              Khi gập {bends}, cơ này ngắn lại hay dài ra?
+              Khi {flexing}{joint.hint && ` (${joint.hint})`}, cơ này ngắn lại hay dài ra?
             </p>
             <div className="flex flex-wrap gap-2">
               <button type="button" className={button} onClick={() => reply("shorter")}>Ngắn lại</button>
@@ -251,14 +257,14 @@ function JointMotionControls({ target, selectedId, askFirst, refused, onShow, on
                   {playing ? "Dừng" : "Chạy"}
                 </button>
                 <div className="flex min-w-0 grow basis-28 items-center gap-2 max-sm:order-first max-sm:basis-full">
-                  <span aria-hidden="true" className="text-xs text-slate">Duỗi</span>
+                  <span aria-hidden="true" className="text-xs text-slate">{ends[0]}</span>
                   <input
                     type="range"
                     min="0"
                     max="100"
                     step="1"
-                    aria-label={`Độ gập ${bends}`}
-                    aria-valuetext={bendLabel(t) + (muscle ? `, ${lowerFirst(muscle.name)} ${CHANGE[changeOf(muscle.role, direction)].label.toLowerCase()}` : "")}
+                    aria-label={`Độ gập ${lowerFirst(joint.label)}`}
+                    aria-valuetext={bendLabel(data!, ends, t) + (muscle ? `, ${lowerFirst(muscle.name)} ${CHANGE[changeOf(muscle.role, direction)].label.toLowerCase()}` : "")}
                     className="!min-h-11 min-w-0 flex-1 !border-0 !bg-transparent !p-0 accent-cobalt"
                     value={Math.round(t * 100)}
                     onPointerDown={() => setPlaying(null)}
@@ -269,13 +275,13 @@ function JointMotionControls({ target, selectedId, askFirst, refused, onShow, on
                       move(next);
                     }}
                   />
-                  <span aria-hidden="true" className="text-xs text-slate">Gập</span>
+                  <span aria-hidden="true" className="text-xs text-slate">{ends[1]}</span>
                 </div>
                 <button type="button" className={button} aria-pressed={speed === 0.5} aria-label="Chạy chậm một nửa" onClick={() => setSpeed(speed === 1 ? 0.5 : 1)}>
                   0,5×
                 </button>
               </div>
-              <p className="text-xs text-slate">Khi {direction === "flex" ? "gập" : "duỗi"} {bends}:</p>
+              <p className="text-xs text-slate">Khi {direction === "flex" ? flexing : joint.extending}:</p>
               <ul className="!mt-1 space-y-1 text-xs leading-5">
                 {ROLES.map((role) => {
                   const { label, swatch } = CHANGE[changeOf(role, direction)];
@@ -294,17 +300,14 @@ function JointMotionControls({ target, selectedId, askFirst, refused, onShow, on
           )
         )}
         <p className="text-xs leading-5 text-slate">
-          <span className="font-semibold text-ink">{joint.level}</span>
-          {joint.level === "Mức nhẹ"
-            ? ": cơ đi theo xương và phình ước lượng, chưa mô phỏng cơ trượt và tì lên nhau."
-            : ": mô phỏng cơ co, trượt và tì lên nhau quanh khuỷu. Các cơ cẳng tay ở mức nhẹ hơn: đi theo xương và phình ước lượng."}
+          <span className="font-semibold text-ink">{joint.level}</span>: {joint.levelText}
         </p>
         <details className="text-xs leading-5 text-slate">
           <summary className="min-h-11 cursor-pointer py-3 font-semibold text-cobalt">Nguồn và giới hạn</summary>
           <div className="space-y-2 pb-2">
             <p>
               Nơi bám theo mô hình Z-Anatomy. Chuyển động và độ phình là mô phỏng để minh hoạ, không phải số đo. Các khớp khác đứng
-              yên. Minh hoạ dừng trước khi {bends} gập hết cỡ.
+              yên. Minh hoạ dừng trước khi hết tầm của khớp.
             </p>
             {target.joint === "elbow" ? <ElbowSources answered={!asking} /> : <KneeSources />}
             <p>

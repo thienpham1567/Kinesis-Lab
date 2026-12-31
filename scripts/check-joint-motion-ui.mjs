@@ -8,13 +8,14 @@ import { createAppLoader } from "./lib/load-app-module.mjs";
 
 // A lazy panel would replace the page with an error when its code cannot be fetched.
 assert.match(readFileSync(new URL("../src/components/atlas3d/Atlas3DExplorer.tsx", import.meta.url), "utf8"), /^import JointMotionPanel/m);
-const { changeOf, cycle, cycleTime, JOINTS, jointsIn, motionOf } = createAppLoader()("src/components/atlas3d/motion/joint-motion.ts");
+const { changeOf, cycle, cycleTime, JOINTS, jointsIn, motionsOf, restT } = createAppLoader()("src/components/atlas3d/motion/joint-motion.ts");
 const file = joint => new URL(`../public${JOINTS.find(({ id }) => id === joint).file}`, import.meta.url).pathname;
 const buffer = path => { const b = readFileSync(path); return b.buffer.slice(b.byteOffset, b.byteOffset + b.length); };
 const network = async path => ({ ok: true, json: async () => JSON.parse(readFileSync(`public${path}`)), arrayBuffer: async () => buffer(`public${path}`) });
 
 const LEFT_BICEPS = "za-e51b14c43b3f", RIGHT_BICEPS = "za-9c0235353a40", LEFT_TRICEPS = "za-13175c41cad9";
 const LEFT_RECTUS = "za-1ad68c891597", RIGHT_RECTUS = "za-fc1ad71e9ef5";
+const LEFT_CALF = "za-a5d8eb10a862";
 const FEMUR = [...structures.values()].find(s => s.english === "Femur" && s.side === "left").id;
 const text = node => Array.isArray(node) ? node.map(text).join("") : node?.props ? text(node.props.children) : typeof node === "string" || typeof node === "number" ? String(node) : "";
 const button = (tree, label) => tree.find(node => node.type === "button" && text(node).trim() === label);
@@ -31,7 +32,7 @@ test("the listed muscles are the ones in the files, on the right side, with the 
       assert.deepEqual([...part.ids, part.role], [...ids, role]);
       ids.forEach((id, i) => {
         assert.equal(structures.get(id).side, i ? "right" : "left");
-        assert.equal(motionOf(id).joint, joint.id);
+        assert.equal(motionsOf(id).filter(own => own.joint === joint.id && own.role === role).length, 1);
       });
     }
     const unnamed = info.parts.filter(({ role, ids }) => role && !listed.some(entry => entry.ids[0] === ids[0])).map(({ english }) => english);
@@ -42,7 +43,7 @@ test("the listed muscles are the ones in the files, on the right side, with the 
       if (known) assert.ok(known.name.toLowerCase().includes(name.toLowerCase()) || /^Cơ rộng/.test(name) && known.name.startsWith("Nhóm cơ rộng"), `${known.name} | ${name}`);
     }
   }
-  assert.equal(motionOf(FEMUR), null);
+  assert.deepEqual([...motionsOf(FEMUR)], []);
   assert.deepEqual([...jointsIn("hip")], []);
   assert.equal(changeOf("flexor", "flex"), "shorter");
   assert.equal(changeOf("extensor", "flex"), "longer");
@@ -94,6 +95,36 @@ test("from the toolbar: no question, any structure, and the level is said", asyn
   assert.ok(tree.some(node => text(node) === "Mức nhẹ: cơ đi theo xương và phình ước lượng, chưa mô phỏng cơ trượt và tì lên nhau."));
   assert.equal(slider(tree).props["aria-valuetext"], "Duỗi");
   assert.equal(m.frames.size, 0, "it waits to be played");
+});
+test("ankle and wrist start between their two ends, in the source pose, and say which way they go", async () => {
+  for (const { joint, muscle, name, ends, question, below, above, right } of [
+    { joint: "ankle", muscle: "za-46efa603e87c", name: "cơ chày trước", ends: ["Gập mu", "Gập gan"], right: "Dài ra", below: /^Gập mu /, above: /^Gập gan /, question: "Khi gập gan cổ chân (mũi chân hướng xuống), cơ này ngắn lại hay dài ra?" },
+    { joint: "wrist", muscle: "za-8ef971f0d5b4", name: "cơ gấp cổ tay quay", ends: ["Duỗi", "Gập"], right: "Ngắn lại", below: /^Duỗi /, above: /^Gập /, question: "Khi gập cổ tay, cơ này ngắn lại hay dài ra?" },
+  ]) {
+    const m = jointPanel({ target: { joint, side: "left" }, selected: muscle, askFirst: true, load: network });
+    let tree = await m.settle();
+    const { track, data } = m.shown.at(-1), rest = restT(data);
+    assert.ok(rest > 0.2 && rest < 0.8 && track.t === rest);
+    assert.ok(tree.some(node => node.type === "p" && text(node) === question));
+    button(tree, right).props.onClick();
+    m.render(); tree = m.render();
+    assert.ok(tree.some(node => node.type === "p" && text(node) === `Đúng: ${name} ${right.toLowerCase()} khi ${joint === "ankle" ? "gập gan cổ chân" : "gập cổ tay"}.`));
+    let lowest = 1, peak = 0;
+    for (let i = 0; i < 80 && m.frames.size; i++) { m.frame(100); lowest = Math.min(lowest, track.t); peak = Math.max(peak, track.t); }
+    assert.ok(peak >= 0.99 && Math.abs(lowest - rest) < 1e-9 && track.t === rest, "from rest, there and back");
+    tree = m.render();
+    assert.match(slider(tree).props["aria-valuetext"], /^Tư thế gốc, /);
+    assert.ok(ends.every(end => tree.some(node => node.type === "span" && text(node) === end)));
+    assert.ok(tree.some(node => text(node) === "Mức nhẹ: gân trượt theo đường đi của nó, cơ phình ước lượng; các cơ chưa tì lên nhau."));
+    for (const [to, says, legend] of [[0, below, JOINTS.find(({ id }) => id === joint).extending], [100, above, JOINTS.find(({ id }) => id === joint).flexing]]) {
+      slider(tree).props.onChange({ target: { value: String(to) } });
+      m.render(); tree = m.render();
+      assert.match(slider(tree).props["aria-valuetext"], says);
+      assert.match(slider(tree).props["aria-valuetext"], /hết phần minh hoạ/);
+      assert.ok(tree.some(node => text(node) === `Khi ${legend}:`));
+      assert.equal(m.shown.at(-1).direction, to ? "flex" : "extend");
+    }
+  }
 });
 test("another joint or side starts anew, and nothing late appears from the one before", async () => {
   const waiting = [];
@@ -198,6 +229,17 @@ test("in the Atlas: where it is offered, what it opens with, and that it leaves 
   assert.ok(!panel(tree) && canvas(tree).motion === null && offered(tree));
   assert.equal(canvas(tree).command.type, "focus");
   assert.equal(JSON.stringify(atlas.storage), kept);
+});
+test("in the Atlas: a muscle over two joints is offered at each, in the regions that hold them", async () => {
+  const atlas = await atlasExplorer({ area: "lower", structure: LEFT_CALF, ...quiet });
+  assert.ok(!offered(atlas.render()));
+  for (const [label, joint] of [["Xem chuyển động ở gối", "knee"], ["Xem chuyển động ở cổ chân", "ankle"]]) {
+    button(card(atlas.render()), label).props.onClick();
+    const { target, askFirst } = panel(atlas.render());
+    assert.deepEqual([target.joint, target.side, askFirst], [joint, "left", true]);
+    panel(atlas.render()).onClose();
+  }
+  assert.deepEqual(["full", "upper", "lower"].map(area => [...jointsIn(area)].map(({ id }) => id).join()), ["elbow,wrist,knee,ankle", "elbow,wrist", "knee,ankle"]);
 });
 test("in the Atlas: layers, isolation and see-through muscles stay as they were", async () => {
   const atlas = await atlasExplorer({ area: "lower", structure: LEFT_RECTUS, ...quiet });

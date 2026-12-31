@@ -40,7 +40,7 @@ import {
 } from "@/lib/clinical/training-atlas";
 // Not lazy: without a connection a lazy panel would take the whole page down. It loads three.js and the data itself.
 import JointMotionPanel, { type MotionTarget } from "./motion/JointMotionPanel";
-import { jointsIn, motionOf } from "./motion/joint-motion";
+import { jointsIn, motionsOf, type JointId } from "./motion/joint-motion";
 import HipMaterialStudyControls from "./HipMaterialStudyControls";
 import { HIP_STUDY_SAMPLES, type HipStudySample } from "./hip-material-policy";
 import type { StudyStatus } from "./tissue-study-resources";
@@ -390,12 +390,13 @@ export default function Atlas3DExplorer({
     if (!motionOn) sendCommand("focus");
   }
 
-  function openMotion(askFirst: boolean) {
-    const own = selected ? motionOf(selected.id) : null;
-    const joint = jointsIn(area).find(({ id }) => id === own?.joint) ?? jointsIn(area)[0];
+  /** From a muscle's card with the joint it was asked for; from the toolbar with none. */
+  function openMotion(wanted?: JointId) {
+    const own = motionsOf(selectedId ?? "")[0];
+    const joint = jointsIn(area).find(({ id }) => id === (wanted ?? own?.joint)) ?? jointsIn(area)[0];
     clearSearchTargets();
     setMotionRefused(false);
-    setMotionOn({ joint: joint.id, side: own?.side ?? (selected?.side === "right" ? "right" : "left"), area, askFirst });
+    setMotionOn({ joint: joint.id, side: own?.side ?? (selected?.side === "right" ? "right" : "left"), area, askFirst: wanted !== undefined });
   }
 
   function showMotion(next: AtlasMotionProps | null) {
@@ -585,7 +586,7 @@ export default function Atlas3DExplorer({
   // Closed for good once left, so that another region starts at rest.
   if (motionOn && (!canMove || motionOn.area !== area)) setMotionOn(null);
   const inMotion = motionOn !== null && canMove && motionOn.area === area;
-  const ownMotion = selected ? motionOf(selected.id) : null;
+  const ownMotions = joints.filter(({ id }) => motionsOf(selectedId ?? "").some(({ joint }) => joint === id));
   const frameLabel = inMotion ? "Khung lại khớp đang xem" : selectedId ? "Khung lại cấu trúc đang chọn" : "Xem toàn cảnh";
   const view = recallView(
     question,
@@ -685,11 +686,11 @@ export default function Atlas3DExplorer({
             </p>
           </header>
           {question?.item.record.structureIds.includes(selected.id) && <RecallResult recall={recall} />}
-          {canMove && !inMotion && joints.some(({ id }) => id === ownMotion?.joint) && (
-            <button type="button" className="button-primary w-full" onClick={() => openMotion(true)}>
-              Xem chuyển động
+          {canMove && !inMotion && ownMotions.map(({ id, label }) => (
+            <button key={id} type="button" className="button-primary w-full" onClick={() => openMotion(id)}>
+              Xem chuyển động{ownMotions.length > 1 && ` ở ${label.toLowerCase()}`}
             </button>
-          )}
+          ))}
           <AtlasGeometryNote structureId={selected.id} />
           <AnatomyEvidenceCard structureId={selected.id} />
           {muscleGroup && (
@@ -993,7 +994,7 @@ export default function Atlas3DExplorer({
                       className="button-secondary !min-h-10 !px-3 !py-1.5 text-xs !font-normal aria-pressed:!border-cobalt aria-pressed:!text-cobalt pointer-coarse:!min-h-11 pointer-coarse:text-base max-sm:order-last max-sm:basis-full"
                       aria-pressed={inMotion}
                       disabled={!canMove}
-                      onClick={() => (inMotion ? closeMotion() : openMotion(false))}
+                      onClick={() => (inMotion ? closeMotion() : openMotion())}
                     >
                       Chuyển động
                     </button>

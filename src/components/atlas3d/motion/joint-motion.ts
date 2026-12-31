@@ -1,9 +1,8 @@
 import type { AtlasArea } from "@/lib/clinical/atlas-3d";
 
-
 export type Vec3 = [number, number, number];
 export type Quat = [x: number, y: number, z: number, w: number];
-export type JointId = "elbow" | "knee";
+export type JointId = "elbow" | "wrist" | "knee" | "ankle";
 export type MotionDirection = "flex" | "extend";
 export type MotionRole = "flexor" | "extensor";
 /** A bone, or bones that move as one. One placement per stored angle: x' = turn · (x − centre) + centre + shift. */
@@ -136,22 +135,31 @@ export type JointMuscle = { name: string; role: MotionRole; heads: Pair[] };
 export type Joint = {
   id: JointId;
   label: string;
-  /** Goes after "khi gập". */
-  bends: string;
+  /** What the slider goes between, and what each way is called after "khi". */
+  ends: [string, string];
+  flexing: string;
+  extending: string;
+  /** Said once with the question, where the word alone may not be known. */
+  hint?: string;
   file: string;
   level: "Mức kỹ" | "Mức nhẹ";
+  levelText: string;
   /** Regions whose model holds every part that moves. */
   areas: AtlasArea[];
   muscles: JointMuscle[];
 };
+const SLIDING = "gân trượt theo đường đi của nó, cơ phình ước lượng; các cơ chưa tì lên nhau.";
 /** Only joints that are finished. Roles as in structure-anatomy-evidence.ts and the sources named in the panel. */
 export const JOINTS: Joint[] = [
   {
     id: "elbow",
     label: "Khuỷu",
-    bends: "khuỷu",
+    ends: ["Duỗi", "Gập"],
+    flexing: "gập khuỷu",
+    extending: "duỗi khuỷu",
     file: "/anatomy/3d/motion/elbow-left",
     level: "Mức kỹ",
+    levelText: "mô phỏng cơ co, trượt và tì lên nhau quanh khuỷu. Các cơ cẳng tay ở mức nhẹ hơn: đi theo xương và phình ước lượng.",
     areas: ["full", "upper"],
     muscles: [
       { name: "Cơ nhị đầu cánh tay", role: "flexor", heads: [["za-e51b14c43b3f", "za-9c0235353a40"], ["za-9324b86ccce8", "za-b13d4b0e56fa"]] },
@@ -165,11 +173,35 @@ export const JOINTS: Joint[] = [
     ],
   },
   {
+    id: "wrist",
+    label: "Cổ tay",
+    ends: ["Duỗi", "Gập"],
+    flexing: "gập cổ tay",
+    extending: "duỗi cổ tay",
+    file: "/anatomy/3d/motion/wrist-left",
+    level: "Mức nhẹ",
+    levelText: SLIDING,
+    areas: ["full", "upper"],
+    muscles: [
+      { name: "Cơ gấp cổ tay quay", role: "flexor", heads: [["za-8ef971f0d5b4", "za-05f25ab2d75f"]] },
+      { name: "Cơ gan tay dài", role: "flexor", heads: [["za-d9c040c64900", "za-10ee0da80d3f"]] },
+      { name: "Cơ gấp cổ tay trụ", role: "flexor", heads: [["za-10a13b233ee2", "za-ea1579125cb6"], ["za-03222d070917", "za-f33c67ca772f"]] },
+      { name: "Cơ gấp các ngón nông", role: "flexor", heads: [["za-e4b54fa2c565", "za-843ee51e8267"], ["za-0e74de56f3d8", "za-3a4df4fff347"]] },
+      { name: "Cơ duỗi cổ tay quay dài", role: "extensor", heads: [["za-0de3145162a4", "za-a1b0d0e77e9b"]] },
+      { name: "Cơ duỗi cổ tay quay ngắn", role: "extensor", heads: [["za-47a2490791fe", "za-470f08670831"]] },
+      { name: "Cơ duỗi các ngón tay", role: "extensor", heads: [["za-53d11d3111ff", "za-f4ebdfd665b7"]] },
+      { name: "Cơ duỗi cổ tay trụ", role: "extensor", heads: [["za-8816e8e0bbcf", "za-9d478abefe45"], ["za-ae069275b5e3", "za-40b30c5dac9b"]] },
+    ],
+  },
+  {
     id: "knee",
     label: "Gối",
-    bends: "gối",
+    ends: ["Duỗi", "Gập"],
+    flexing: "gập gối",
+    extending: "duỗi gối",
     file: "/anatomy/3d/motion/knee-left",
     level: "Mức nhẹ",
+    levelText: "cơ đi theo xương và phình ước lượng, chưa mô phỏng cơ trượt và tì lên nhau.",
     areas: ["full", "lower"],
     muscles: [
       { name: "Cơ thẳng đùi", role: "extensor", heads: [["za-1ad68c891597", "za-fc1ad71e9ef5"]] },
@@ -185,15 +217,38 @@ export const JOINTS: Joint[] = [
       { name: "Cơ gan chân", role: "flexor", heads: [["za-ba512d65f830", "za-f70dc9dbfdab"]] },
     ],
   },
+  {
+    id: "ankle",
+    label: "Cổ chân",
+    ends: ["Gập mu", "Gập gan"],
+    flexing: "gập gan cổ chân",
+    extending: "gập mu cổ chân",
+    hint: "mũi chân hướng xuống",
+    file: "/anatomy/3d/motion/ankle-left",
+    level: "Mức nhẹ",
+    levelText: SLIDING,
+    areas: ["full", "lower"],
+    muscles: [
+      { name: "Cơ bụng chân", role: "flexor", heads: [["za-a5d8eb10a862", "za-870e0dfdb503"], ["za-653a39515c39", "za-086ab68959e8"]] },
+      { name: "Cơ dép", role: "flexor", heads: [["za-d82b0f2604b2", "za-b922e9cb9d40"]] },
+      { name: "Cơ chày sau", role: "flexor", heads: [["za-4fd1616f1cb9", "za-ad8522696b35"]] },
+      { name: "Cơ gấp các ngón chân dài", role: "flexor", heads: [["za-1ab22f1d0a4a", "za-c3355a103bdc"]] },
+      { name: "Cơ gấp ngón cái dài", role: "flexor", heads: [["za-566b7fea224e", "za-d848095caad9"]] },
+      { name: "Cơ mác dài", role: "flexor", heads: [["za-58f67cbfb252", "za-dd9e8918662d"]] },
+      { name: "Cơ mác ngắn", role: "flexor", heads: [["za-5850ac09805e", "za-b9718ee796d5"]] },
+      { name: "Cơ chày trước", role: "extensor", heads: [["za-46efa603e87c", "za-60d4548da007"]] },
+      { name: "Cơ duỗi các ngón chân dài", role: "extensor", heads: [["za-b35f882e1ad3", "za-4f66a6e63c31"]] },
+      { name: "Cơ duỗi ngón cái dài", role: "extensor", heads: [["za-f41079ad058d", "za-bcacc28f9a35"]] },
+    ],
+  },
 ];
 export const jointsIn = (area: AtlasArea) => JOINTS.filter(({ areas }) => areas.includes(area));
 
 export type MuscleMotion = { joint: JointId; side: "left" | "right"; name: string; role: MotionRole };
-/** The joint a muscle is shown bending, which side it is on and what it does there. */
-export function motionOf(structureId: string): MuscleMotion | null {
-  for (const joint of JOINTS)
-    for (const { name, role, heads } of joint.muscles)
-      for (const [left, right] of heads)
-        if (structureId === left || structureId === right) return { joint: joint.id, side: structureId === left ? "left" : "right", name, role };
-  return null;
-}
+/** The joints a muscle is shown moving, which side it is on and what it does at each. */
+export const motionsOf = (structureId: string): MuscleMotion[] =>
+  JOINTS.flatMap(({ id: joint, muscles }) =>
+    muscles.flatMap(({ name, role, heads }) =>
+      heads.filter((ids) => ids.includes(structureId)).map(([left]): MuscleMotion => ({ joint, side: structureId === left ? "left" : "right", name, role })),
+    ),
+  );
