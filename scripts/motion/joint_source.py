@@ -3,7 +3,7 @@
 .data/motion/blender.sh .data/z-anatomy/Startup.blend --python-exit-code 1 --python scripts/motion/joint_source.py -- knee elbow [--list]
 Reads the pinned Z-Anatomy file and never writes to it. Leaves .data/motion/<joint>-pieces.pickle.
 """
-import hashlib, json, pickle, sys
+import hashlib, json, pickle, re, sys
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -15,6 +15,7 @@ from elbow_source import MIRRORED, PATCHES, TOUCH, Surface, volume
 ROOT = Path(__file__).resolve().parents[2]
 EXTENSOR, FLEXOR = "Common extensor tendon.ol", "Common flexor tendon.ol"
 FOREARM = dict(still=(EXTENSOR,), beyond=.12)
+CALF = ("Soleus muscle", "Medial head of gastrocnemius", "Lateral head of gastrocnemius", "Calcaneal tendon")
 # light: body -> (cell size: fine enough for its tendon, coarse enough for about 3,000 points; members). A member's ends: patches on the bone that stays, patches on the bones that move, and from
 # how far past the joint everything is tied down. The forearm muscles run on over the wrist, which does not move here.
 JOINTS = {
@@ -71,6 +72,39 @@ JOINTS = {
                **{x: "flexor" for x in ("Long head of biceps femoris", "Short head of biceps femoris", "Semimembranosus muscle", "Semitendinosus muscle",
                                         "Gracilis muscle", "Popliteus muscle", "Medial head of gastrocnemius",
                                         "Lateral head of gastrocnemius", "Plantaris muscle")}}),
+    # sliding: muscle -> what it shares a tendon with, None if it has its own; straight: no sheath holds it to the bones.
+    "ankle": dict(
+        area="lower", height=.0865, beside=0, still="Tibia", fixed=("Tibia", "Fibula"),
+        moving=("Talus", "Calcaneus", "Navicular bone", "Cuboid bone", "Medial cuneiform bone", "Intermediate cuneiform bone", "Lateral cuneiform bone",
+                "First metatarsal bone", "Second metatarsal bone", "Third metatarsal bone", "Fourth metatarsal bone", "Fifth metatarsal bone"),
+        segment={}, solved=(), light={}, rigid=(), stays=("Tibia", "Fibula"),
+        sliding={**{x: None for x in ("Tibialis anterior muscle", "Tibialis posterior muscle", "Extensor hallucis longus", "Flexor hallucis longus",
+                                      "Flexor digitorum longus", "Fibularis longus muscle", "Fibularis brevis muscle", "Fibularis tertius muscle")},
+                 "Extensor digitorum longus": "Tendon of extensor digitorum longus", "Tendon of extensor digitorum longus": "Extensor digitorum longus",
+                 **{x: CALF for x in CALF}, "Plantaris muscle": None},
+        straight=(*CALF, "Plantaris muscle"),
+        carried=("Flexor retinaculum of ankle", "Inferior extensor retinaculum of ankle", "Superior fibular retinaculum"),
+        roles={**{x: "flexor" for x in ("Soleus muscle", "Medial head of gastrocnemius", "Lateral head of gastrocnemius", "Tibialis posterior muscle",
+                                        "Flexor digitorum longus", "Flexor hallucis longus", "Fibularis longus muscle", "Fibularis brevis muscle")},
+               **{x: "extensor" for x in ("Tibialis anterior muscle", "Extensor hallucis longus", "Extensor digitorum longus")}}),
+    "wrist": dict(
+        area="upper", height=.8655, beside=.20, still="Radius", fixed=("Radius", "Ulna", "Humerus"),
+        moving=("Capitate bone", "Hamate bone", "Trapezium bone", "Trapezoid bone", "Pisiform bone", "First metacarpal bone", "Second metacarpal bone",
+                "Third metacarpal bone", "Fourth metacarpal bone", "Fifth metacarpal bone", "Scaphoid bone", "Lunate bone", "Triquetrum bone"),
+        segment={"Scaphoid bone": "scaphoid", "Lunate bone": "lunate", "Triquetrum bone": "triquetrum", "Pisiform bone": "pisiform"}, solved=(), light={}, rigid=(), stays=("Radius", "Ulna", "Humerus", "Brachioradialis muscle"),
+        sliding={**{x: None for x in ("Flexor carpi radialis", "Palmaris longus muscle", "Flexor digitorum profundus", "Flexor pollicis longus",
+                                      "Humero-ulnar head of flexor digitorum superficialis", "Humeral head of flexor carpi ulnaris", "Humeral head of extensor carpi ulnaris",
+                                      "Extensor carpi radialis longus", "Extensor carpi radialis brevis", "Extensor digitorum", "Extensor digiti minimi", "Extensor indicis",
+                                      "Extensor pollicis longus", "Extensor pollicis brevis", "Abductor pollicis longus")},
+                 "Radial head of flexor digitorum superficialis": "Humero-ulnar head of flexor digitorum superficialis",
+                 "Ulnar head of flexor carpi ulnaris": "Humeral head of flexor carpi ulnaris",
+                 "Ulnar head of extensor carpi ulnaris": "Humeral head of extensor carpi ulnaris"},
+        straight=(),
+        carried=("Flexor retinaculum of wrist", "Extensor retinaculum of wrist"),
+        roles={**{x: "flexor" for x in ("Flexor carpi radialis", "Palmaris longus muscle", "Humeral head of flexor carpi ulnaris", "Ulnar head of flexor carpi ulnaris",
+                                        "Humero-ulnar head of flexor digitorum superficialis", "Radial head of flexor digitorum superficialis")},
+               **{x: "extensor" for x in ("Extensor carpi radialis longus", "Extensor carpi radialis brevis", "Extensor digitorum",
+                                          "Humeral head of extensor carpi ulnaris", "Ulnar head of extensor carpi ulnaris")}}),
 }
 
 
@@ -85,6 +119,58 @@ class Piece:
     group: str             # still, rigid, solved, light or carried
     bone: str = ""         # rigid: what it goes with
     held: dict = field(default_factory=dict)   # still/patella/moving -> vertices
+
+
+ATTACHED = re.compile(r"\.([oe])\d*l$")
+FIXED = .0006          # metres: a ligament point, or flesh, this close to a bone is on it
+
+
+def sort_sliding(plan, pieces, by, patches):
+    """Gives every piece of the ankle or wrist its group, its bone and its attachments."""
+    for name in (*plan["sliding"], *plan["carried"], *plan["fixed"], *plan["moving"], *plan["stays"]):
+        assert name in by, name
+    surface = {n: Surface(by[n].v, by[n].faces) for n in (*plan["fixed"], *plan["moving"])}
+    goes = {n: "" if n in plan["fixed"] else plan["segment"].get(n, "moving") for n in surface}
+    far = lambda points, n, reach: np.array([(surface[n].bvh.find_nearest(p, reach)[3] or reach) if surface[n].bvh.find_nearest(p, reach)[0] is not None else reach for p in points])
+    for p in pieces:
+        name, low, high = p.english, p.v[:, 2].min(), p.v[:, 2].max()
+        if name in plan["stays"] or low > plan["height"] + .02 and name not in plan["sliding"]:
+            p.group = "still"
+        elif name in plan["sliding"]:
+            p.group = "light"
+            base = re.sub(r"^((?:Humeral|Ulnar|Radial|Humero-ulnar) head|Tendon) of (.)", lambda m: m[2].upper(), name)
+            for side, letter in (("still", "o"), ("moving", "e")):
+                held = np.zeros(0, int)
+                for label, points in patches.items():
+                    if ATTACHED.search(label)[1] == letter and label.rsplit(".", 1)[0] in (name, base):
+                        points = points * [-1, 1, 1] if points[:, 0].mean() < 0 else points
+                        d = np.array([np.linalg.norm(points - x, axis=1).min() for x in p.v])
+                        held = np.union1d(held, np.flatnonzero(d < TOUCH / 2))
+                p.held[side] = held
+            # Flesh that lies on the still bone above the joint grows from it, whether or not the source marks the place.
+            red = np.setdiff1d(p.faces[p.kind == "muscle"], p.faces[p.kind == "tendon"])
+            red = red[p.v[red, 2] > plan["height"] + .06]
+            on = np.min([far(p.v[red], n, .01) for n in plan["fixed"]], 0) < FIXED if len(red) else np.zeros(0, bool)
+            top = np.flatnonzero(p.v[:, 2] > high - .008) if high > plan["height"] + .06 and (p.kind == "muscle").any() else []
+            p.held["still"] = np.setdiff1d(np.union1d(np.union1d(p.held["still"], red[on]), top), p.held["moving"]).astype(int)
+            if name == "Calcaneal tendon":
+                p.held["moving"] = np.flatnonzero(far(p.v, "Calcaneus", .01) < FIXED)
+            if len(p.held["moving"]) and plan["segment"]:     # each place goes with the bone it is on
+                off = {n: far(p.v[p.held["moving"]], n, .03) for n in plan["moving"] if goes[n] in ("moving", "pisiform")}   # no forearm muscle ends on the other three
+                on = np.array([goes[n] for n in off])[np.argmin(list(off.values()), 0)]
+                p.held = {"still": p.held["still"], **{s: p.held["moving"][on == s] for s in np.unique(on)}}
+            print("HELD", name, {k: len(x) for k, x in p.held.items()}, "of", len(p.v), flush=True)
+        elif name in plan["carried"]:
+            p.group = "carried"
+        elif name in surface:
+            p.group, p.bone = "rigid", goes[name]
+        elif p.layer != "muscle" and p.layer != "bone":
+            on = {goes[n] for n in surface if (far(p.v, n, .01) < .0015).any()}
+            p.group = "carried" if len(on) > 1 else "still" if on == {""} else "rigid"
+            p.bone = next(iter(on), "moving") or "moving"
+        else:
+            assert high < plan["height"] or low > plan["height"], f"{name} crosses the joint and has no place"
+            p.group = "rigid" if high < plan["height"] else "still"
 
 
 def extract(joint):
@@ -117,11 +203,19 @@ def extract(joint):
         kind = np.array([slots[t.material_index] if t.material_index < len(slots) else s["layer"] for t in tris])
         if volume(v, faces) < 0:                              # the left side is a mirrored copy
             faces = faces[:, ::-1]
+        if "sliding" in plan:
+            pieces.append(Piece(s["id"], name, s["layer"], v, faces, kind, "", "moving"))
+            continue
         group = ("solved" if name in plan["solved"] else "light" if name in light else "carried" if name in plan["carried"] else
                  "still" if name in plan.get("stays", ()) else "rigid" if name in plan["rigid"] or v[:, 2].max() < plan["height"] else "still")
         assert group != "still" or name in (plan["still"], *plan.get("stays", ())) or v[:, 2].min() > plan["height"], f"{name} crosses the joint and has no place"
         pieces.append(Piece(s["id"], name, s["layer"], v, faces, kind, group, "patella" if name == "Patella" else "moving"))
     by = {p.english: p for p in pieces}
+    if "sliding" in plan:
+        sort_sliding(plan, pieces, by, {o.name: world(o) for o in bpy.data.objects if o.type == "MESH" and ATTACHED.search(o.name)})
+        path = ROOT / f".data/motion/{joint}-pieces.pickle"
+        path.write_bytes(pickle.dumps(dict(joint=joint, pieces=pieces)))
+        return pieces
     for wanted in (*plan["solved"], *light, *plan["carried"], *plan["rigid"], plan["still"], *plan["moving"]):
         assert wanted in by, wanted
 

@@ -15,7 +15,7 @@ const read = name => {
 };
 const { info, bytes } = read("elbow-left");
 const elbow = decodeJoint(info, bytes);
-const JOINED = ["elbow-left", "knee-left"].map(name => { const { info, bytes } = read(name), motion = decodeJoint(info, bytes); return { motion, parts: motion.parts.filter(({ level }) => level === "solved" || level === "light") }; });
+const JOINED = ["elbow-left", "knee-left", "ankle-left", "wrist-left"].map(name => { const { info, bytes } = read(name), motion = decodeJoint(info, bytes); return { motion, parts: motion.parts.filter(({ level }) => level === "solved" || level === "light") }; });
 const pose = (motion, part, t) => { const out = new Float32Array(part.vertices * 3); poseJointPart(motion, part, t, out); return out; };
 const apart = (a, b) => { let worst = 0; for (let i = 0; i < a.length; i += 3) worst = Math.max(worst, Math.hypot(a[i] - b[i], a[i + 1] - b[i + 1], a[i + 2] - b[i + 2])); return worst; };
 
@@ -58,14 +58,27 @@ test("between poses nothing jumps, and out-of-range values stop at the ends", ()
 
 // The levels every light joint has to meet; see the design. `stays` cross the height of the joint but end on the still bone.
 const LIGHT = {
-  "elbow-left": { area: "upper", height: 1.1, beside: 0.2, still: "Humerus", bones: ["Ulna", "Radius"], stays: ["Humerus"], light: 11 },
-  "knee-left": { area: "lower", height: 0.455, beside: 0, still: "Femur", bones: ["Tibia", "Fibula", "Patella"], stays: ["Femur"], light: 14 },
+  "elbow-left": { area: "upper", height: 1.1, beside: 0.2, still: ["Humerus"], bones: ["Ulna", "Radius"], stays: ["Humerus"], light: 11 },
+  "knee-left": { area: "lower", height: 0.455, beside: 0, still: ["Femur"], bones: ["Tibia", "Fibula", "Patella"], stays: ["Femur"], light: 14 },
+  // The leg above the malleoli, with the ligaments that tie its two bones together there.
+  "ankle-left": {
+    area: "lower", height: 0.0865, beside: 0, still: ["Tibia", "Fibula"], light: 15,
+    bones: ["Talus", "Calcaneus", "Navicular bone", "Cuboid bone", "Medial cuneiform bone", "Intermediate cuneiform bone", "Lateral cuneiform bone", ...["First", "Second", "Third", "Fourth", "Fifth"].map(n => `${n} metatarsal bone`)],
+    stays: ["Tibia", "Fibula", "Anterior tibiofibular ligament", "Posterior tibiofibular ligament", "Transverse tibiofibular ligament"],
+  },
+  // The forearm, with what holds its two bones together at the wrist and a muscle that ends on the radius.
+  "wrist-left": {
+    area: "upper", height: 0.8655, beside: 0.2, still: ["Radius", "Ulna", "Humerus"], light: 18,
+    bones: ["Capitate bone", "Hamate bone", "Trapezium bone", "Trapezoid bone", "Pisiform bone", "Scaphoid bone", "Lunate bone", "Triquetrum bone", ...["First", "Second", "Third", "Fourth", "Fifth"].map(n => `${n} metacarpal bone`)],
+    stays: ["Radius", "Ulna", "Brachioradialis muscle", "Articular disc of distal radio-ulnar joint", "Dorsal radio-ulnar ligament"],
+  },
 };
 // JOINT=knee-left checks one joint alone.
 for (const [name, plan] of Object.entries(LIGHT).filter(([name]) => name.startsWith(process.env.JOINT ?? ""))) {
   const shapes = readShapes(name), { angles, parts, carried, whole } = shapes, light = parts.filter(part => part.level === "light");
   const by = new Map(parts.map(part => [part.english, part]));
-  const bones = [shapes.still(plan.still), ...plan.bones.map(bone => by.get(bone))];
+  const bones = [...plan.still.map(shapes.still), ...plan.bones.map(bone => by.get(bone))], fixed = plan.still.length;
+  const segments = new Map(shapes.info.segments.map(({ name }, i) => [name, i]));
   const each = check => light.forEach(part => check(part, `${name} ${part.english}`));
 
   test(`${name}: small, intact and honest about its origin`, () => {
@@ -91,7 +104,7 @@ for (const [name, plan] of Object.entries(LIGHT).filter(([name]) => name.startsW
 
   test(`${name}: light muscles stay on their bones within 1 mm`, () => each((part, label) => {
     part.poses.forEach((p, i) => Object.entries(part.held).forEach(([side, held]) => {
-      const where = held.map(k => part.rest[k]), goal = side === "still" ? where : carried(where, side === "patella" ? 1 : 0, i);
+      const where = held.map(k => part.rest[k]), goal = side === "still" ? where : carried(where, segments.get(side) ?? 0, i);
       const far = Math.max(0, ...held.map((k, n) => norm(sub(p[k], goal[n]))));
       assert.ok(far <= 0.001, `${label} ${side} ${angles[i]}: ${far}`);
     }));
@@ -116,7 +129,7 @@ for (const [name, plan] of Object.entries(LIGHT).filter(([name]) => name.startsW
 
   test(`${name}: muscles with a sourced role shorten or lengthen at every step`, () => each((part, label) => {
     if (!part.role) return;
-    const sizes = part.poses.map(p => length(part, p));
+    const sizes = part.poses.map(p => length(part, p, true));
     sizes.slice(1).forEach((x, i) => assert.ok(part.role === "flexor" ? x < sizes[i] : x > sizes[i], `${label} ${angles[i]} -> ${angles[i + 1]}: ${sizes[i]} -> ${x}`));
   }));
 
@@ -130,17 +143,17 @@ for (const [name, plan] of Object.entries(LIGHT).filter(([name]) => name.startsW
       }
       return least;
     };
-    let fixed = 0;
+    let checked = 0;
     for (const part of parts.filter(({ level, deltas }) => level === "carried" && deltas)) part.rest.forEach((p, k) => {
       const far = bones.map(bone => reach(p, bone)), n = far.indexOf(Math.min(...far));
       // Beside two bones at once a point belongs to neither.
       if (far[n] > 0.0003 || far.some((x, i) => i !== n && x < 0.004)) return;
-      fixed++;
+      checked++;
       angles.forEach((a, i) => {
-        const goal = n ? carried([p], bones[n].segment, i)[0] : p, off = norm(sub(part.poses[i][k], goal));
+        const goal = n >= fixed ? carried([p], bones[n].segment, i)[0] : p, off = norm(sub(part.poses[i][k], goal));
         assert.ok(off <= 0.001, `${part.english} ${a}: ${off}`);
       });
     });
-    assert.ok(fixed > 10, `${fixed}`);
+    assert.ok(checked > 10, `${checked}`);
   });
 }

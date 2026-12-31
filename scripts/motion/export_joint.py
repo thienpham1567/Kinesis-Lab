@@ -10,6 +10,7 @@ import numpy as np
 from mathutils import Matrix
 
 sys.path.insert(0, str(Path(__file__).parent))
+import ankle_wrist
 from build_elbow import ANGLES, BODIES, LAST, forearm_share
 from build_light import LIGHT, placements, share_of
 from elbow_source import EXTENSORS, FLEXORS, Surface, load_source, rotate
@@ -132,6 +133,23 @@ class File:
                       for a in self.head["angles"]]
                 self.add(p, "carried", share=sum(w for n, w in shares.items() if n != plan["still"]), poses=at, carry=going)
 
+    def slid(self, joint, pieces):
+        """Everything that moves at the ankle or the wrist."""
+        plan, by = JOINTS[joint], {p.english: p for p in pieces}
+        angles, names = self.head["angles"], ankle_wrist.SEGMENTS[joint]
+        placed, (shapes, shares) = ankle_wrist.placements(joint, pieces), ankle_wrist.settle(joint, pieces)
+        going = lambda x, a: ankle_wrist.carry(x, placed[a]["moving"])
+        for p in pieces:
+            if p.group == "rigid":
+                self.add(p, "rigid", segment=names.index(p.bone))
+            elif p.english in shapes:
+                self.add(p, "light" if p.group == "light" else "carried", role=plan["roles"].get(p.english), share=shares[p.english], poses=shapes[p.english],
+                         carry=going, held=p.held)
+            elif p.group == "carried":
+                shares_of = bone_shares(p, {n: Surface(by[n].v, by[n].faces) for n in (*plan["fixed"], *plan["moving"]) if n != "Humerus"})
+                at = [sum(w[:, None] * (p.v if n in plan["fixed"] else ankle_wrist.carry(p.v, placed[a][plan["segment"].get(n, "moving")])) for n, w in shares_of.items()) for a in angles]
+                self.add(p, "carried", share=sum(w for n, w in shares_of.items() if n not in plan["fixed"]), poses=at, carry=going)
+
     def write(self, name):
         source = json.loads((ROOT / "public/anatomy/3d/manifest.json").read_text())["source"]
         cut = lambda s: {k: v[:self.shown] if k in ("turns", "shifts") else v for k, v in s.items()}
@@ -170,10 +188,10 @@ def elbow():
     file.write("elbow-left")
 
 
-def knee():
-    poses, angles = placements("knee", load_joint("knee"))
+def segments_of(poses, angles, names):
+    """names: side -> what the file calls it."""
     segments = []
-    for name in ("moving", "patella"):
+    for name, called in names.items():
         turns = []
         for a in angles:
             q = Matrix(poses[a][name][0].tolist()).to_quaternion()
@@ -181,13 +199,26 @@ def knee():
                 q.negate()
             turns.append(tuple(q))
         q = np.array(turns)                                   # w, x, y, z
-        segments.append(dict(name="shank" if name == "moving" else name, centre=yup(poses[0][name][1]).round(6).tolist(),
+        segments.append(dict(name=called, centre=yup(poses[0][name][1]).round(6).tolist(),
                              turns=np.c_[yup(q[:, 1:]), q[:, 0]].round(9).tolist(), shifts=[yup(poses[a][name][2]).round(6).tolist() for a in angles]))
-    file = File("knee", angles, segments, KNEE_LAST)
+    return segments
+
+
+def knee():
+    poses, angles = placements("knee", load_joint("knee"))
+    file = File("knee", angles, segments_of(poses, angles, dict(moving="shank", patella="patella")), KNEE_LAST)
     file.around("knee", poses)
     file.write("knee-left")
 
 
+def slid(joint, called):
+    pieces, angles = load_joint(joint), ankle_wrist.ANGLES[joint]
+    names = {s: called if s == "moving" else s for s in ankle_wrist.SEGMENTS[joint]}
+    file = File(joint, angles, segments_of(ankle_wrist.placements(joint, pieces), angles, names))
+    file.slid(joint, pieces)
+    file.write(f"{joint}-left")
+
+
 if __name__ == "__main__":
     for joint in sys.argv[sys.argv.index("--") + 1:]:
-        {"elbow": elbow, "knee": knee}[joint]()
+        {"elbow": elbow, "knee": knee, "ankle": lambda: slid("ankle", "foot"), "wrist": lambda: slid("wrist", "hand")}[joint]()

@@ -6,7 +6,7 @@ export class MotionMismatch extends Error {}
 
 const SAME = 0.0001;
 /** The right limb is the left one mirrored, except that a few small structures were modelled separately. */
-const MIRRORED = 0.0035;
+const MIRRORED = 0.005;
 const CELL = 0.001;
 
 type Matched = { mesh: THREE.Mesh; points: Uint32Array; toLocal: THREE.Matrix4; source: Float32Array; position: Float32Array; normal: Float32Array; stale: boolean };

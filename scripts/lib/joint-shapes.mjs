@@ -80,19 +80,21 @@ export function volume({ faces: f }, points) {
 
 /** Slices across the muscle, taken in the rest shape and followed through the motion. */
 const COUNT = 16;
-export function slices(part) {
+/** toTip: on to the end of the tendon. One that is fixed to bone along the way would have all that lies past there in one slice.
+ *  Slices with few points count too: where a tendon has few, it bends round the joint. */
+export function slices(part, toTip = false) {
   const p = part.rest, { still: origin = [], moving: insertion = [] } = part.held;
   const from = mean(origin.map(i => p[i]));
-  const far = insertion.length ? mean(insertion.map(i => p[i])) : p.reduce((a, b) => (norm(sub(b, from)) > norm(sub(a, from)) ? b : a));
+  const far = insertion.length && !toTip ? mean(insertion.map(i => p[i])) : p.reduce((a, b) => (norm(sub(b, from)) > norm(sub(a, from)) ? b : a));
   const along = sub(far, from), size = dot(along, along);
   const bands = Array.from({ length: COUNT }, () => []);
   p.forEach((x, i) => bands[Math.max(0, Math.min(COUNT - 1, Math.floor((dot(sub(x, from), along) / size) * COUNT)))].push(i));
-  return bands.filter(band => band.length > 3);
+  return bands.filter(band => band.length > (toTip ? 0 : 3));
 }
 export const path = (points, bands) => bands.map(band => mean(band.map(i => points[i])));
 export const steps = line => line.slice(1).map((p, i) => norm(sub(p, line[i])));
 export const total = values => values.reduce((a, b) => a + b, 0);
-export const length = (part, points) => total(steps(path(points, slices(part))));
+export const length = (part, points, toTip) => total(steps(path(points, slices(part, toTip))));
 /** Mean distance from the middle line in the middle third. */
 export function thickness(part, points) {
   const bands = slices(part), line = path(points, bands), low = Math.floor(bands.length / 3), high = Math.ceil((bands.length * 2) / 3);
