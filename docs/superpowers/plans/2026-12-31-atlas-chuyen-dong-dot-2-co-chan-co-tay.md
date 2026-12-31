@@ -1,6 +1,6 @@
 # Whole-body motion, round 2 (ankle + wrist) Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** Move the ankle (gập mu – gập gan) and the wrist (duỗi – gập) on the Atlas model itself, and stop name tags from covering a joint that is being moved.
 
@@ -84,9 +84,9 @@ Small and useful on its own for elbow and knee.
 
 **Files:** change `atlas-stage.ts:239`; test `scripts/check-atlas-motion.mjs`.
 
-- [ ] Test: with a motion set and `t` away from `restT`, the callouts are asked to hide; at `restT` or with `motion` null they follow `showStructureLabels` as before; `showStructureLabels` itself is never changed.
-- [ ] Run `node --test scripts/check-atlas-motion.mjs`; expect FAIL. Implement: one condition beside the existing `this.resting === null`. Run; expect PASS.
-- [ ] Look at the elbow at phone size, fully bent: the arm is uncovered. Commit.
+- [x] Test: with a motion set and `t` away from `restT`, the callouts are asked to hide; at `restT` or with `motion` null they follow `showStructureLabels` as before; `showStructureLabels` itself is never changed.
+- [x] Run `node --test scripts/check-atlas-motion.mjs`; expect FAIL. Implement: one condition beside the existing `this.resting === null`. Run; expect PASS.
+- [x] Look at the elbow at phone size, fully bent: the arm is uncovered. Commit.
 
 ### Task 2: Bones and sliding tendons
 
@@ -105,11 +105,11 @@ def placements(joint, pieces) -> dict              # degrees -> segment name -> 
 
 Segments: ankle `foot`; wrist `hand`, `scaphoid`, `lunate` (with triquetrum and pisiform). The Achilles tendon has no sheath: its path runs straight from the heel to the end of the soleus. All other tendons follow the bend, as the retinacula hold them.
 
-- [ ] Asserts on a made-up strap and on a strap that parts into two: tendon length kept within 2%, volume within 3%, held ends exact, zero angle gives the source back exactly, both strands stay joined.
-- [ ] Asserts on bones: talus ≤ 1 mm deeper into tibia or fibula, carpal bones ≤ 1 mm deeper into the radius and into each other than in the source; bone turns equal Wolfe's shares; print the lever table above.
-- [ ] Run; expect FAIL. Implement. Run; expect PASS.
-- [ ] Bring the trial's two faults down: points pushed out of bone along the bone's own surface, eased over their neighbours; strand forks shared between branches. If 40° gan still fails, end at the last angle that passes and record why.
-- [ ] Commit.
+- [x] Asserts on a made-up strap and on a strap that parts into two: tendon length kept within 2%, volume within 3%, held ends exact, zero angle gives the source back exactly, both strands stay joined.
+- [x] Asserts on bones: talus ≤ 1 mm deeper into tibia or fibula, carpal bones ≤ 1 mm deeper into the radius and into each other than in the source; bone turns equal Wolfe's shares; print the lever table above.
+- [x] Run; expect FAIL. Implement. Run; expect PASS.
+- [x] Bring the trial's two faults down: points pushed out of bone along the bone's own surface, eased over their neighbours; strand forks shared between branches. If 40° gan still fails, end at the last angle that passes and record why.
+- [x] Commit.
 
 ### Task 3: Everything that follows, and the files
 
@@ -120,10 +120,10 @@ Segments: ankle `foot`; wrist `hand`, `scaphoid`, `lunate` (with triquetrum and 
 - Muscles that share a tendon are slid as one: soleus + both heads of gastrocnemius + calcaneal tendon; extensor digitorum longus + its tendon; both heads of flexor carpi ulnaris, of extensor carpi ulnaris, and of flexor digitorum superficialis.
 - Stay still: tibia, fibula, interosseous membranes, tibiofibular ligaments, radius, ulna, distal radio-ulnar ligaments and disc, brachioradialis, pronator quadratus.
 - Rigid: foot, hand and everything wholly inside them. Carried: retinacula, the ligaments and capsule across the joint.
-- [ ] Extend the round 1 checks to both joints: every structure of the limb past the joint is in the file or in the commented list of still ones; the light levels; right direction for every coloured muscle; no strand of a finger or toe tendon more than 1 mm further from its bone than in the source; file sizes; both sides bind in `full` and `upper` / `lower`; restoring is exact; `elbow-left` and `knee-left` hashes unchanged.
-- [ ] Run; expect FAIL. Implement and export. Run; expect PASS.
-- [ ] Film both joints from four sides, whole body and close, forwards and back. Look for tears at the forks, tendons lifting off or sinking in, a kinked Achilles tendon. Fix before going on.
-- [ ] Commit.
+- [x] Extend the round 1 checks to both joints: every structure of the limb past the joint is in the file or in the commented list of still ones; the light levels; right direction for every coloured muscle; no strand of a finger or toe tendon more than 1 mm further from its bone than in the source; file sizes; both sides bind in `full` and `upper` / `lower`; restoring is exact; `elbow-left` and `knee-left` hashes unchanged.
+- [x] Run; expect FAIL. Implement and export. Run; expect PASS.
+- [x] Film both joints from four sides, whole body and close, forwards and back. Look for tears at the forks, tendons lifting off or sinking in, a kinked Achilles tendon. Fix before going on.
+- [x] Commit.
 
 ### Task 4: Controls
 
@@ -140,17 +140,17 @@ Segments: ankle `foot`; wrist `hand`, `scaphoid`, `lunate` (with triquetrum and 
 - Level text for the two new joints: "Mức nhẹ: gân trượt theo đường đi của nó, cơ phình ước lượng; các cơ chưa tì lên nhau."
 - A muscle with one joint keeps "Xem chuyển động". One with two gets a button for each: "Xem chuyển động ở gối", "Xem chuyển động ở cổ chân".
 - "Xem một lần" from a question starts at rest, goes to full gập or gập gan and returns to rest.
-- [ ] Tests for each row of the table, the two-button card, the slider starting at rest with the right spoken value ("Tư thế gốc"), both directions of colour, and every round 1 behaviour for the new joints.
-- [ ] Run; expect FAIL. Implement. Run; expect PASS, with `npx tsc --noEmit`, `npx eslint src scripts`, `npm run check:ui`, `npm run design:check` (only the known `globals.css` finding).
-- [ ] Commit.
+- [x] Tests for each row of the table, the two-button card, the slider starting at rest with the right spoken value ("Tư thế gốc"), both directions of colour, and every round 1 behaviour for the new joints.
+- [x] Run; expect FAIL. Implement. Run; expect PASS, with `npx tsc --noEmit`, `npx eslint src scripts`, `npm run check:ui`, `npm run design:check` (only the known `globals.css` finding).
+- [x] Commit.
 
 ### Task 5: Sources on the page, checks, show
 
 **Files:** `JointMotionPanel.tsx` (sources), `ATTRIBUTION.md`, `docs/medical-evidence-policy.md`; create `docs/superpowers/reviews/2026-12-31-ankle-wrist-motion.md` with every figure, met or not.
 
 - Limits on the page. Ankle: foot in one piece, though arch and subtalar joint share the movement in life; one fixed axis; Achilles tendon closer to the axis than measured; toes still. Wrist: pisiform and triquetrum estimated; fingers still, though long finger tendons would pull on them; ulnar extensor further from the axis than measured. Both: stops before the end of the real range.
-- [ ] Re-open each cited page before writing its sentence; say "đọc phần tóm tắt" where only the abstract was read.
-- [ ] All checks and `npm run build` pass, run side by side where they do not depend on each other.
-- [ ] Browser on `thu.localhost:3000`: mouse, touch, keyboard, phone size, light and dark, reduced motion, failed download, knee → ankle and elbow → wrist mid-motion, tap at both ends, `full`, `upper`, `lower`.
-- [ ] Frame time at phone size with 4× CPU slowdown: ≤ 33 ms for each joint on its limb; whole body reported next to round 1's 34.7 ms.
-- [ ] Commit. Send the film and the figures. Do not merge or push before the user's yes.
+- [x] Re-open each cited page before writing its sentence; say "đọc phần tóm tắt" where only the abstract was read.
+- [x] All checks and `npm run build` pass, run side by side where they do not depend on each other.
+- [x] Browser on `thu.localhost:3000`: mouse, touch, keyboard, phone size, light and dark, reduced motion, failed download, knee → ankle and elbow → wrist mid-motion, tap at both ends, `full`, `upper`, `lower`.
+- [x] Frame time at phone size with 4× CPU slowdown: ≤ 33 ms for each joint on its limb; whole body reported next to round 1's 34.7 ms.
+- [x] Commit. Send the film and the figures. Do not merge or push before the user's yes.

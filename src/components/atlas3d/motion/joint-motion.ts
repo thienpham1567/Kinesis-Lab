@@ -231,6 +231,7 @@ export const JOINTS: Joint[] = [
     muscles: [
       { name: "Cơ bụng chân", role: "flexor", heads: [["za-a5d8eb10a862", "za-870e0dfdb503"], ["za-653a39515c39", "za-086ab68959e8"]] },
       { name: "Cơ dép", role: "flexor", heads: [["za-d82b0f2604b2", "za-b922e9cb9d40"]] },
+      { name: "Cơ gan chân", role: "flexor", heads: [["za-ba512d65f830", "za-f70dc9dbfdab"]] },
       { name: "Cơ chày sau", role: "flexor", heads: [["za-4fd1616f1cb9", "za-ad8522696b35"]] },
       { name: "Cơ gấp các ngón chân dài", role: "flexor", heads: [["za-1ab22f1d0a4a", "za-c3355a103bdc"]] },
       { name: "Cơ gấp ngón cái dài", role: "flexor", heads: [["za-566b7fea224e", "za-d848095caad9"]] },
@@ -239,6 +240,7 @@ export const JOINTS: Joint[] = [
       { name: "Cơ chày trước", role: "extensor", heads: [["za-46efa603e87c", "za-60d4548da007"]] },
       { name: "Cơ duỗi các ngón chân dài", role: "extensor", heads: [["za-b35f882e1ad3", "za-4f66a6e63c31"]] },
       { name: "Cơ duỗi ngón cái dài", role: "extensor", heads: [["za-f41079ad058d", "za-bcacc28f9a35"]] },
+      { name: "Cơ mác ba", role: "extensor", heads: [["za-66bfbbc78442", "za-158b6e63a82b"]] },
     ],
   },
 ];

@@ -87,8 +87,8 @@ JOINTS = {
         straight=(*CALF, "Plantaris muscle"),
         carried=("Flexor retinaculum of ankle", "Inferior extensor retinaculum of ankle", "Superior fibular retinaculum"),
         roles={**{x: "flexor" for x in ("Soleus muscle", "Medial head of gastrocnemius", "Lateral head of gastrocnemius", "Tibialis posterior muscle",
-                                        "Flexor digitorum longus", "Flexor hallucis longus", "Fibularis longus muscle", "Fibularis brevis muscle")},
-               **{x: "extensor" for x in ("Tibialis anterior muscle", "Extensor hallucis longus", "Extensor digitorum longus")}}),
+                                        "Flexor digitorum longus", "Flexor hallucis longus", "Fibularis longus muscle", "Fibularis brevis muscle", "Plantaris muscle")},
+               **{x: "extensor" for x in ("Tibialis anterior muscle", "Extensor hallucis longus", "Extensor digitorum longus", "Fibularis tertius muscle")}}),
     "wrist": dict(
         area="upper", height=.8655, beside=.20, still="Radius", fixed=("Radius", "Ulna", "Humerus"),
         moving=("Capitate bone", "Hamate bone", "Trapezium bone", "Trapezoid bone", "Pisiform bone", "First metacarpal bone", "Second metacarpal bone",

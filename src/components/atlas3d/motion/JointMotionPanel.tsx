@@ -309,7 +309,10 @@ function JointMotionControls({ target, selectedId, askFirst, refused, onShow, on
               Nơi bám theo mô hình Z-Anatomy. Chuyển động và độ phình là mô phỏng để minh hoạ, không phải số đo. Các khớp khác đứng
               yên. Minh hoạ dừng trước khi hết tầm của khớp.
             </p>
-            {target.joint === "elbow" ? <ElbowSources answered={!asking} /> : <KneeSources />}
+            {target.joint === "elbow" && <ElbowSources answered={!asking} />}
+            {target.joint === "wrist" && <WristSources />}
+            {target.joint === "knee" && <KneeSources />}
+            {target.joint === "ankle" && <AnkleSources />}
             <p>
               Mô hình gốc:{" "}
               <a className={link} href="https://github.com/Z-Anatomy/Models-of-human-anatomy" target="_blank" rel="noreferrer">
@@ -379,6 +382,68 @@ function KneeSources() {
         <li>Độ nghiêng của xương bánh chè là ước lượng: chưa tìm được số đo dùng được.</li>
         <li>Các cơ cạnh nhau không tì lên nhau nên có chỗ lún vào nhau.</li>
         <li>Dây chằng, bao khớp và dải chậu chày chỉ đi theo xương; sụn chêm đi theo xương chày.</li>
+      </ul>
+    </>
+  );
+}
+
+function WristSources() {
+  return (
+    <>
+      <p>
+        Trục nằm ở đầu xương cả; ở người sống tâm xoay cũng nằm vùng này nhưng không cố định một chỗ (<Source href="https://pubmed.ncbi.nlm.nih.gov/10627326/">Salvia 2000</Source>). Khi
+        gập, xương thuyền góp 73% và xương nguyệt góp 46% độ xoay của xương cả; khi duỗi là 99% và 68% (<Source href="https://pubmed.ncbi.nlm.nih.gov/11040301/">Wolfe 2000</Source>,
+        đo trên hai cổ tay của mười người). Đọc phần tóm tắt 31/12/2026.
+      </p>
+      <p>
+        Vai trò của cơ: <Source href="https://pmc.ncbi.nlm.nih.gov/articles/PMC5793998/">Garland 2018</Source> cho các cơ cổ tay; UW Muscle Atlas cho{" "}
+        <Source href="https://rad.uw.edu/muscle-atlas/palmaris-longus">cơ gan tay dài</Source>,{" "}
+        <Source href="https://rad.uw.edu/muscle-atlas/flexor-digitorum-superficialis">cơ gấp các ngón nông</Source> và{" "}
+        <Source href="https://rad.uw.edu/muscle-atlas/extensor-digitorum">cơ duỗi các ngón tay</Source>. Đọc 31/12/2026.
+      </p>
+      <p className="font-semibold text-ink">Những chỗ còn chưa giống thật</p>
+      <ul className="list-disc space-y-1 pl-4">
+        <li>
+          Các ngón tay đứng yên. Ở người thật, cổ tay gập hay duỗi đều kéo lên các gân dài của ngón tay (
+          <Source href="https://pubmed.ncbi.nlm.nih.gov/19945330/">Revol 2010</Source>, đọc phần tóm tắt).
+        </li>
+        <li>Xương tháp đi cùng xương nguyệt, xương đậu xoay cùng bàn tay: độ trượt giữa các xương này là ước lượng.</li>
+        <li>Cơ duỗi cổ tay trụ nằm xa trục hơn số đo, còn cơ gấp cổ tay trụ nằm gần trục hơn (so với Garland 2018).</li>
+        <li>Cơ dạng ngón cái dài không được tô màu: trên mô hình này gân của nó đi gần như ngang trục cổ tay.</li>
+        <li>Các cơ cạnh nhau không tì lên nhau nên có chỗ lún vào nhau. Dây chằng và mạc giữ gân chỉ đi theo xương.</li>
+      </ul>
+    </>
+  );
+}
+
+function AnkleSources() {
+  return (
+    <>
+      <p>
+        Cổ chân xoay quanh một trục cố định (<Source href="https://pmc.ncbi.nlm.nih.gov/articles/PMC2912255/">Sheehan 2010</Source>, đọc toàn văn) đi qua hai đỉnh mắt cá. Đo ở người sống,
+        trục thật đổi dần trong tầm vận động nhưng luôn đi gần điểm giữa hai đỉnh này (<Source href="https://pubmed.ncbi.nlm.nih.gov/2915016/">Lundberg 1989</Source>, đọc phần tóm tắt).
+        Đọc 31/12/2026.
+      </p>
+      <p>
+        Vai trò của cơ:{" "}
+        <Source href="https://openstax.org/books/anatomy-and-physiology-2e/pages/11-6-appendicular-muscles-of-the-pelvic-girdle-and-lower-limbs">OpenStax §11.6</Source> cho nhóm trước cẳng
+        chân; <Source href="https://pubmed.ncbi.nlm.nih.gov/8839014/">Klein 1996</Source> (phần tóm tắt) cho cơ tam đầu cẳng chân, hai cơ mác và cơ gấp ngón cái dài; UW Muscle Atlas cho{" "}
+        <Source href="https://rad.uw.edu/muscle-atlas/tibialis-posterior">cơ chày sau</Source>,{" "}
+        <Source href="https://rad.uw.edu/muscle-atlas/flexor-digitorum-longus">cơ gấp các ngón chân dài</Source>,{" "}
+        <Source href="https://rad.uw.edu/muscle-atlas/plantaris">cơ gan chân</Source> và <Source href="https://rad.uw.edu/muscle-atlas/peroneus-tertius">cơ mác ba</Source>. Đọc 31/12/2026.
+      </p>
+      <p className="font-semibold text-ink">Những chỗ còn chưa giống thật</p>
+      <ul className="list-disc space-y-1 pl-4">
+        <li>
+          Bàn chân ở đây đi thành một khối. Ở người thật, các khớp vòm chân góp 10–41% chuyển động khi đi từ gập gan 30° về giữa (
+          <Source href="https://pubmed.ncbi.nlm.nih.gov/2731829/">Lundberg 1989</Source>, đọc phần tóm tắt), và khớp dưới sên cũng góp phần.
+        </li>
+        <li>
+          Gân gót nằm gần trục hơn thực tế: khoảng 38 mm, trong khi đo trên 11 người là khoảng 48 mm (
+          <Source href="https://pubmed.ncbi.nlm.nih.gov/29410839/">Wolfram 2018</Source>, đọc phần tóm tắt).
+        </li>
+        <li>Các ngón chân đứng yên so với bàn chân, dù gân của chúng bị kéo khi cổ chân cử động.</li>
+        <li>Các cơ cạnh nhau không tì lên nhau nên có chỗ lún vào nhau. Mạc giữ gân chỉ đi theo xương nên bị kéo giãn khi gập gan sâu.</li>
       </ul>
     </>
   );

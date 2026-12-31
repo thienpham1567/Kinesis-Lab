@@ -133,6 +133,31 @@ for (const [name, plan] of Object.entries(LIGHT).filter(([name]) => name.startsW
     sizes.slice(1).forEach((x, i) => assert.ok(part.role === "flexor" ? x < sizes[i] : x > sizes[i], `${label} ${angles[i]} -> ${angles[i + 1]}: ${sizes[i]} -> ${x}`));
   }));
 
+  if (/ankle|wrist/.test(name)) test(`${name}: past the joint, every strand of a tendon stays within 1 mm of the groove it lies in`, () => {
+    let checked = 0;
+    each((part, label) => {
+      const { turns, centre, shifts } = shapes.info.segments[0], triangles = [];
+      for (let i = 0; i < part.faces.length; i += 3) triangles.push([0, 1, 2].map(k => part.rest[part.faces[i + k]]));
+      const low = Math.min(...part.rest.map(p => p[1])), cells = new Map(), cell = y => Math.floor((y - low) / 0.004);
+      for (const t of triangles) for (let c = cell(Math.min(...t.map(p => p[1]))) - 1; c <= cell(Math.max(...t.map(p => p[1]))) + 1; c++) cells.set(c, [...(cells.get(c) ?? []), t]);
+      for (const i of [0, angles.length - 1]) {
+        const [x, y, z, w] = turns[i], back = p => {
+          // carried() turned round: the pose as the hand or the foot sees it
+          const v = p.map((c, k) => c - centre[k] - shifts[i][k]), q = [-x, -y, -z], a = [q[1] * v[2] - q[2] * v[1] + w * v[0], q[2] * v[0] - q[0] * v[2] + w * v[1], q[0] * v[1] - q[1] * v[0] + w * v[2]];
+          return [0, 1, 2].map(k => v[k] + 2 * (q[(k + 1) % 3] * a[(k + 2) % 3] - q[(k + 2) % 3] * a[(k + 1) % 3]) + centre[k]);
+        };
+        part.rest.forEach((p, k) => {
+          if (part.weight[k] < 255 || p[1] > plan.height - 0.03) return;
+          const at = back(part.poses[i][k]);
+          const off = Math.min(...(cells.get(cell(at[1])) ?? []).map(t => near(at, ...t)).filter(d => d >= 0));
+          checked++;
+          assert.ok(off <= 0.001, `${label} ${angles[i]} ${p}: ${off}`);
+        });
+      }
+    });
+    assert.ok(checked > 500, `${checked}`);
+  });
+
   test(`${name}: ligaments and capsules stay on the bones they are fixed to`, () => {
     const reach = (p, { faces, rest }) => {
       let least = Infinity;

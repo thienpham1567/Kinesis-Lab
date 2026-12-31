@@ -122,3 +122,15 @@ The current inventory is **1,189 structures, 1,599 primitives and 2,696,367 tria
 Six auditory ossicles (`Malleus`, `Incus`, `Stapes`, bilateral) are excluded: they belong to the upstream `Bonus collection`, while the upstream credits separately identify an inner-ear model under CC-BY-NC-SA. Per-object origin has not been established, so the general CC-BY-SA notice is not treated as overriding a component's separate terms. Brain, cranial nerves, vasculature, organs and skin are not added by this musculoskeletal restoration. This release does not claim a complete model of every head organ.
 
 Supported Vietnamese labels are a separate 22-name / 37-object comparison, with actual reading dates and source limits in [the head terminology report](HEAD-TERMINOLOGY.md). Other names retain source-English fallbacks. The exact two raw `Bucinator` objects receive a guarded runtime spelling correction to `Buccinator`; raw metadata remains preserved. Neither labels nor source-object restoration validate geometry, fiber directions, tissue measurements or personal clinical use. `reviewedBy` remains null.
+
+## Joint motion: ankle and wrist (2026-12-31)
+
+`motion/ankle-left.{bin,json}` and `motion/wrist-left.{bin,json}` hold how 107 and 102 left structures of the pinned Z-Anatomy / BodyParts3D source move; the right limb is the mirror image. Adaptation, CC BY-SA 4.0. `reviewedBy: null`.
+
+They are at the light level, made by `scripts/motion/ankle_wrist.py` and `tendon_slide.py`: every tendon slides along its own path in the model, the flesh takes up the change in length and keeps its volume. Origins and insertions are those marked in the source model, or where flesh lies on bone in the model. Bulging and gliding are estimates made for illustration, not measured tissue behaviour, and muscles do not press on each other.
+
+Ankle: one fixed hinge ([PMC2912255](https://pmc.ncbi.nlm.nih.gov/articles/PMC2912255/)) through the tips of both malleoli ([PMID 2915016](https://pubmed.ncbi.nlm.nih.gov/2915016/)), from 15° dorsiflexion to 40° plantarflexion. The foot moves in one piece; in life the arch contributes ([PMID 2731829](https://pubmed.ncbi.nlm.nih.gov/2731829/)). The Achilles tendon runs 38 mm from the axis, against 47.9 ± 4.5 mm measured ([PMID 29410839](https://pubmed.ncbi.nlm.nih.gov/29410839/)).
+
+Wrist: an axis through the head of the capitate ([PMID 10627326](https://pubmed.ncbi.nlm.nih.gov/10627326/)), 60° each way. Scaphoid and lunate take the measured share of the turn ([PMID 11040301](https://pubmed.ncbi.nlm.nih.gov/11040301/)); the triquetrum goes with the lunate ([PMID 16510829](https://pubmed.ncbi.nlm.nih.gov/16510829/)). The pisiform ([PMID 11561244](https://pubmed.ncbi.nlm.nih.gov/11561244/)) and small shifts that keep the wrist bones apart are estimates.
+
+Fingers and toes do not move on their own. The roles of the muscles come from the sources named in the panel.
