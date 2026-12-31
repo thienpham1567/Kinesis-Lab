@@ -1,3 +1,6 @@
+import type { AtlasArea } from "@/lib/clinical/atlas-3d";
+
+
 export type Vec3 = [number, number, number];
 export type Quat = [x: number, y: number, z: number, w: number];
 export type JointId = "elbow" | "knee";
@@ -17,7 +20,9 @@ export type JointPart = {
   rest: Int16Array;
   /** 0 stays still, 255 goes with the segment. Null: all of it goes along. */
   weight: Uint8Array | null;
-  /** One correction per stored angle. */
+  /** The first points, which their weight alone does not place. The others have no correction. */
+  bent?: number;
+  /** One correction per bent point and stored angle. */
   deltas: Int16Array | null;
 };
 export type JointMotion = { joint: JointId; angles: number[]; quantum: number; segments: Segment[]; parts: JointPart[] };
@@ -37,7 +42,7 @@ export function decodeJoint(info: unknown, bin: ArrayBuffer): JointMotion {
     const views = {
       rest: new Int16Array(bin, offsets.rest, size),
       weight: offsets.weight === undefined ? null : new Uint8Array(bin, offsets.weight, part.vertices),
-      deltas: offsets.deltas === undefined ? null : new Int16Array(bin, offsets.deltas, size * angles.length),
+      deltas: offsets.deltas === undefined ? null : new Int16Array(bin, offsets.deltas, (part.bent ?? 0) * 3 * angles.length),
     };
     for (const view of Object.values(views)) if (view) end = Math.max(end, view.byteOffset + view.byteLength);
     return { ...part, ...views };
@@ -95,7 +100,8 @@ export function poseJointPart(motion: JointMotion, part: JointPart, t: number, o
   const yx = 2 * (x * y + w * z), yy = -2 * (x * x + z * z), yz = 2 * (y * z - w * x);
   const zx = 2 * (x * z - w * y), zy = 2 * (y * z + w * x), zz = -2 * (x * x + y * y);
   const size = part.vertices * 3;
-  const [a, b, c, d] = at.map((pose) => pose * size), [ka, kb, kc, kd] = mix.map((k) => k * quantum);
+  const bent = deltas ? (part.bent ?? 0) * 3 : 0;
+  const [a, b, c, d] = at.map((pose) => pose * bent), [ka, kb, kc, kd] = mix.map((k) => k * quantum);
   for (let i = 0, v = 0; i < size; i += 3, v++) {
     const px = rest[i] * quantum, py = rest[i + 1] * quantum, pz = rest[i + 2] * quantum;
     const share = weight ? weight[v] / 255 : 1;
@@ -103,7 +109,7 @@ export function poseJointPart(motion: JointMotion, part: JointPart, t: number, o
     out[i] = px + share * (xx * rx + xy * ry + xz * rz + sx);
     out[i + 1] = py + share * (yx * rx + yy * ry + yz * rz + sy);
     out[i + 2] = pz + share * (zx * rx + zy * ry + zz * rz + sz);
-    if (deltas)
+    if (deltas && i < bent)
       for (let k = i; k < i + 3; k++) out[k] += ka * deltas[a + k] + kb * deltas[b + k] + kc * deltas[c + k] + kd * deltas[d + k];
   }
 }
@@ -121,4 +127,71 @@ export function cycle(seconds: number, speed: 1 | 0.5): number {
 export function cycleTime(t: number, direction: MotionDirection, speed: 1 | 0.5): number {
   const half = (Math.acos(1 - 2 * clamp(t)) / (2 * Math.PI)) * PERIOD;
   return (direction === "flex" ? half : PERIOD - half) / speed;
+}
+
+type Pair = [left: string, right: string];
+export type JointMuscle = { name: string; role: MotionRole; heads: Pair[] };
+export type Joint = {
+  id: JointId;
+  label: string;
+  /** Goes after "khi gập". */
+  bends: string;
+  file: string;
+  level: "Mức kỹ" | "Mức nhẹ";
+  /** Regions whose model holds every part that moves. */
+  areas: AtlasArea[];
+  muscles: JointMuscle[];
+};
+/** Only joints that are finished. Roles as in structure-anatomy-evidence.ts and the sources named in the panel. */
+export const JOINTS: Joint[] = [
+  {
+    id: "elbow",
+    label: "Khuỷu",
+    bends: "khuỷu",
+    file: "/anatomy/3d/motion/elbow-left",
+    level: "Mức kỹ",
+    areas: ["full", "upper"],
+    muscles: [
+      { name: "Cơ nhị đầu cánh tay", role: "flexor", heads: [["za-e51b14c43b3f", "za-9c0235353a40"], ["za-9324b86ccce8", "za-b13d4b0e56fa"]] },
+      { name: "Cơ cánh tay", role: "flexor", heads: [["za-51cf66ea75e4", "za-96ab3ac3accf"]] },
+      { name: "Cơ cánh tay quay", role: "flexor", heads: [["za-507137502558", "za-2d3c7dfd5f1b"]] },
+      {
+        name: "Cơ tam đầu cánh tay",
+        role: "extensor",
+        heads: [["za-13175c41cad9", "za-2b9227516bdc"], ["za-71505881f936", "za-8969933cb597"], ["za-f0a2b9e97a61", "za-57697192a9ea"]],
+      },
+    ],
+  },
+  {
+    id: "knee",
+    label: "Gối",
+    bends: "gối",
+    file: "/anatomy/3d/motion/knee-left",
+    level: "Mức nhẹ",
+    areas: ["full", "lower"],
+    muscles: [
+      { name: "Cơ thẳng đùi", role: "extensor", heads: [["za-1ad68c891597", "za-fc1ad71e9ef5"]] },
+      { name: "Cơ rộng ngoài", role: "extensor", heads: [["za-02106c69e942", "za-5657d251c018"]] },
+      { name: "Cơ rộng giữa", role: "extensor", heads: [["za-29c1c959ded6", "za-8459e75e32bc"]] },
+      { name: "Cơ rộng trong", role: "extensor", heads: [["za-5af4352e248a", "za-c1d5b9fd34ee"]] },
+      { name: "Cơ nhị đầu đùi", role: "flexor", heads: [["za-4c03c18e26d3", "za-abed6255478a"], ["za-8545551153bb", "za-584140037c07"]] },
+      { name: "Cơ bán màng", role: "flexor", heads: [["za-f3b2f018a174", "za-5e4bf6073f87"]] },
+      { name: "Cơ bán gân", role: "flexor", heads: [["za-bf84fa47e064", "za-f75c91427175"]] },
+      { name: "Cơ thon", role: "flexor", heads: [["za-a88fde0fa128", "za-5c744deccf6d"]] },
+      { name: "Cơ khoeo", role: "flexor", heads: [["za-c5563073511f", "za-c801457e1b47"]] },
+      { name: "Cơ bụng chân", role: "flexor", heads: [["za-a5d8eb10a862", "za-870e0dfdb503"], ["za-653a39515c39", "za-086ab68959e8"]] },
+      { name: "Cơ gan chân", role: "flexor", heads: [["za-ba512d65f830", "za-f70dc9dbfdab"]] },
+    ],
+  },
+];
+export const jointsIn = (area: AtlasArea) => JOINTS.filter(({ areas }) => areas.includes(area));
+
+export type MuscleMotion = { joint: JointId; side: "left" | "right"; name: string; role: MotionRole };
+/** The joint a muscle is shown bending, which side it is on and what it does there. */
+export function motionOf(structureId: string): MuscleMotion | null {
+  for (const joint of JOINTS)
+    for (const { name, role, heads } of joint.muscles)
+      for (const [left, right] of heads)
+        if (structureId === left || structureId === right) return { joint: joint.id, side: structureId === left ? "left" : "right", name, role };
+  return null;
 }

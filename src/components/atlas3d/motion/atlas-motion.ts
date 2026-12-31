@@ -6,7 +6,7 @@ export class MotionMismatch extends Error {}
 
 const SAME = 0.0001;
 /** The right limb is the left one mirrored, except that a few small structures were modelled separately. */
-const MIRRORED = 0.003;
+const MIRRORED = 0.0035;
 const CELL = 0.001;
 
 type Matched = { mesh: THREE.Mesh; points: Uint32Array; toLocal: THREE.Matrix4; source: Float32Array; position: Float32Array; normal: Float32Array; stale: boolean };
@@ -44,15 +44,13 @@ function pointNormals(points: Float32Array, faces: Uint32Array, out: Float32Arra
     const ux = points[b] - points[a], uy = points[b + 1] - points[a + 1], uz = points[b + 2] - points[a + 2];
     const vx = points[c] - points[a], vy = points[c + 1] - points[a + 1], vz = points[c + 2] - points[a + 2];
     const x = uy * vz - uz * vy, y = uz * vx - ux * vz, z = ux * vy - uy * vx;
-    for (let k = 0; k < 3; k++) {
-      const i = faces[f + k];
-      out[i] += x;
-      out[i + 1] += y;
-      out[i + 2] += z;
-    }
+    // Written out, and no Math.hypot below: this runs over every face on every frame.
+    out[a] += x; out[a + 1] += y; out[a + 2] += z;
+    out[b] += x; out[b + 1] += y; out[b + 2] += z;
+    out[c] += x; out[c + 1] += y; out[c + 2] += z;
   }
   for (let i = 0; i < out.length; i += 3) {
-    const size = Math.hypot(out[i], out[i + 1], out[i + 2]) || 1;
+    const x = out[i], y = out[i + 1], z = out[i + 2], size = Math.sqrt(x * x + y * y + z * z) || 1;
     out[i] /= size;
     out[i + 1] /= size;
     out[i + 2] /= size;

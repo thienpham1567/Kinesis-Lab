@@ -211,6 +211,12 @@ export class StudioRenderer {
     }
   }
 
+  /** While a joint moves on a phone: no occlusion or outline pass, each of which draws the whole model again. */
+  setLight(light: boolean) {
+    if (this.ao) this.ao.enabled = this.allowAO && !light;
+    if (this.outline) this.outline.enabled = this.teaching && this.selected.length > 0 && !light;
+  }
+
   invalidateShadows() {
     this.renderer.shadowMap.needsUpdate = true;
   }

@@ -29,7 +29,7 @@
     "check:atlas-context": "node scripts/check-contextual-anatomy.mjs && node scripts/check-anatomy-load.mjs",
     "check:atlas-names": "node scripts/check-atlas-names.mjs",
     "check:atlas-recall": "node --test scripts/check-atlas-recall.mjs",
-    "check:elbow-motion": "node --test scripts/check-elbow-motion.mjs scripts/check-elbow-motion-ui.mjs",
+    "check:joint-motion": "node --test scripts/check-joint-motion.mjs scripts/check-elbow-motion.mjs scripts/check-atlas-motion.mjs scripts/check-joint-motion-ui.mjs",
     "check:atlas-search": "node --test scripts/check-atlas-search-highlight.mjs",
     "rea": "bash scripts/rea.sh",
     "check:ncsf-runtime": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test scripts/check-ncsf-quiz-runtime.mjs scripts/check-ncsf-coverage.test.mjs",

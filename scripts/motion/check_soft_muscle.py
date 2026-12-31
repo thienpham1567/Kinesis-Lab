@@ -130,6 +130,20 @@ def test_two_muscles_do_not_overlap():
     assert deep < .001, deep
 
 
+def test_held_in_the_middle_too():
+    """The quadriceps: held at the thigh, at the kneecap on the way and at the shin."""
+    v, f, tendon, a, b = spindle()
+    middle = np.flatnonzero(np.abs(v[:, 2] - .1) < .003)
+    body = SoftBody(v, f, tendon, a, b, name="via", via=middle)
+    report = solve([body], [(still, moved(-.01), lambda x: x + [.01, 0, 0])])
+    assert report.converged, report
+    off = body.surface() - body.rest
+    for held, want in ((a, (0, 0, 0)), (b, (0, 0, -.01)), (middle, (.01, 0, 0))):
+        assert np.linalg.norm(off[held] - want, axis=1).max() < .001, (want, np.linalg.norm(off[held] - want, axis=1).max())
+    beside = np.abs(body.rest[:, 2] - .08) < .006
+    assert .002 < off[beside][:, 0].mean() < .01, "the rest follows without a tear"
+
+
 def test_reports_when_it_cannot_settle():
     assert not solve([make()], [(still, moved(-.03))], max_iterations=2).converged
 

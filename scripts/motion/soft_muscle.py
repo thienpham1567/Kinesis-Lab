@@ -80,13 +80,16 @@ def scatter(index, values, n):
 
 
 class SoftBody:
-    def __init__(self, v, faces, tendon_mask, origin, insertion, cell=.003, *, name="", group=None, taper=None, hold=None, start=None, loose=()):
+    def __init__(self, v, faces, tendon_mask, origin, insertion, cell=.003, *, name="", group=None, taper=None, hold=None, start=None, loose=(), via=(), attach=ATTACH):
         """tendon_mask: per vertex. group: per vertex, heads that shorten on their own. taper: see `shortening`.
         start: the part of the origin the line of pull runs from, if not all of it.
+        via: vertices held by a third bone on the way, such as the kneecap.
+        attach: how firmly the attached surface is held.
         loose: attached vertices with loose tissue beside them, so that the flesh above can slide past.
         hold: per vertex, how much fascia keeps its cross-section from drifting sideways, 0 to 1."""
-        self.name, self.rest, self.faces, self.h, self.taper = name, v, faces, cell, taper
-        self.held_vertices = np.r_[origin, insertion].astype(int)
+        self.name, self.rest, self.faces, self.h, self.taper, self.even = name, v, faces, cell, taper, EVEN
+        self.held_vertices = np.r_[origin, insertion, via].astype(int)
+        self.untouched = self.held_vertices                   # these are not pushed out of what they lie in
         self.group = group = np.zeros(len(v), int) if group is None else group
         low = v.min(0) - cell * 1.01
         size = np.ceil((v.max(0) - low) / cell).astype(int) + 2
@@ -138,7 +141,7 @@ class SoftBody:
         self.held[self.ride[origin if start is None else start].ravel()] = 1
         free_end = self.ride[insertion].ravel()
         self.held[free_end[self.held[free_end] == 0]] = 2
-        self.ends = (np.asarray(origin, int), np.asarray(insertion, int))
+        self.ends = tuple(np.asarray(end, int) for end in (origin, insertion, via))
         self.goal = v.copy()                                  # where the attached vertices belong now
 
         # Constant left side: elasticity, volume and the springs that hold the attached surface.
@@ -147,7 +150,7 @@ class SoftBody:
         self.patch = np.bincount(faces.ravel(), np.repeat(area, 3), len(v)) / cell ** 2
         self.patch = np.clip(self.patch, .05, 2)
         self.glue = np.zeros(len(v))                          # only the attached surface is held, not the flesh above it
-        self.glue[self.held_vertices] = ATTACH * self.patch[self.held_vertices]
+        self.glue[self.held_vertices] = attach * self.patch[self.held_vertices]
         self.sleeve, self.home = None, v
         if hold is not None:                                  # cross-sections about 12 mm apart, per head
             sheets, self.rows, count = np.full(len(v), -1), [], 0
@@ -240,7 +243,7 @@ class SoftBody:
             w = self.belly * (self.head == g)
             change = (w * (now - 1)).sum() / max((w * share).sum(), 1e-12)
             even = 1 + change * share
-            want = np.where(self.head == g, EVEN * even + (1 - EVEN) * now, want)
+            want = np.where(self.head == g, self.even * even + (1 - self.even) * now, want)
         want = np.clip(want, .3, 3) * tension
         return 1 + (want - 1) * (1 - self.tendon)
 
@@ -345,20 +348,20 @@ def contacts(body, others, gain=1., trees=None):
         clear = (d > -.0003) | ~came.any(1)
         body.facing[other.name][i[clear]] = out[clear]
         touching[i] |= need > -.002
-        need[np.isin(i, body.held_vertices)] = 0
+        need[np.isin(i, body.untouched)] = 0
         press = np.zeros(len(points))
         half = .5 if isinstance(other, SoftBody) else 1.
         press[i] = np.maximum(body.press[other.name][i] + gain * half * np.minimum(need, .001), 0)
-        press[body.held_vertices] = 0
+        press[body.untouched] = 0
         body.press[other.name] = press
-        close = (need > -.002) & ~np.isin(i, body.held_vertices)
+        close = (need > -.002) & ~np.isin(i, body.untouched)
         push.append((i[close], out[close], (points[i] * out).sum(1)[close] + need[close], press[i][close], half))
         worst = max(worst, float(need.max(initial=0)))
     return push, worst, touching
 
 
 def solve(bodies, targets, colliders=(), *, tension=1., max_iterations=1500, tolerance=1e-4, log=None):
-    """targets: per body, (origin, insertion) functions that place rest points. Starts from the present shape.
+    """targets: per body, (origin, insertion[, via]) functions that place rest points. Starts from the present shape.
     Settled: in LOOK iterations 99 in 100 nodes moved less than `tolerance` and none ten times that.
     tension: below 1 a muscle pulls itself shorter than its path; one number, or one per body."""
     pulls = np.broadcast_to(tension, len(bodies))

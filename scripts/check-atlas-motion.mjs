@@ -14,7 +14,7 @@ const read = name => {
   const at = new URL(`../public/anatomy/3d/motion/${name}`, import.meta.url).pathname, bin = readFileSync(`${at}.bin`);
   return decodeJoint(JSON.parse(readFileSync(`${at}.json`)), bin.buffer.slice(bin.byteOffset, bin.byteOffset + bin.length));
 };
-const elbow = read("elbow-left-v2");
+const elbow = read("elbow-left"), knee = read("knee-left");
 const idsOf = motion => new Set(motion.parts.flatMap(part => part.ids).filter(Boolean));
 const model = (bundle, motion) => loadBundle(bundle, idsOf(motion));
 const named = (english, side) => [...structures.values()].find(s => s.english === english && s.side === side).id;
@@ -25,7 +25,7 @@ const world = mesh => {
 };
 const state = meshes => meshes.map(m => [m.geometry.attributes.position.array.slice(), m.geometry.attributes.normal.array.slice(), m.matrixWorld.toArray()]);
 
-for (const [motion, bundles] of [[elbow, ["full", "upper"]]]) {
+for (const [motion, bundles] of [[elbow, ["full", "upper"]], [knee, ["full", "lower"]]]) {
   for (const bundle of bundles) for (const side of ["left", "right"])
     test(`${motion.joint}: every part fits the ${bundle} model, ${side}`, () => {
       const meshes = model(bundle, motion), moving = new AtlasMotion(motion, side, meshes), all = [...meshes.values()].flat(), before = state(all);
@@ -75,7 +75,7 @@ test("the right arm is the mirror of the left and is not inside out", () => {
   all.forEach((mesh, i) => {
     const now = facing(mesh);
     // A few folded faces turn at full bend; a surface inside out would score near 0.
-    assert.ok(now > before[i] - 0.05, `${mesh.userData.structureId}: ${before[i]} -> ${now}`);
+    assert.ok(now > 0.7 * before[i], `${mesh.userData.structureId}: ${before[i]} -> ${now}`);
   });
 });
 

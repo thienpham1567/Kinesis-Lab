@@ -88,56 +88,65 @@ export function recallHook({ structures = manifest.structures, area = "full", ..
 }
 
 /**
- * The elbow panel on its own: `render()` is one render. load(path) stands in for the network; frame(ms) lets one
- * animation frame pass; stages lists what each opened scene was told.
+ * The joint panel on its own: `render()` is one render. load(path) stands in for the network; frame(ms) lets one
+ * animation frame pass; shown lists what the Atlas was given. Components inside it keep their own state until their key changes.
  */
-export function elbowMotion({ structure, load: network, reduced = false }) {
-  const { react, run, unmount } = fakeReact();
-  const deadlines = [];
+export function jointPanel({ target, selected = null, askFirst = false, load: network, reduced = false }) {
+  const live = new Map(), deadlines = [];
+  let current = null, closed = 0, now = 0, ids = 0;
+  const react = new Proxy({}, { get: (_target, name) => (...args) => current.react[name](...args) });
   const load = createAppLoader({ globals: { setTimeout: callback => deadlines.push(callback), clearTimeout() {} } });
-  const file = "src/components/atlas3d/motion/ElbowMotion.tsx";
+  const file = "src/components/atlas3d/motion/JointMotionPanel.tsx";
   const { outputText } = ts.transpileModule(readFileSync(file, "utf8"), {
     fileName: file,
     compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX },
   });
-  const stages = [], picked = [], frames = new Map(), exports = {};
-  let closed = 0, now = 0, ids = 0;
-  class MotionStage {
-    constructor(_host, options) { this.options = options; this.calls = []; stages.push(this); }
-    show() { this.calls.push(["show"]); }
-    seek(t) { this.calls.push(["seek", t]); }
-    paint(ids, direction) { this.calls.push(["paint", [...ids], direction]); }
-    setPresentation() {}
-    dispose() { this.disposed = true; }
-  }
-  const jsx = (type, props) => ({ type, props });
+  const shown = [], targets = [], frames = new Map(), exports = {};
+  const jsx = (type, props, key) => ({ type, props, key });
   const modules = {
     react,
     "react/jsx-runtime": { jsx, jsxs: jsx },
-    "@/components/ThemeProvider": { useTheme: () => ({ resolved: "light" }) },
     "../load-deadline": load("src/components/atlas3d/load-deadline.ts"),
-    "./elbow-motion": load("src/components/atlas3d/motion/elbow-motion.ts"),
-    "./motion-stage": { MotionStage },
+    "./joint-motion": load("src/components/atlas3d/motion/joint-motion.ts"),
   };
   vm.runInNewContext(outputText, {
     exports, AbortController, fetch: network,
     requestAnimationFrame: callback => { frames.set(++ids, callback); return ids; },
     cancelAnimationFrame: id => frames.delete(id),
+    document: { getElementById: () => null },
     window: { innerHeight: 800, matchMedia: () => ({ matches: reduced }) },
     require: id => modules[id] ?? new Proxy({}, { get: (_target, name) => name }),
   }, { filename: file });
-  const props = { structureId: structure, onSelect: id => picked.push(id), onClose: () => { closed++; } };
-  const render = () => run(() => {
-    const tree = exports.default(props);
-    for (const { props: { ref } } of nodes(tree)) if (ref && !ref.current) ref.current = { focus() {}, scrollIntoView() {}, getBoundingClientRect: () => ({ top: 0, bottom: 0 }) };
-    return nodes(tree);
-  });
+  const { JOINTS } = modules["./joint-motion"];
+  const props = { target, joints: JOINTS, selectedId: selected, askFirst, refused: false,
+    onShow: motion => shown.push(motion), onTarget: next => targets.push(next), onClose: () => { closed++; } };
+  const draw = (type, given, key) => {
+    const name = `${type.name}|${key ?? ""}`, own = live.get(name) ?? fakeReact(), outer = current;
+    live.set(name, own);
+    seen.add(name);
+    current = own;
+    const tree = own.run(() => {
+      const made = type(given);
+      for (const { props: { ref } } of nodes(made)) if (ref && !ref.current) ref.current = { focus() {}, getBoundingClientRect: () => ({ top: 0, bottom: 0 }) };
+      return made;
+    });
+    current = outer;
+    return nodes(tree).flatMap(node => typeof node.type === "function" ? draw(node.type, node.props, node.key) : [node]);
+  };
+  const seen = new Set();
+  const render = () => {
+    seen.clear();
+    const tree = draw(exports.default, props);
+    for (const [name, own] of live) if (!seen.has(name)) { own.unmount(); live.delete(name); }
+    return tree;
+  };
   return {
-    render, unmount, stages, picked, frames, props,
+    render, shown, targets, frames, props,
+    unmount: () => live.forEach(own => own.unmount()),
     /** The 30 seconds for the latest download are up. */
     expire: () => deadlines.at(-1)(),
     closed: () => closed,
-    async settle() { render(); for (let i = 0; i < 5; i++) await new Promise(resolve => setImmediate(resolve)); return render(); },
+    async settle() { render(); for (let i = 0; i < 5; i++) await new Promise(resolve => setImmediate(resolve)); render(); return render(); },
     frame(ms) { now += ms; const due = [...frames.values()]; frames.clear(); due.forEach(callback => callback(now)); return render(); },
   };
 }
@@ -158,7 +167,7 @@ export async function atlasExplorer({ area = "hip", structure = null, ...options
     react,
     "react/jsx-runtime": { jsx, jsxs: jsx },
     "next/dynamic": { default: () => "Atlas3DCanvas" },
-    "./motion/ElbowMotion": { default: "ElbowMotion" },
+    "./motion/JointMotionPanel": { default: "JointMotionPanel" },
     "@/lib/chat/study-context": { publishStudyContext() {} },
     "@/components/ThemeProvider": { useTheme: () => ({ resolved: "light" }) },
     "@/lib/clinical/atlas-catalog": { resolveAtlasManifest: data => data },
@@ -169,7 +178,7 @@ export async function atlasExplorer({ area = "hip", structure = null, ...options
     "@/lib/clinical/training-atlas": load("src/lib/clinical/training-atlas.ts"),
     "./region-learning": load("src/components/atlas3d/region-learning.ts"),
     "./hip-material-policy": load("src/components/atlas3d/hip-material-policy.ts"),
-    "./motion/elbow-motion": load("src/components/atlas3d/motion/elbow-motion.ts"),
+    "./motion/joint-motion": load("src/components/atlas3d/motion/joint-motion.ts"),
     "./useAtlasRecall": load("src/components/atlas3d/useAtlasRecall.ts"),
     "./HipMaterialStudyControls": { default: "HipMaterialStudyControls" },
   };

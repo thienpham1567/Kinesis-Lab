@@ -14,6 +14,7 @@ from soft_muscle import Collider, SoftBody, closest_rotation, part_surfaces, sol
 
 ROOT = Path(__file__).resolve().parents[2]
 ANGLES = list(range(-10, 121, 10))
+LAST = 110  # shown up to here: past it the brachialis, pressed by the biceps, does not come to rest; see docs/superpowers/reviews/2026-12-24-elbow-motion.md
 STEP = 2.5  # degrees
 # Heads that share a tendon move as one body; each head still shortens by its own amount.
 BODIES = {

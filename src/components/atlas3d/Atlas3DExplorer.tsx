@@ -27,7 +27,7 @@ import {
   type AtlasStructure,
 } from "@/lib/clinical/atlas-3d";
 import { MUSCLE_GROUP_ATLAS } from "@/lib/clinical/muscle-hypertrophy-atlas";
-import type { CameraCommand } from "./types";
+import type { AtlasMotionProps, CameraCommand } from "./types";
 import AnatomyEvidenceCard from "./AnatomyEvidenceCard";
 import { AtlasGeometryNote } from "./AtlasGeometryNote";
 import { RecallDueBar, RecallPrompt, RecallResult } from "./AtlasRecall";
@@ -39,8 +39,8 @@ import {
   trainingGroupForStructure,
 } from "@/lib/clinical/training-atlas";
 // Not lazy: without a connection a lazy panel would take the whole page down. It loads three.js and the data itself.
-import ElbowMotion from "./motion/ElbowMotion";
-import { motionMuscle } from "./motion/elbow-motion";
+import JointMotionPanel, { type MotionTarget } from "./motion/JointMotionPanel";
+import { jointsIn, motionOf } from "./motion/joint-motion";
 import HipMaterialStudyControls from "./HipMaterialStudyControls";
 import { HIP_STUDY_SAMPLES, type HipStudySample } from "./hip-material-policy";
 import type { StudyStatus } from "./tissue-study-resources";
@@ -116,7 +116,10 @@ export default function Atlas3DExplorer({
   const [studyStatus, setStudyStatus] = useState<StudyStatus>("idle");
   const [studyRetry, setStudyRetry] = useState(0);
   const [muscleOpacity, setMuscleOpacity] = useState(1);
-  const [motionOpen, setMotionOpen] = useState(false);
+  /** The joint being bent, and the region it was opened in. */
+  const [motionOn, setMotionOn] = useState<(MotionTarget & { area: AtlasArea; askFirst: boolean }) | null>(null);
+  const [motion, setMotion] = useState<AtlasMotionProps | null>(null);
+  const [motionRefused, setMotionRefused] = useState(false);
   const [freeRotate, setFreeRotate] = useState(false);
   // null: element fullscreen unsupported (iPhone Safari), so the button stays hidden.
   const [fullscreen, setFullscreen] = useState<boolean | null>(null);
@@ -353,11 +356,12 @@ export default function Atlas3DExplorer({
   }
 
   /** False when the tap answered a question or was the second half of a double tap: nothing else should follow. */
-  function selectStructure(id: string, origin: "browse" | "search" | "motion" = "browse"): boolean {
+  function selectStructure(id: string, origin: "browse" | "search" = "browse"): boolean {
     const structure = manifest?.structures.find((entry) => entry.id === id);
     if (!structure) return false;
     // Not for a lookup, nor for a structure whose details are already on screen.
-    if (recall.pick(id, origin === "browse" && id !== selectedId) === "handled") return recall.settled();
+    // While a joint moves, a tap asks what that muscle does there, not a question about where it attaches.
+    if (recall.pick(id, origin === "browse" && id !== selectedId && !motionOn) === "handled") return recall.settled();
     closeSuggestions(!!searchContainer.current?.contains(document.activeElement));
     if (origin === "search") {
       focusSearchTargets([structure], "full");
@@ -383,7 +387,28 @@ export default function Atlas3DExplorer({
     setIsolatedId((current) => (current ? id : null));
     setShareStatus("");
     setManualShareUrl("");
-    sendCommand("focus");
+    if (!motionOn) sendCommand("focus");
+  }
+
+  function openMotion(askFirst: boolean) {
+    const own = selected ? motionOf(selected.id) : null;
+    const joint = jointsIn(area).find(({ id }) => id === own?.joint) ?? jointsIn(area)[0];
+    clearSearchTargets();
+    setMotionRefused(false);
+    setMotionOn({ joint: joint.id, side: own?.side ?? (selected?.side === "right" ? "right" : "left"), area, askFirst });
+  }
+
+  function showMotion(next: AtlasMotionProps | null) {
+    setMotionRefused(false);
+    setMotion(next);
+    // Once per joint and side: later changes only turn the colours.
+    if (next && next.track !== motion?.track) sendCommand("joint");
+  }
+
+  function closeMotion() {
+    setMotionOn(null);
+    sendCommand(selectedId ? "focus" : "reset");
+    document.getElementById("atlas-motion-toggle")?.focus({ preventScroll: true });
   }
 
   /** A muscle under review, opened where its answer can be found; null leaves nothing selected. */
@@ -408,7 +433,7 @@ export default function Atlas3DExplorer({
     setSelectedId(null);
     setThicknessId(null);
     setIsolatedId(null);
-    if (reframe) sendCommand("reset");
+    if (reframe) sendCommand(motionOn ? "joint" : "reset");
     return true;
   }
 
@@ -554,12 +579,14 @@ export default function Atlas3DExplorer({
   const bundle = manifest.bundles[area];
   const { question } = recall;
   const asking = question !== null && question.phase !== "result";
+  const joints = jointsIn(area);
   // Not while a question is open: which muscles move together would give the answer away.
-  const moving = !asking && selected ? motionMuscle(selected.id) : null;
-  const canMove = moving !== null;
-  const inMotion = motionOpen && canMove;
-  // Closed for good once left, so that coming back to the muscle later shows the Atlas first.
-  if (motionOpen && !canMove) setMotionOpen(false);
+  const canMove = !asking && joints.length > 0;
+  // Closed for good once left, so that another region starts at rest.
+  if (motionOn && (!canMove || motionOn.area !== area)) setMotionOn(null);
+  const inMotion = motionOn !== null && canMove && motionOn.area === area;
+  const ownMotion = selected ? motionOf(selected.id) : null;
+  const frameLabel = inMotion ? "Khung lại khớp đang xem" : selectedId ? "Khung lại cấu trúc đang chọn" : "Xem toàn cảnh";
   const view = recallView(
     question,
     { layers, hiddenIds, isolatedId, selectedId, searchTargetIds, muscleOpacity, hideNames: false },
@@ -658,8 +685,8 @@ export default function Atlas3DExplorer({
             </p>
           </header>
           {question?.item.record.structureIds.includes(selected.id) && <RecallResult recall={recall} />}
-          {canMove && !inMotion && (
-            <button type="button" className="button-primary w-full" onClick={() => setMotionOpen(true)}>
+          {canMove && !inMotion && joints.some(({ id }) => id === ownMotion?.joint) && (
+            <button type="button" className="button-primary w-full" onClick={() => openMotion(true)}>
               Xem chuyển động
             </button>
           )}
@@ -801,19 +828,7 @@ export default function Atlas3DExplorer({
       <div className="grid min-w-0 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_320px] xl:grid-cols-[minmax(0,1fr)_360px]">
         <div className="min-w-0 space-y-3">
           <div id="atlas-3d-model" tabIndex={-1} className="panel min-w-0 scroll-mt-5">
-            {inMotion && selected && (
-              <ElbowMotion
-                key={moving.side}
-                structureId={selected.id}
-                onSelect={(id) => selectStructure(id, "motion")}
-                onClose={() => {
-                  setMotionOpen(false);
-                  document.getElementById("atlas-3d-model")?.focus({ preventScroll: true });
-                }}
-              />
-            )}
-            {/* Hidden, not removed: the Atlas comes back with the same view. */}
-            <div hidden={inMotion} className="rounded-t-[inherit] border-b border-rule bg-sheet">
+            <div className="rounded-t-[inherit] border-b border-rule bg-sheet">
               {/* One wrapping row: wide stages keep every control on a single line. */}
               <div className="flex flex-wrap items-start gap-x-3 gap-y-2 px-4 py-3">
                 <div className="w-full sm:w-44">
@@ -947,7 +962,7 @@ export default function Atlas3DExplorer({
                     </button>
                   ))}
                 </div>
-                <div className="ml-auto flex items-center gap-2 self-center max-sm:ml-0 max-sm:w-full">
+                <div className="ml-auto flex items-center gap-2 self-center max-sm:ml-0 max-sm:w-full max-sm:flex-wrap">
                   <label htmlFor="atlas-camera-view" className="sr-only">
                     Góc nhìn mô hình
                   </label>
@@ -971,6 +986,18 @@ export default function Atlas3DExplorer({
                       </option>
                     ))}
                   </select>
+                  {joints.length > 0 && (
+                    <button
+                      id="atlas-motion-toggle"
+                      type="button"
+                      className="button-secondary !min-h-10 !px-3 !py-1.5 text-xs !font-normal aria-pressed:!border-cobalt aria-pressed:!text-cobalt pointer-coarse:!min-h-11 pointer-coarse:text-base max-sm:order-last max-sm:basis-full"
+                      aria-pressed={inMotion}
+                      disabled={!canMove}
+                      onClick={() => (inMotion ? closeMotion() : openMotion(false))}
+                    >
+                      Chuyển động
+                    </button>
+                  )}
                   {/* Rarely changed settings: a small menu instead of a full-width band. Closes when focus leaves or on Esc. */}
                   <details
                     className="group relative max-sm:flex-1"
@@ -1052,10 +1079,9 @@ export default function Atlas3DExplorer({
             </div>
             <div
               id="atlas-3d-stage"
-              hidden={inMotion}
               tabIndex={-1}
               data-free-rotate={freeRotate}
-              className="relative h-[clamp(12rem,58svh,42.5rem)] scroll-mt-3 bg-surface lg:h-[clamp(30rem,calc(100dvh-13rem),46rem)]"
+              className={`relative scroll-mt-3 bg-surface ${inMotion ? "h-[clamp(12rem,42svh,42.5rem)] lg:h-[clamp(24rem,calc(100dvh-26rem),46rem)]" : "h-[clamp(12rem,58svh,42.5rem)] lg:h-[clamp(30rem,calc(100dvh-13rem),46rem)]"}`}
             >
               <Atlas3DCanvas
                 bundleUrl={bundle.url}
@@ -1075,6 +1101,8 @@ export default function Atlas3DExplorer({
                 projection={learning.projection}
                 showStructureLabels
                 command={command}
+                motion={inMotion ? motion : null}
+                onMotionError={() => setMotionRefused(true)}
                 onSelect={selectStructure}
                 onClear={clearSelection}
                 controls={
@@ -1104,17 +1132,14 @@ export default function Atlas3DExplorer({
                   <button
                     type="button"
                     className="icon-button border-t !border-t-rule"
-                    aria-label={
-                      selectedId ? "Khung lại cấu trúc đang chọn" : "Xem toàn cảnh"
-                    }
-                    title={
-                      selectedId ? "Khung lại cấu trúc đang chọn" : "Xem toàn cảnh"
-                    }
-                    onClick={() => sendCommand(selectedId ? "focus" : "reset")}
+                    aria-label={frameLabel}
+                    title={frameLabel}
+                    onClick={() => sendCommand(inMotion ? "joint" : selectedId ? "focus" : "reset")}
                   >
                     <Icon name="target" className="size-4" />
                   </button>
-                  {fullscreen !== null && (
+                  {/* The slider lies outside the part that fills the screen. */}
+                  {fullscreen !== null && !inMotion && (
                     <button
                       type="button"
                       className="icon-button border-t !border-t-rule"
@@ -1146,7 +1171,7 @@ export default function Atlas3DExplorer({
                   </p>
                 </div>
               )}
-              {thicknessId && selectedVisible && !question && (
+              {thicknessId && selectedVisible && !question && !inMotion && (
                 <div className="absolute inset-x-3 bottom-3 rounded-lg border border-rule bg-sheet/95 p-3 text-xs text-ink">
                   <p className="font-semibold">
                     Độ dày ước lượng · cấu trúc đã chọn
@@ -1182,8 +1207,20 @@ export default function Atlas3DExplorer({
                 </div>
               )}
             </div>
+            {inMotion && (
+              <JointMotionPanel
+                target={motionOn}
+                joints={joints}
+                selectedId={selectedId}
+                askFirst={motionOn.askFirst}
+                refused={motionRefused}
+                onShow={showMotion}
+                onTarget={(target) => setMotionOn({ ...target, area, askFirst: false })}
+                onClose={closeMotion}
+              />
+            )}
             {/* Touch only: the free-rotate switch. Mouse gestures are described in the canvas's aria-label. */}
-            <div hidden={inMotion} className="hidden flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-rule px-4 py-3 text-xs leading-5 text-slate pointer-coarse:flex">
+            <div className="hidden flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-rule px-4 py-3 text-xs leading-5 text-slate pointer-coarse:flex">
               <p className="hidden pointer-coarse:block">
                 {freeRotate
                   ? "Đang xoay tự do: vuốt trên mô hình không cuộn trang."

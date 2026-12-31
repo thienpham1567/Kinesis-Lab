@@ -536,10 +536,13 @@ export class AtlasStage {
     );
   }
 
+  private shadowDue = false;
   private moveJoint = () => {
     if (this.resting !== null) clearTimeout(this.resting);
     this.resting = setTimeout(() => {
       this.resting = null;
+      this.studio.setLight(false);
+      this.studio.invalidateShadows();
       this.render();
     }, 150);
     this.seekFrame ??= requestAnimationFrame(() => {
@@ -549,7 +552,11 @@ export class AtlasStage {
       this.motion.seek(this.track.t);
       this.renderer.domElement.dataset.motionCpuMs = (performance.now() - started).toFixed(2);
       this.hideHover();
-      this.studio.invalidateShadows();
+      const light = this.resting !== null && resolveRenderQuality("auto", { width: window.innerWidth, coarsePointer: this.coarsePointer.matches }) === "fast";
+      this.studio.setLight(light);
+      // On a phone the shadow follows one frame behind; it too draws the whole model.
+      this.shadowDue = !light || !this.shadowDue;
+      if (this.shadowDue) this.studio.invalidateShadows();
       this.render();
     });
   };
